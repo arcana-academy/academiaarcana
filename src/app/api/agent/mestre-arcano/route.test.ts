@@ -52,7 +52,10 @@ vi.mock(
   }),
 );
 
-import { BODY_READ_TIMEOUT_MS, POST } from "./route";
+import { POST } from "./route";
+
+/** Espelha BODY_READ_TIMEOUT_MS (privado) de ./route para o fake timer. */
+const BODY_READ_TIMEOUT_MS = 10_000;
 
 function post(body: unknown) {
   return new Request("https://example.test/api/agent/mestre-arcano", {

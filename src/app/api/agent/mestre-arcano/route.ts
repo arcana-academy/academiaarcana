@@ -34,8 +34,9 @@ const MAX_COMPARISON_INPUT_LENGTH = 16000;
 const MAX_REQUEST_BODY_BYTES = 65_536;
 // Prazo de parede para a leitura completa do corpo: um stream que para de
 // avançar não pode segurar a requisição (e o rate limit) indefinidamente.
-// Exportado para os testes exercitarem o estouro com fake timers.
-export const BODY_READ_TIMEOUT_MS = 10_000;
+// Privado: route.ts só pode exportar handlers e configuração do Next. O
+// teste de estouro (route.test.ts) referencia este valor com fake timers.
+const BODY_READ_TIMEOUT_MS = 10_000;
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
