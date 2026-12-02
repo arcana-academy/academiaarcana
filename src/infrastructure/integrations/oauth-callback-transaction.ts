@@ -101,6 +101,37 @@ function isStateBoundToSubject(
 }
 
 /**
+ * Reads and clears the single-use transaction cookies, reporting the stored
+ * state, the cookie values every authorized transaction must carry, and the
+ * PKCE verifier when the provider uses one.
+ */
+function takeTransactionCookies(
+  cookieStore: OAuthCallbackCookieStore,
+  stateCookieName: string,
+  pkceCookieName: string | undefined,
+): {
+  storedState: string | undefined;
+  requiredCookieParts: (string | undefined)[];
+  codeVerifier: string | undefined;
+} {
+  const storedState = cookieStore.get(stateCookieName)?.value;
+  cookieStore.delete(stateCookieName);
+
+  if (!pkceCookieName) {
+    return { storedState, requiredCookieParts: [storedState], codeVerifier: undefined };
+  }
+
+  const codeVerifier = cookieStore.get(pkceCookieName)?.value;
+  cookieStore.delete(pkceCookieName);
+
+  return {
+    storedState,
+    requiredCookieParts: [storedState, codeVerifier],
+    codeVerifier,
+  };
+}
+
+/**
  * Reads the callback query and the transaction cookies, clears the cookies on
  * every outcome (they are single-use), and classifies the transaction.
  */
@@ -113,35 +144,26 @@ function readTransaction(
   const code = searchParams.get("code");
   const state = searchParams.get("state");
   const error = searchParams.get("error");
-
-  const storedState = cookieStore.get(options.stateCookieName)?.value;
-  const codeVerifier = options.pkceCookieName
-    ? cookieStore.get(options.pkceCookieName)?.value
-    : undefined;
-
-  cookieStore.delete(options.stateCookieName);
-  if (options.pkceCookieName) cookieStore.delete(options.pkceCookieName);
+  const stored = takeTransactionCookies(
+    cookieStore,
+    options.stateCookieName,
+    options.pkceCookieName,
+  );
 
   if (error) return { status: "provider-error", error };
 
-  const requiredParts = options.pkceCookieName
-    ? [code, state, storedState, codeVerifier]
-    : [code, state, storedState];
+  const transactionComplete = isCompleteTransaction(
+    [code, state, ...stored.requiredCookieParts],
+    state,
+    stored.storedState,
+    isStateBoundToSubject(state, options.subjectId, options.getClientSecret),
+  );
 
-  if (
-    !isCompleteTransaction(
-      requiredParts,
-      state,
-      storedState,
-      isStateBoundToSubject(state, options.subjectId, options.getClientSecret),
-    )
-  ) {
-    return { status: "invalid" };
-  }
+  if (!transactionComplete) return { status: "invalid" };
 
-  // `every(isNonEmptyString)` above proved each required part, `code`
-  // included, is a non-empty string.
-  return { status: "authorized", code: code as string, codeVerifier };
+  // `isCompleteTransaction` proved each required part, `code` included, is a
+  // non-empty string.
+  return { status: "authorized", code: code as string, codeVerifier: stored.codeVerifier };
 }
 
 /**
