@@ -52,7 +52,7 @@ vi.mock(
   }),
 );
 
-import { POST } from "./route";
+import { BODY_READ_TIMEOUT_MS, POST } from "./route";
 
 function post(body: unknown) {
   return new Request("https://example.test/api/agent/mestre-arcano", {
@@ -176,14 +176,84 @@ describe("POST /api/agent/mestre-arcano", () => {
     expect(mocks.runSourceComparison).not.toHaveBeenCalled();
   });
 
-  it("rejects an oversized body through Content-Length before parsing JSON", async () => {
+  it("rejects a declared Content-Length above the limit without reading the body", async () => {
     const response = await POST(
-      post({ input: "legit", filler: "x".repeat(70_000) }),
+      new Request("https://example.test/api/agent/mestre-arcano", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          // A declaração já excede o teto; o corpo é pequeno de propósito
+          // para provar que a rejeição veio do header, não da contagem.
+          "Content-Length": "70000",
+        },
+        body: JSON.stringify({ input: "small" }),
+        // @ts-expect-error -- undici requires duplex for stream bodies.
+        duplex: "half",
+      }),
     );
 
     expect(response.status).toBe(413);
     await expect(response.json()).resolves.toEqual({
       error: "O corpo da requisição excede o limite permitido.",
+    });
+    expect(mocks.consume).not.toHaveBeenCalled();
+    expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
+  });
+
+  it("rejects a body stream that stalls past the read deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      const stalledBody = new ReadableStream<Uint8Array>({
+        start() {
+          // Nunca enfileira nem fecha: simula um upload que parou de avançar.
+        },
+      });
+
+      const pendingResponse = POST(
+        new Request("https://example.test/api/agent/mestre-arcano", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: stalledBody,
+          // @ts-expect-error -- undici requires duplex for stream bodies.
+          duplex: "half",
+        }),
+      );
+
+      await vi.advanceTimersByTimeAsync(BODY_READ_TIMEOUT_MS + 100);
+      const response = await pendingResponse;
+
+      expect(response.status).toBe(408);
+      await expect(response.json()).resolves.toEqual({
+        error: "A leitura do corpo da requisição expirou.",
+      });
+      expect(mocks.consume).not.toHaveBeenCalled();
+      expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("answers 400 when the body stream errors mid-read", async () => {
+    const brokenBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"input":'));
+        controller.error(new Error("connection reset"));
+      },
+    });
+
+    const response = await POST(
+      new Request("https://example.test/api/agent/mestre-arcano", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: brokenBody,
+        // @ts-expect-error -- undici requires duplex for stream bodies.
+        duplex: "half",
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "O corpo da requisição não pôde ser lido.",
     });
     expect(mocks.consume).not.toHaveBeenCalled();
     expect(mocks.executeMestreArcano).not.toHaveBeenCalled();

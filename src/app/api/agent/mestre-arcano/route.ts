@@ -32,6 +32,10 @@ const MAX_COMPARISON_INPUT_LENGTH = 16000;
 // válida e impede que um corpo enorme seja materializado em memória antes dos
 // limites de campo e do rate limit.
 const MAX_REQUEST_BODY_BYTES = 65_536;
+// Prazo de parede para a leitura completa do corpo: um stream que para de
+// avançar não pode segurar a requisição (e o rate limit) indefinidamente.
+// Exportado para os testes exercitarem o estouro com fake timers.
+export const BODY_READ_TIMEOUT_MS = 10_000;
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -89,10 +93,65 @@ function declaresOversizedBody(request: Request): boolean {
   );
 }
 
+/** O stream do corpo parou de avançar antes do prazo de leitura. */
+class BodyReadTimeoutError extends Error {}
+
 /**
- * Lê o corpo como texto contando os bytes recebidos, e devolve `null` quando
- * o limite é excedido — sem materializar o corpo inteiro. A contagem pega os
- * casos em que `Content-Length` está ausente ou mente (corpo em stream).
+ * Acumula os chunks do corpo até o limite de bytes, devolvendo `null` quando
+ * ele é excedido — sem materializar o corpo inteiro.
+ */
+async function readCappedChunks(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+): Promise<string | null> {
+  const decoder = new TextDecoder();
+  let receivedBytes = 0;
+  let text = "";
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    receivedBytes += value.byteLength;
+    if (receivedBytes > MAX_REQUEST_BODY_BYTES) {
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+
+  return text + decoder.decode();
+}
+
+/**
+ * Rejeita com `BodyReadTimeoutError` quando a leitura não termina no prazo,
+ * para que um upload lento ou parado não mantenha a requisição aberta até a
+ * infraestrutura encerrá-la.
+ */
+async function withBodyReadDeadline(
+  read: Promise<string | null>,
+): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([
+      read,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new BodyReadTimeoutError()),
+          BODY_READ_TIMEOUT_MS,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
+ * Lê o corpo como texto dentro do limite de bytes e do prazo de leitura, e
+ * devolve `null` quando o limite é excedido. A contagem de bytes pega os
+ * casos em que `Content-Length` está ausente ou mente (corpo em stream); o
+ * `finally` devolve o reader e aborta leituras pendentes — inclusive quando
+ * o próprio cancelamento falha.
  */
 async function readBodyWithinLimit(request: Request): Promise<string | null> {
   if (declaresOversizedBody(request)) {
@@ -104,30 +163,91 @@ async function readBodyWithinLimit(request: Request): Promise<string | null> {
   }
 
   const reader = request.body.getReader();
-  const decoder = new TextDecoder();
-  let receivedBytes = 0;
-  let text = "";
+  try {
+    return await withBodyReadDeadline(readCappedChunks(reader));
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}
 
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
+/** Resposta 413 para corpos acima do limite de bytes. */
+function oversizedBodyResponse(): JsonErrorResponse {
+  return NextResponse.json(
+    { error: "O corpo da requisição excede o limite permitido." },
+    { status: 413 },
+  );
+}
 
-    receivedBytes += value.byteLength;
-    if (receivedBytes > MAX_REQUEST_BODY_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    text += decoder.decode(value, { stream: true });
+/** Resposta 400 para corpo que não é JSON válido. */
+function invalidJsonResponse(): JsonErrorResponse {
+  return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
+}
+
+/**
+ * Converte falhas da leitura do corpo em respostas 4xx controladas: 408 para
+ * o prazo expirado e 400 para erros do stream (ex.: conexão interrompida no
+ * meio do envio). Nenhuma delas pode virar 500.
+ */
+function bodyReadFailureResponse(error: unknown): JsonErrorResponse {
+  if (error instanceof BodyReadTimeoutError) {
+    return NextResponse.json(
+      { error: "A leitura do corpo da requisição expirou." },
+      { status: 408 },
+    );
   }
 
-  return text + decoder.decode();
+  return NextResponse.json(
+    { error: "O corpo da requisição não pôde ser lido." },
+    { status: 400 },
+  );
+}
+
+/**
+ * Faz o parse do texto já limitado ao objeto de payload, devolvendo
+ * `undefined` quando o texto não é JSON válido.
+ */
+function parseBodyText(
+  rawBody: string,
+): Record<string, unknown> | null | undefined {
+  try {
+    return asPayloadObject(JSON.parse(rawBody));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Valida o campo `mode`: ausente (mensagem livre) ou `"source-comparison"`
+ * são aceitos; qualquer outro valor devolve a resposta 400.
+ */
+function invalidModeResponse(
+  payload: Record<string, unknown> | null,
+): JsonErrorResponse | null {
+  const mode = payload ? payload.mode : undefined;
+
+  if (mode !== undefined && mode !== "source-comparison") {
+    return NextResponse.json(
+      { error: "Modo de consulta inválido." },
+      { status: 400 },
+    );
+  }
+
+  return null;
+}
+
+/** Indica se o payload é uma requisição do modo de comparação de fontes. */
+function isSourceComparisonMode(
+  payload: Record<string, unknown> | null,
+): boolean {
+  return payload !== null && payload.mode === "source-comparison";
 }
 
 /**
  * Lê o corpo da requisição como JSON e valida o campo `mode`, devolvendo o
  * payload (possivelmente `null`) e se a requisição é uma comparação de
- * fontes. Corpo acima do limite de bytes vira 413; corpo malformado ou modo
- * desconhecido viram resposta 400.
+ * fontes. Corpo acima do limite de bytes vira 413; leitura interrompida ou
+ * lenta demais vira 400/408; corpo malformado ou modo desconhecido viram
+ * resposta 400.
  */
 async function parseValidatedPayload(
   request: Request,
@@ -137,41 +257,31 @@ async function parseValidatedPayload(
     isSourceComparison: boolean;
   }>
 > {
-  const rawBody = await readBodyWithinLimit(request);
-  if (rawBody === null) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: "O corpo da requisição excede o limite permitido." },
-        { status: 413 },
-      ),
-    };
-  }
-
-  let body: unknown;
+  let rawBody: string | null;
   try {
-    body = JSON.parse(rawBody);
-  } catch {
-    return {
-      ok: false,
-      response: NextResponse.json({ error: "JSON inválido." }, { status: 400 }),
-    };
+    rawBody = await readBodyWithinLimit(request);
+  } catch (error) {
+    return { ok: false, response: bodyReadFailureResponse(error) };
   }
 
-  const payload = asPayloadObject(body);
-  const mode = payload?.mode;
-  const isSourceComparison = mode === "source-comparison";
-  if (mode !== undefined && !isSourceComparison) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: "Modo de consulta inválido." },
-        { status: 400 },
-      ),
-    };
+  if (rawBody === null) {
+    return { ok: false, response: oversizedBodyResponse() };
   }
 
-  return { ok: true, value: { payload, isSourceComparison } };
+  const payload = parseBodyText(rawBody);
+  if (payload === undefined) {
+    return { ok: false, response: invalidJsonResponse() };
+  }
+
+  const modeFailure = invalidModeResponse(payload);
+  if (modeFailure) {
+    return { ok: false, response: modeFailure };
+  }
+
+  return {
+    ok: true,
+    value: { payload, isSourceComparison: isSourceComparisonMode(payload) },
+  };
 }
 
 /**

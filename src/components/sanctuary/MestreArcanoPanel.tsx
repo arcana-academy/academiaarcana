@@ -56,6 +56,26 @@ async function parseAgentResponse(response: Response): Promise<AgentResponse | n
   }
 }
 
+/** True when the response succeeded and carries the agent's textual output. */
+function hasAgentOutput(
+  response: Response,
+  payload: AgentResponse | null,
+): payload is AgentResponse & { output: string } {
+  return (
+    response.ok && payload !== null && typeof payload.output === "string"
+  );
+}
+
+/** The error reported by the server when the payload carries one, else the fallback. */
+function agentResponseError(
+  payload: AgentResponse | null,
+  fallbackError: string,
+): Error {
+  return new Error(
+    payload && typeof payload.error === "string" ? payload.error : fallbackError,
+  );
+}
+
 /**
  * Envia um payload JSON ao endpoint do Mestre Arcano e devolve a resposta
  * textual do agente. Erros conhecidos da API são propagados com a mensagem
@@ -73,12 +93,8 @@ async function postMestreArcanoRequest(
   });
 
   const payload = await parseAgentResponse(response);
-  if (!response.ok || !payload || typeof payload.output !== "string") {
-    throw new Error(
-      payload && typeof payload.error === "string"
-        ? payload.error
-        : fallbackError,
-    );
+  if (!hasAgentOutput(response, payload)) {
+    throw agentResponseError(payload, fallbackError);
   }
 
   return payload.output;
