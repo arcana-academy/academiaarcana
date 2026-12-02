@@ -167,7 +167,10 @@ async function readBodyWithinLimit(request: Request): Promise<string | null> {
   try {
     return await withBodyReadDeadline(readCappedChunks(reader));
   } finally {
-    await reader.cancel().catch(() => undefined);
+    // Sem await de propósito: o cancelamento de um stream travado pode nunca
+    // terminar no runtime Node, e a resposta (408/400/413) não pode depender
+    // dele. O `.catch` evita rejeição não tratada quando o cancelamento falha.
+    reader.cancel().catch(() => undefined);
   }
 }
 
