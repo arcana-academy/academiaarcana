@@ -37,10 +37,22 @@ describe("OAuth callback subject binding architecture", () => {
     "%s verifies the OAuth state against the current subject",
     (path) => {
       const file = source(path);
-      expect(file).toContain("verifySubjectBoundOAuthState");
-      expect(file).toMatch(/(?:claims|user)\.sub/);
+      // The route classifies the transaction through the shared resolver and
+      // hands it the subject the state must be bound to.
+      expect(file).toMatch(/resolve(?:Pkce)?OAuthCallbackTransaction\(/);
+      expect(file).toMatch(/subjectId:\s*(?:claims|user)\.sub/);
     },
   );
+
+  it("verifies the subject binding inside the shared callback transaction", () => {
+    const transaction = source(
+      "src/infrastructure/integrations/oauth-callback-transaction.ts",
+    );
+
+    expect(transaction).toContain(
+      "verifySubjectBoundOAuthState(state, subjectId, getClientSecret())",
+    );
+  });
 
   it("binds Outlook authorization and redemption to the same authenticated subject", () => {
     const authorize = source(

@@ -8,7 +8,7 @@ import {
   verifyNotionConnection,
   getNotionClientSecret,
 } from "@/infrastructure/integrations/notion";
-import { verifySubjectBoundOAuthState } from "@/infrastructure/integrations/oauth-transaction-state";
+import { resolveOAuthCallbackTransaction } from "@/infrastructure/integrations/oauth-callback-transaction";
 import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user";
 import { redirectToSameOriginPath } from "@/lib/http/same-origin-redirect";
 
@@ -29,43 +29,23 @@ function redirectError(code: string) {
  */
 export async function GET(request: Request) {
   const claims = await requireAuthenticatedUser();
-  const searchParams = new URL(request.url).searchParams;
-  const code = searchParams.get("code");
-  const state = searchParams.get("state");
-  const error = searchParams.get("error");
-
   const cookieStore = await cookies();
-  const storedState = cookieStore.get(NOTION_OAUTH_STATE_COOKIE)?.value;
-  cookieStore.delete(NOTION_OAUTH_STATE_COOKIE);
+  const transaction = resolveOAuthCallbackTransaction(request, cookieStore, {
+    subjectId: claims.sub,
+    stateCookieName: NOTION_OAUTH_STATE_COOKIE,
+    getClientSecret: getNotionClientSecret,
+  });
 
-  let stateBoundToSubject = false;
-  try {
-    stateBoundToSubject = Boolean(
-      state &&
-        verifySubjectBoundOAuthState(
-          state,
-          claims.sub,
-          getNotionClientSecret(),
-        ),
-    );
-  } catch {
-    stateBoundToSubject = false;
+  if (transaction.status === "provider-error") {
+    return redirectError(transaction.error);
   }
-
-  if (error) return redirectError(error);
-  if (
-    !code ||
-    !state ||
-    !storedState ||
-    state !== storedState ||
-    !stateBoundToSubject
-  ) {
+  if (transaction.status !== "authorized") {
     return redirectError("invalid_state");
   }
 
   try {
     const tokenSet = await exchangeNotionAuthorizationCode({
-      code,
+      code: transaction.code,
       requestUrl: request.url,
     });
 

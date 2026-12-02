@@ -9,7 +9,7 @@ import {
   verifyTrelloConnection,
   getTrelloClientSecret,
 } from "@/infrastructure/integrations/trello";
-import { verifySubjectBoundOAuthState } from "@/infrastructure/integrations/oauth-transaction-state";
+import { resolvePkceOAuthCallbackTransaction } from "@/infrastructure/integrations/oauth-callback-transaction";
 import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user";
 import { redirectToSameOriginPath } from "@/lib/http/same-origin-redirect";
 
@@ -31,48 +31,29 @@ function redirectError(code: string) {
  */
 export async function GET(request: Request) {
   const claims = await requireAuthenticatedUser();
-  const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code");
-  const state = searchParams.get("state");
-  const error = searchParams.get("error");
-
   const cookieStore = await cookies();
-  const storedState = cookieStore.get(TRELLO_OAUTH_STATE_COOKIE)?.value;
-  const verifier = cookieStore.get(TRELLO_OAUTH_PKCE_COOKIE)?.value;
+  const transaction = resolvePkceOAuthCallbackTransaction(
+    request,
+    cookieStore,
+    {
+      subjectId: claims.sub,
+      stateCookieName: TRELLO_OAUTH_STATE_COOKIE,
+      pkceCookieName: TRELLO_OAUTH_PKCE_COOKIE,
+      getClientSecret: getTrelloClientSecret,
+    },
+  );
 
-  cookieStore.delete(TRELLO_OAUTH_STATE_COOKIE);
-  cookieStore.delete(TRELLO_OAUTH_PKCE_COOKIE);
-
-  let stateBoundToSubject = false;
-  try {
-    stateBoundToSubject = Boolean(
-      state &&
-        verifySubjectBoundOAuthState(
-          state,
-          claims.sub,
-          getTrelloClientSecret(),
-        ),
-    );
-  } catch {
-    stateBoundToSubject = false;
+  if (transaction.status === "provider-error") {
+    return redirectError(transaction.error);
   }
-
-  if (error) return redirectError(error);
-  if (
-    !code ||
-    !state ||
-    !storedState ||
-    state !== storedState ||
-    !verifier ||
-    !stateBoundToSubject
-  ) {
+  if (transaction.status !== "authorized") {
     return redirectError("invalid_state");
   }
 
   try {
     const tokenSet = await exchangeTrelloAuthorizationCode({
-      code,
-      codeVerifier: verifier,
+      code: transaction.code,
+      codeVerifier: transaction.codeVerifier,
       requestUrl: request.url,
     });
     const verification = await verifyTrelloConnection(tokenSet.accessToken);
