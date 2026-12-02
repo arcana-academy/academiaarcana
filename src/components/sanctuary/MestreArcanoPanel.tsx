@@ -44,9 +44,23 @@ function requestErrorMessage(error: unknown, fallback: string): string {
 }
 
 /**
+ * Lê o corpo da resposta como JSON, devolvendo `null` quando ele não é JSON
+ * válido (ex.: página de erro de um intermediário). Sem isso, o `SyntaxError`
+ * do parser vazaria como mensagem técnica para o estudante.
+ */
+async function parseAgentResponse(response: Response): Promise<AgentResponse | null> {
+  try {
+    return (await response.json()) as AgentResponse;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Envia um payload JSON ao endpoint do Mestre Arcano e devolve a resposta
  * textual do agente. Erros conhecidos da API são propagados com a mensagem
- * devolvida pelo servidor; respostas inesperadas usam `fallbackError`.
+ * devolvida pelo servidor; respostas inesperadas — incluindo corpos que não
+ * são JSON — usam `fallbackError`.
  */
 async function postMestreArcanoRequest(
   body: Record<string, unknown>,
@@ -58,10 +72,12 @@ async function postMestreArcanoRequest(
     body: JSON.stringify(body),
   });
 
-  const payload = (await response.json()) as AgentResponse;
-  if (!response.ok || typeof payload.output !== "string") {
+  const payload = await parseAgentResponse(response);
+  if (!response.ok || !payload || typeof payload.output !== "string") {
     throw new Error(
-      typeof payload.error === "string" ? payload.error : fallbackError,
+      payload && typeof payload.error === "string"
+        ? payload.error
+        : fallbackError,
     );
   }
 

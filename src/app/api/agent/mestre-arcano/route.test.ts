@@ -125,12 +125,21 @@ describe("POST /api/agent/mestre-arcano", () => {
   });
 
   it("allows source comparison without an origin", async () => {
-    await POST(post({
+    const response = await POST(post({
       mode: "source-comparison",
       sourceA: "Texto da v1.0",
       sourceB: "Texto da v1.1",
     }));
 
+    // A comparação sem origem precisa ser aceita de ponta a ponta: status,
+    // corpo com o resultado do modelo e nenhuma ferramenta carregada.
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    await expect(response.json()).resolves.toEqual({
+      output: "Comparação concluída.",
+      responseId: null,
+      model: "gpt-5.6-sol",
+    });
     expect(mocks.runSourceComparison).toHaveBeenCalledWith(JSON.stringify({
       task: "compare-source-texts",
       sources: [
@@ -138,6 +147,70 @@ describe("POST /api/agent/mestre-arcano", () => {
         { id: "F01-B", title: "Seção 3.2 da v1.1", text: "Texto da v1.1" },
       ],
     }));
+    expect(mocks.toolContext).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "source text padded past the limit with whitespace",
+      {
+        mode: "source-comparison",
+        sourceA: `${" ".repeat(100)}${"a".repeat(2990)}`,
+        sourceB: "Texto B",
+      },
+    ],
+    [
+      "origin padded past the limit with whitespace",
+      {
+        mode: "source-comparison",
+        sourceA: "Texto A",
+        sourceB: "Texto B",
+        origin: `${" ".repeat(100)}${"o".repeat(490)}`,
+      },
+    ],
+  ])("rejects %s against the raw length before trimming", async (_label, payload) => {
+    const response = await POST(post(payload));
+
+    expect(response.status).toBe(413);
+    expect(mocks.consume).not.toHaveBeenCalled();
+    expect(mocks.runSourceComparison).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized body through Content-Length before parsing JSON", async () => {
+    const response = await POST(
+      post({ input: "legit", filler: "x".repeat(70_000) }),
+    );
+
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({
+      error: "O corpo da requisição excede o limite permitido.",
+    });
+    expect(mocks.consume).not.toHaveBeenCalled();
+    expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized streamed body without Content-Length", async () => {
+    const oversizedChunk = new TextEncoder().encode("x".repeat(16_384));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < 5; i += 1) controller.enqueue(oversizedChunk);
+        controller.close();
+      },
+    });
+
+    const response = await POST(
+      new Request("https://example.test/api/agent/mestre-arcano", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        // @ts-expect-error -- undici requires duplex for stream bodies.
+        duplex: "half",
+      }),
+    );
+
+    expect(response.status).toBe(413);
+    expect(mocks.consume).not.toHaveBeenCalled();
+    expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -111,6 +111,7 @@ async function openAIRequest(
   path: string,
   init: RequestInit,
   fetchImpl: OpenAIFetch,
+  timeoutMs: number = OPENAI_REQUEST_TIMEOUT_MS,
 ): Promise<Response> {
   const apiKey = getApiKey();
   if (!apiKey) throw new Error("OpenAI integration is not configured.");
@@ -124,7 +125,7 @@ async function openAIRequest(
         ...(init.headers ?? {}),
       },
       cache: "no-store",
-      signal: init.signal ?? AbortSignal.timeout(OPENAI_REQUEST_TIMEOUT_MS),
+      signal: init.signal ?? AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     throw toProviderError(error);
@@ -315,6 +316,7 @@ async function requestMestreArcanoResponse(
   instructions: string,
   fetchImpl: OpenAIFetch,
   allowTools = true,
+  timeoutMs?: number,
 ): Promise<ResponsesApiPayload> {
   const response = await openAIRequest(
     "/responses",
@@ -331,6 +333,7 @@ async function requestMestreArcanoResponse(
       }),
     },
     fetchImpl,
+    timeoutMs,
   );
 
   if (!response.ok) {
@@ -485,10 +488,18 @@ export async function runMestreArcano(
   };
 }
 
-/** Compares user-supplied source text without exposing tools or personal data. */
+/**
+ * Compares user-supplied source text without exposing tools or personal data.
+ * `timeoutMs` tunes the provider request deadline (default 30s) and exists so
+ * the stalled-connection behaviour is observable in tests without waiting for
+ * the production deadline.
+ */
 export async function runMestreArcanoSourceComparison(
   input: string,
-  { fetchImpl = fetch }: { readonly fetchImpl?: OpenAIFetch } = {},
+  {
+    fetchImpl = fetch,
+    timeoutMs,
+  }: { readonly fetchImpl?: OpenAIFetch; readonly timeoutMs?: number } = {},
 ): Promise<MestreArcanoResult> {
   const normalizedInput = normalizeMestreArcanoInput(input);
   const model = getModel();
@@ -507,6 +518,7 @@ export async function runMestreArcanoSourceComparison(
     instructions,
     fetchImpl,
     false,
+    timeoutMs,
   );
 
   return {

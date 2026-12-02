@@ -80,6 +80,32 @@ describe("Mestre Arcano OpenAI integration", () => {
     ).rejects.toThrow("OpenAI request timed out.");
   });
 
+  it("attaches a deadline that aborts a provider connection that never answers", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "test-secret");
+    vi.stubEnv("OPENAI_AGENT_MODEL", "gpt-5.6-sol");
+
+    // The mock only settles when the signal it received aborts: if the
+    // request carried no timeout signal this test would hang until the
+    // vitest deadline and fail, which is exactly the regression Sourcery
+    // flagged (a self-rejecting mock passed even without a real timeout).
+    const fetchImpl = vi.fn<typeof fetch>(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("The operation timed out.", "TimeoutError"));
+          });
+        }),
+    );
+
+    await expect(
+      runMestreArcanoSourceComparison("input", { fetchImpl, timeoutMs: 25 }),
+    ).rejects.toThrow("OpenAI request timed out.");
+
+    const [, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(init?.signal?.aborted).toBe(true);
+  });
+
 
   it("compares user-provided sources with prompt-injection guardrails and no tools", async () => {
     vi.stubEnv("OPENAI_API_KEY", "test-secret");

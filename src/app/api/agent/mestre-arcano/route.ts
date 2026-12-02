@@ -26,6 +26,12 @@ const MAX_MESSAGE_LENGTH = 8000;
 const MAX_SOURCE_TEXT_LENGTH = 3000;
 const MAX_SOURCE_ORIGIN_LENGTH = 500;
 const MAX_COMPARISON_INPUT_LENGTH = 16000;
+// Teto de bytes do corpo bruto, aplicado ANTES do parse JSON: o maior payload
+// legítimo é a mensagem de 8.000 caracteres com o pior escaping JSON (\uXXXX,
+// 6 bytes por caractere) ≈ 48 KB, então 64 KiB nunca recusa uma requisição
+// válida e impede que um corpo enorme seja materializado em memória antes dos
+// limites de campo e do rate limit.
+const MAX_REQUEST_BODY_BYTES = 65_536;
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -75,10 +81,53 @@ function buildSourceComparisonInput(
   });
 }
 
+/** True when the declared `Content-Length` already exceeds the body limit. */
+function declaresOversizedBody(request: Request): boolean {
+  const declaredLength = Number(request.headers.get("content-length"));
+  return (
+    Number.isInteger(declaredLength) && declaredLength > MAX_REQUEST_BODY_BYTES
+  );
+}
+
+/**
+ * Lê o corpo como texto contando os bytes recebidos, e devolve `null` quando
+ * o limite é excedido — sem materializar o corpo inteiro. A contagem pega os
+ * casos em que `Content-Length` está ausente ou mente (corpo em stream).
+ */
+async function readBodyWithinLimit(request: Request): Promise<string | null> {
+  if (declaresOversizedBody(request)) {
+    return null;
+  }
+
+  if (!request.body) {
+    return "";
+  }
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let receivedBytes = 0;
+  let text = "";
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    receivedBytes += value.byteLength;
+    if (receivedBytes > MAX_REQUEST_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+
+  return text + decoder.decode();
+}
+
 /**
  * Lê o corpo da requisição como JSON e valida o campo `mode`, devolvendo o
  * payload (possivelmente `null`) e se a requisição é uma comparação de
- * fontes. Corpo malformado ou modo desconhecido viram resposta 400.
+ * fontes. Corpo acima do limite de bytes vira 413; corpo malformado ou modo
+ * desconhecido viram resposta 400.
  */
 async function parseValidatedPayload(
   request: Request,
@@ -88,9 +137,20 @@ async function parseValidatedPayload(
     isSourceComparison: boolean;
   }>
 > {
+  const rawBody = await readBodyWithinLimit(request);
+  if (rawBody === null) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "O corpo da requisição excede o limite permitido." },
+        { status: 413 },
+      ),
+    };
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(rawBody);
   } catch {
     return {
       ok: false,
@@ -144,11 +204,11 @@ function validateComparisonSourceTexts(
     };
   }
 
-  const normalizedSourceA = sourceA.trim();
-  const normalizedSourceB = sourceB.trim();
+  // O limite vale para o texto bruto: validar só depois do trim permitiria
+  // contornar o teto anunciado inflando o corpo com espaços em branco.
   if (
-    normalizedSourceA.length > MAX_SOURCE_TEXT_LENGTH ||
-    normalizedSourceB.length > MAX_SOURCE_TEXT_LENGTH
+    sourceA.length > MAX_SOURCE_TEXT_LENGTH ||
+    sourceB.length > MAX_SOURCE_TEXT_LENGTH
   ) {
     return {
       ok: false,
@@ -158,6 +218,9 @@ function validateComparisonSourceTexts(
       ),
     };
   }
+
+  const normalizedSourceA = sourceA.trim();
+  const normalizedSourceB = sourceB.trim();
 
   return {
     ok: true,
@@ -185,8 +248,9 @@ function validateComparisonOrigin(origin: unknown): StepResult<string> {
     };
   }
 
-  const normalizedOrigin = typeof origin === "string" ? origin.trim() : "";
-  if (normalizedOrigin.length > MAX_SOURCE_ORIGIN_LENGTH) {
+  // Como nos textos das fontes, o teto de 500 caracteres vale para o valor
+  // bruto, antes do trim.
+  if (typeof origin === "string" && origin.length > MAX_SOURCE_ORIGIN_LENGTH) {
     return {
       ok: false,
       response: NextResponse.json(
@@ -195,6 +259,8 @@ function validateComparisonOrigin(origin: unknown): StepResult<string> {
       ),
     };
   }
+
+  const normalizedOrigin = typeof origin === "string" ? origin.trim() : "";
 
   return { ok: true, value: normalizedOrigin };
 }
