@@ -89,6 +89,33 @@ describe("MestreArcanoPanel", () => {
     fetchMock.mockRestore();
   });
 
+  it("mostra o erro amigável quando a resposta não é JSON válido", async () => {
+    // Um intermediário (proxy/gateway) pode responder com HTML; o estudante
+    // não pode ver o SyntaxError do parser, apenas a mensagem de reserva.
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("<html>502 Bad Gateway</html>", {
+        status: 502,
+        headers: { "Content-Type": "text/html" },
+      }),
+    );
+
+    render(<MestreArcanoPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: /F01-A.*Obrigatória/ }), {
+      target: { value: "Texto A" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /F01-B.*Obrigatória/ }), {
+      target: { value: "Texto B" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar fontes para comparação" }));
+
+    expect(
+      await screen.findByText("Não foi possível comparar as fontes."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/SyntaxError|not valid JSON/i)).not.toBeInTheDocument();
+
+    fetchMock.mockRestore();
+  });
+
   it("preenche uma sugestão sem enviar automaticamente", () => {
     render(<MestreArcanoPanel />);
 

@@ -54,6 +54,9 @@ vi.mock(
 
 import { POST } from "./route";
 
+/** Espelha BODY_READ_TIMEOUT_MS (privado) de ./route para o fake timer. */
+const BODY_READ_TIMEOUT_MS = 10_000;
+
 function post(body: unknown) {
   return new Request("https://example.test/api/agent/mestre-arcano", {
     method: "POST",
@@ -125,12 +128,21 @@ describe("POST /api/agent/mestre-arcano", () => {
   });
 
   it("allows source comparison without an origin", async () => {
-    await POST(post({
+    const response = await POST(post({
       mode: "source-comparison",
       sourceA: "Texto da v1.0",
       sourceB: "Texto da v1.1",
     }));
 
+    // A comparação sem origem precisa ser aceita de ponta a ponta: status,
+    // corpo com o resultado do modelo e nenhuma ferramenta carregada.
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    await expect(response.json()).resolves.toEqual({
+      output: "Comparação concluída.",
+      responseId: null,
+      model: "gpt-5.6-sol",
+    });
     expect(mocks.runSourceComparison).toHaveBeenCalledWith(JSON.stringify({
       task: "compare-source-texts",
       sources: [
@@ -138,6 +150,140 @@ describe("POST /api/agent/mestre-arcano", () => {
         { id: "F01-B", title: "Seção 3.2 da v1.1", text: "Texto da v1.1" },
       ],
     }));
+    expect(mocks.toolContext).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "source text padded past the limit with whitespace",
+      {
+        mode: "source-comparison",
+        sourceA: `${" ".repeat(100)}${"a".repeat(2990)}`,
+        sourceB: "Texto B",
+      },
+    ],
+    [
+      "origin padded past the limit with whitespace",
+      {
+        mode: "source-comparison",
+        sourceA: "Texto A",
+        sourceB: "Texto B",
+        origin: `${" ".repeat(100)}${"o".repeat(490)}`,
+      },
+    ],
+  ])("rejects %s against the raw length before trimming", async (_label, payload) => {
+    const response = await POST(post(payload));
+
+    expect(response.status).toBe(413);
+    expect(mocks.consume).not.toHaveBeenCalled();
+    expect(mocks.runSourceComparison).not.toHaveBeenCalled();
+  });
+
+  it("rejects a declared Content-Length above the limit without reading the body", async () => {
+    const response = await POST(
+      new Request("https://example.test/api/agent/mestre-arcano", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          // A declaração já excede o teto; o corpo é pequeno de propósito
+          // para provar que a rejeição veio do header, não da contagem.
+          "Content-Length": "70000",
+        },
+        body: JSON.stringify({ input: "small" }),
+        // @ts-expect-error -- undici requires duplex for stream bodies.
+        duplex: "half",
+      }),
+    );
+
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({
+      error: "O corpo da requisição excede o limite permitido.",
+    });
+    expect(mocks.consume).not.toHaveBeenCalled();
+    expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
+  });
+
+  it("rejects a body stream that stalls past the read deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      const stalledBody = new ReadableStream<Uint8Array>({
+        start() {
+          // Nunca enfileira nem fecha: simula um upload que parou de avançar.
+        },
+      });
+
+      const pendingResponse = POST(
+        new Request("https://example.test/api/agent/mestre-arcano", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: stalledBody,
+          // @ts-expect-error -- undici requires duplex for stream bodies.
+          duplex: "half",
+        }),
+      );
+
+      await vi.advanceTimersByTimeAsync(BODY_READ_TIMEOUT_MS + 100);
+      const response = await pendingResponse;
+
+      expect(response.status).toBe(408);
+      await expect(response.json()).resolves.toEqual({
+        error: "A leitura do corpo da requisição expirou.",
+      });
+      expect(mocks.consume).not.toHaveBeenCalled();
+      expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("answers 400 when the body stream errors mid-read", async () => {
+    const brokenBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"input":'));
+        controller.error(new Error("connection reset"));
+      },
+    });
+
+    const response = await POST(
+      new Request("https://example.test/api/agent/mestre-arcano", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: brokenBody,
+        // @ts-expect-error -- undici requires duplex for stream bodies.
+        duplex: "half",
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "O corpo da requisição não pôde ser lido.",
+    });
+    expect(mocks.consume).not.toHaveBeenCalled();
+    expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized streamed body without Content-Length", async () => {
+    const oversizedChunk = new TextEncoder().encode("x".repeat(16_384));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < 5; i += 1) controller.enqueue(oversizedChunk);
+        controller.close();
+      },
+    });
+
+    const response = await POST(
+      new Request("https://example.test/api/agent/mestre-arcano", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        // @ts-expect-error -- undici requires duplex for stream bodies.
+        duplex: "half",
+      }),
+    );
+
+    expect(response.status).toBe(413);
+    expect(mocks.consume).not.toHaveBeenCalled();
+    expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
   });
 
   it.each([
