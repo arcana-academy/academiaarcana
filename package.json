@@ -45,6 +45,7 @@
     "fast-check": "^4.11.0",
     "jsdom": "30.1.3",
     "supabase": "^2.122.0",
+    "testdriverai": "^7.11.171",
     "typescript": "6.0.3",
     "vite": "8.4.0",
     "vitest": "5.1.2"
