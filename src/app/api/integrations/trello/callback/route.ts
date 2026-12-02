@@ -22,6 +22,15 @@ function redirectError(code: string) {
   );
 }
 
+/** The display name Trello reported for the connected account. */
+function connectedAccountName(
+  verification: Awaited<ReturnType<typeof verifyTrelloConnection>>,
+): string {
+  return (
+    verification.user.fullName ?? verification.user.username ?? "Trello"
+  );
+}
+
 /**
  * Completes the Trello OAuth authorization for the signed-in user. The state
  * must match the transaction cookie and be bound to the subject, and the PKCE
@@ -72,7 +81,7 @@ export async function GET(request: Request) {
 
     return redirectToSameOriginPath(
       `/integracoes/trello?connected=1&name=${encodeURIComponent(
-        verification.user.fullName ?? verification.user.username ?? "Trello",
+        connectedAccountName(verification),
       )}`,
     );
   } catch {

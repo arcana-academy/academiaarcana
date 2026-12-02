@@ -59,8 +59,27 @@ type InternalTransaction =
   | OAuthCallbackInvalid
   | InternalAuthorized;
 
+/** True for values that carry content: non-null strings of length ≥ 1. */
 function isNonEmptyString(value: string | null | undefined): value is string {
   return typeof value === "string" && value.length > 0;
+}
+
+/**
+ * True when every required transaction part arrived with content, the state
+ * echoes the cookie issued at the hand-off, and its HMAC binds it to the
+ * signed-in subject.
+ */
+function isCompleteTransaction(
+  requiredParts: readonly (string | null | undefined)[],
+  state: string | null,
+  storedState: string | undefined,
+  boundToSubject: boolean,
+): boolean {
+  return (
+    requiredParts.every(isNonEmptyString) &&
+    state === storedState &&
+    boundToSubject
+  );
 }
 
 /**
@@ -108,12 +127,17 @@ function readTransaction(
   const requiredParts = options.pkceCookieName
     ? [code, state, storedState, codeVerifier]
     : [code, state, storedState];
-  const transactionComplete =
-    requiredParts.every(isNonEmptyString) &&
-    state === storedState &&
-    isStateBoundToSubject(state, options.subjectId, options.getClientSecret);
 
-  if (!transactionComplete) return { status: "invalid" };
+  if (
+    !isCompleteTransaction(
+      requiredParts,
+      state,
+      storedState,
+      isStateBoundToSubject(state, options.subjectId, options.getClientSecret),
+    )
+  ) {
+    return { status: "invalid" };
+  }
 
   // `every(isNonEmptyString)` above proved each required part, `code`
   // included, is a non-empty string.
