@@ -18,14 +18,15 @@ const localOnly = (() => {
 type Account = { email: string; loginPhrase: string; id: string; client: SupabaseClient };
 
 async function createAccount(): Promise<Account> {
-  const client = createClient(supabaseUrl!, publishableKey!, {
+  if (!supabaseUrl || !publishableKey) throw new Error("Local Supabase environment is missing.");
+  const client = createClient(supabaseUrl, publishableKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const email = "aa007-" + randomUUID() + "@example.test";
+  const email = `aa007-${randomUUID()}@example.test`;
   // Random per-run credential for a synthetic local account; never stored in the repository.
   const loginPhrase = randomBytes(24).toString("base64url");
   const { data, error } = await client.auth.signUp({ email, password: loginPhrase });
-  if (error || !data.user) throw new Error("Synthetic signup failed: " + error?.message);
+  if (error || !data.user) throw new Error(`Synthetic signup failed: ${error?.message}`);
   return { email, loginPhrase, id: data.user.id, client };
 }
 
@@ -50,7 +51,7 @@ async function signIn(page: Page, account: Account) {
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Senha").fill(account.loginPhrase);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL(/\/santuario(?:[/?#]|$)/);
+  await expect(page).toHaveURL(/\/santuario(?:[/?#]|$)/u);
 }
 
 async function newSignedInPage(browser: Browser, account: Account) {
@@ -65,18 +66,18 @@ function note(annotation: { type: string; description: string }) {
   console.log(`[AA-007] ${annotation.type}: ${annotation.description}`);
 }
 
-const signOutButton = (page: Page) => page.getByRole("button", { name: /^Sair$/ });
+const signOutButton = (page: Page) => page.getByRole("button", { name: /^Sair$/u });
 const globalButton = (page: Page) => page.getByRole("button", { name: "Sair de todos os dispositivos" });
-const confirmLocal = (page: Page) => page.getByRole("button", { name: /Já conferi — sair desta sessão/ });
+const confirmLocal = (page: Page) => page.getByRole("button", { name: /Já conferi — sair desta sessão/u });
 
 async function expectSignedOut(page: Page) {
   await page.goto("/santuario");
-  await expect(page).toHaveURL(/\/login(?:[/?#]|$)/);
+  await expect(page).toHaveURL(/\/login(?:[/?#]|$)/u);
 }
 
 async function expectStillSignedIn(page: Page) {
   await page.goto("/santuario");
-  await expect(page).toHaveURL(/\/santuario(?:[/?#]|$)/);
+  await expect(page).toHaveURL(/\/santuario(?:[/?#]|$)/u);
   await expect(signOutButton(page)).toBeEnabled();
 }
 
@@ -93,16 +94,16 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     const review = a.page.getByRole("group", { name: "Antes de sair" });
     await expect(review).toBeVisible();
     await expect(review).toBeFocused();
-    await expect(a.page.getByRole("radio", { name: /Já conferi minhas outras abas/ })).not.toBeChecked();
-    await expect(a.page.getByRole("checkbox", { name: /Compreendo que outras abas/ })).not.toBeChecked();
+    await expect(a.page.getByRole("radio", { name: /Já conferi minhas outras abas/u })).not.toBeChecked();
+    await expect(a.page.getByRole("checkbox", { name: /Compreendo que outras abas/u })).not.toBeChecked();
     await expect(confirmLocal(a.page)).toBeDisabled();
 
-    await a.page.getByRole("radio", { name: /Já conferi minhas outras abas/ }).check();
+    await a.page.getByRole("radio", { name: /Já conferi minhas outras abas/u }).check();
     await expect(confirmLocal(a.page)).toBeDisabled();
-    await a.page.getByRole("checkbox", { name: /Compreendo que outras abas/ }).check();
+    await a.page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
     await expect(confirmLocal(a.page)).toBeEnabled();
     await confirmLocal(a.page).click();
-    await expect(a.page).toHaveURL(/\/login(?:[/?#]|$)/);
+    await expect(a.page).toHaveURL(/\/login(?:[/?#]|$)/u);
 
     await expectSignedOut(a.page);
     await expectStillSignedIn(b.page);
@@ -125,11 +126,11 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     const account = await createAccount();
     const a = await newSignedInPage(browser, account);
     await signOutButton(a.page).click();
-    await a.page.getByRole("checkbox", { name: /Compreendo que outras abas/ }).check();
-    await a.page.getByRole("radio", { name: /Há um estudo pendente/ }).check();
+    await a.page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
+    await a.page.getByRole("radio", { name: /Há um estudo pendente/u }).check();
     await expect(confirmLocal(a.page)).toBeDisabled();
-    await expect(a.page.getByText(/A saída cotidiana ficará bloqueada/)).toBeVisible();
-    await a.page.getByRole("radio", { name: /Não tenho certeza/ }).check();
+    await expect(a.page.getByText(/A saída cotidiana ficará bloqueada/u)).toBeVisible();
+    await a.page.getByRole("radio", { name: /Não tenho certeza/u }).check();
     await expect(confirmLocal(a.page)).toBeDisabled();
     await expectStillSignedIn(a.page);
     await a.context.close();
@@ -143,10 +144,10 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
       if (request.method() === "POST" && request.headers()["next-action"]) actionPosts += 1;
     });
     await signOutButton(a.page).click();
-    await a.page.getByRole("radio", { name: /Já conferi minhas outras abas/ }).check();
-    await a.page.getByRole("checkbox", { name: /Compreendo que outras abas/ }).check();
+    await a.page.getByRole("radio", { name: /Já conferi minhas outras abas/u }).check();
+    await a.page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
     await confirmLocal(a.page).dblclick();
-    await expect(a.page).toHaveURL(/\/login(?:[/?#]|$)/);
+    await expect(a.page).toHaveURL(/\/login(?:[/?#]|$)/u);
     expect(actionPosts).toBe(1);
     await a.context.close();
   });
@@ -160,9 +161,9 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     await expect(a.page.getByRole("group", { name: "Saída de emergência" })).toBeVisible();
     const confirmGlobal = a.page.getByRole("button", { name: "Confirmar saída de todos os dispositivos" });
     await expect(confirmGlobal).toBeDisabled();
-    await a.page.getByRole("checkbox", { name: /Confirmo que desejo encerrar todas/ }).check();
+    await a.page.getByRole("checkbox", { name: /Confirmo que desejo encerrar todas/u }).check();
     await confirmGlobal.click();
-    await expect(a.page).toHaveURL(/\/login(?:[/?#]|$)/);
+    await expect(a.page).toHaveURL(/\/login(?:[/?#]|$)/u);
 
     await expectSignedOut(a.page);
 
@@ -182,8 +183,8 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     // any Auth operation on the revoked session: the server action checks getUser.
     if (bStillRendersWithOldJwt) {
       await signOutButton(b.page).click();
-      await b.page.getByRole("radio", { name: /Já conferi minhas outras abas/ }).check();
-      await b.page.getByRole("checkbox", { name: /Compreendo que outras abas/ }).check();
+      await b.page.getByRole("radio", { name: /Já conferi minhas outras abas/u }).check();
+      await b.page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
       const actionBodies: Promise<string>[] = [];
       b.page.on("response", (response) => {
         if (response.request().method() === "POST" && response.request().headers()["next-action"]) {
@@ -192,13 +193,13 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
       });
       await confirmLocal(b.page).click();
       // The revoked session is never confirmed as a logout; the guard then sends B to login.
-      await expect(b.page).toHaveURL(/\/login(?:[/?#]|$)/);
+      await expect(b.page).toHaveURL(/\/login(?:[/?#]|$)/u);
       const bodies = (await Promise.all(actionBodies)).join("\n");
-      expect(bodies).toMatch(/"status":"(?:not_authenticated|rejected|identity_mismatch)"/);
+      expect(bodies).toMatch(/"status":"(?:not_authenticated|rejected|identity_mismatch)"/u);
       expect(bodies).not.toContain('"status":"confirmed"');
       note({
         type: "Q21-observed",
-        description: (bodies.match(/"status":"[a-z_]+"/) ?? ["sem status"])[0],
+        description: (bodies.match(/"status":"[a-z_]+"/u) ?? ["sem status"])[0],
       });
     }
     await a.context.close();
@@ -208,7 +209,7 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
   test("Q18: after A signs out, B in the same browser never sees A's content", async ({ browser }) => {
     const accountA = await createAccount();
     const accountB = await createAccount();
-    const privateTitleOfA = "Grimório privado A " + randomUUID();
+    const privateTitleOfA = `Grimório privado A ${randomUUID()}`;
     await seedPage(accountA, privateTitleOfA);
 
     const context = await browser.newContext({ ignoreHTTPSErrors: true });
@@ -218,10 +219,10 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     await expect(page.getByText(privateTitleOfA).first()).toBeVisible();
 
     await signOutButton(page).click();
-    await page.getByRole("radio", { name: /Já conferi minhas outras abas/ }).check();
-    await page.getByRole("checkbox", { name: /Compreendo que outras abas/ }).check();
+    await page.getByRole("radio", { name: /Já conferi minhas outras abas/u }).check();
+    await page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
     await confirmLocal(page).click();
-    await expect(page).toHaveURL(/\/login(?:[/?#]|$)/);
+    await expect(page).toHaveURL(/\/login(?:[/?#]|$)/u);
 
     await signIn(page, accountB);
     await page.goto("/grimorios");
@@ -245,7 +246,7 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     await title.fill("Rascunho não salvo Q09");
 
     await signOutButton(a.page).click();
-    await expect(a.page.getByText(/Não é possível continuar essa saída/)).toBeVisible();
+    await expect(a.page.getByText(/Não é possível continuar essa saída/u)).toBeVisible();
     await expect(a.page.getByRole("group", { name: "Antes de sair" })).toHaveCount(0);
     await expect(title).toHaveValue("Rascunho não salvo Q09");
     expect(actionPosts).toBe(0);
@@ -295,7 +296,7 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     release();
 
     const saved = a.page.getByText("Página salva.");
-    const review = a.page.getByText(/Nenhuma versão foi substituída/);
+    const review = a.page.getByText(/Nenhuma versão foi substituída/u);
     await expect(saved.or(review).first()).toBeVisible({ timeout: 20_000 });
     const outcome = (await saved.count()) > 0 ? "saved" : "review";
     note({ type: "remount-outcome", description: outcome });
@@ -303,7 +304,7 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     const { data: row } = await account.client.from("pages").select("title").eq("id", seeded.pageId).single();
     expect(row?.title).toBe("Salvo depois da remontagem");
     if (outcome === "saved") await expect(title).toHaveValue("Salvo depois da remontagem");
-    else await expect(a.page.getByText(/Salvo depois da remontagem/).first()).toBeVisible();
+    else await expect(a.page.getByText(/Salvo depois da remontagem/u).first()).toBeVisible();
     await a.context.close();
   });
 });
