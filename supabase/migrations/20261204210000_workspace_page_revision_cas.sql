@@ -18,6 +18,11 @@
 -- which Postgres evaluates atomically: a stale editor matches zero rows and
 -- receives a conflict instead of overwriting the newer save.
 --
+-- Deploy order (required): apply this migration BEFORE deploying the
+-- application code that saves with expectedRevision. The new code filters on
+-- pages.revision; without the column every Workspace page save fails. The old
+-- code keeps working after this migration (the trigger only bumps revision).
+--
 -- Rollback (manual, only with authorization):
 --   drop trigger if exists pages_revision_guard on public.pages;
 --   drop function if exists public.guard_workspace_page_revision();

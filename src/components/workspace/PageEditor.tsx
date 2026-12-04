@@ -305,7 +305,8 @@ function PageSaveStatus({ status }: PageSaveStatusProps) {
     conflict:
       "Esta página foi alterada ou removida em outra aba ou dispositivo. " +
       "Nada foi substituído e seu texto continua aqui, sem salvar. " +
-      "Exporte ou copie o que precisar e recarregue para ver a versão mais nova.",
+      "Antes de recarregar, use “Baixar texto acessível desta página (.txt)” " +
+      "para guardar uma cópia; ao recarregar, você verá a versão mais nova.",
   };
 
   return (
@@ -313,6 +314,14 @@ function PageSaveStatus({ status }: PageSaveStatusProps) {
       {messages[status]}
     </p>
   );
+}
+
+/**
+ * Editing never hides an in-flight save or an unresolved conflict notice
+ * (AA-008): only a successful save or a reload clears the conflict.
+ */
+function keepPendingOrConflict(current: PageSaveState): PageSaveState {
+  return current === "saving" || current === "conflict" ? current : "idle";
 }
 
 /** Return the save button label for the current save state. */
@@ -399,7 +408,7 @@ export function PageEditor({
           : block,
       ),
     }));
-    setStatus((current) => current === "saving" ? current : "idle");
+    setStatus(keepPendingOrConflict);
   };
 
   const updateAccessibility = (
@@ -416,7 +425,7 @@ export function PageEditor({
           : block,
       ),
     }));
-    setStatus((current) => current === "saving" ? current : "idle");
+    setStatus(keepPendingOrConflict);
   };
 
   /** Only persist progress for saved page content, never for an uncommitted draft. */
@@ -477,7 +486,7 @@ export function PageEditor({
   /** Add a new paragraph block and generate its stable local key. */
   const addBlock = () => {
     editRevision.current += 1;
-    setStatus((current) => current === "saving" ? current : "idle");
+    setStatus(keepPendingOrConflict);
     setContent({
       ...content,
       blocks: [...content.blocks, { type: "paragraph", content: "" }],
@@ -487,7 +496,6 @@ export function PageEditor({
       `${page.id}:block:${current.length}`,
     ]);
     setHasUnsavedChanges(true);
-    setStatus("idle");
   };
 
   /** Templates never overwrite authored blocks or save without confirmation. */
@@ -498,7 +506,7 @@ export function PageEditor({
     const nextContent = buildStarterTemplate(starter);
     setContent(nextContent);
     setBlockKeys(nextContent.blocks.map((_, index) => page.id + ":template:" + index));
-    setStatus((current) => current === "saving" ? current : "idle");
+    setStatus(keepPendingOrConflict);
   };
 
   if (areStrategiesOpen) {
@@ -544,7 +552,7 @@ export function PageEditor({
           editRevision.current += 1;
           setHasUnsavedChanges(true);
           setTitle(event.target.value);
-          setStatus((current) => current === "saving" ? current : "idle");
+          setStatus(keepPendingOrConflict);
         }}
       />
 
