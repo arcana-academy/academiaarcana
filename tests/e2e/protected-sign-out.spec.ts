@@ -22,7 +22,8 @@ async function createAccount(): Promise<Account> {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const email = "aa007-" + randomUUID() + "@example.test";
-  const password = "LocalAA007-" + randomBytes(16).toString("hex") + "!";
+  // Random per-run credential for a synthetic local account; never a stored secret.
+  const password = randomBytes(24).toString("base64url");
   const { data, error } = await client.auth.signUp({ email, password });
   if (error || !data.user) throw new Error("Synthetic signup failed: " + error?.message);
   return { email, password, id: data.user.id, client };
