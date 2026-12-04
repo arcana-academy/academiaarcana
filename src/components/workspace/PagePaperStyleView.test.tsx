@@ -73,6 +73,7 @@ describe("Quatro papéis opcionais do grimório", () => {
       id: page.id,
       title: page.title,
       content: page.content,
+      expectedRevision: 0,
     });
   });
 

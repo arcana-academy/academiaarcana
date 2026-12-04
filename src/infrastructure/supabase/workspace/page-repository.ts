@@ -1,5 +1,6 @@
 import type {
   Page,
+  PageConditionalUpdateResult,
   PageMovementRepository,
   PageRepository,
 } from "@/domains/learning";
@@ -47,8 +48,11 @@ type PageRow = {
   position: number;
   created_at: string;
   updated_at: string;
+  /** Controlled by the database trigger; never written by the application. */
+  revision?: number;
 };
 
+/** Map a stored page row to the learning domain shape. */
 function toDomain(row: PageRow): Page {
   return {
     id: row.id,
@@ -58,9 +62,18 @@ function toDomain(row: PageRow): Page {
     position: row.position,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    ...(typeof row.revision === "number" ? { revision: row.revision } : {}),
   };
 }
 
+/** Read a stored revision from an untyped row, or null when absent. */
+function readRevision(row: unknown): number | null {
+  if (typeof row !== "object" || row === null) return null;
+  const value = (row as { revision?: unknown }).revision;
+  return typeof value === "number" && Number.isSafeInteger(value) ? value : null;
+}
+
+/** Map a domain page to the row inserted into Supabase. */
 function toRow(page: Page): PageRow {
   return {
     id: page.id,
@@ -71,6 +84,46 @@ function toRow(page: Page): PageRow {
     created_at: page.createdAt,
     updated_at: page.updatedAt,
   };
+}
+
+/** Reject anything other than a non-negative safe integer revision. */
+function assertExpectedRevision(value: number): void {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error("Revisão esperada da página inválida.");
+  }
+}
+
+/** Return the one row a conditional update changed, or null when none matched. */
+function readSingleUpdatedRow(rows: Record<string, unknown>[]): PageRow | null {
+  if (rows.length > 1) throw new Error("Resposta inválida ao salvar a página.");
+  return rows.length === 1 ? (rows[0] as PageRow) : null;
+}
+
+/** Read the stored revision of exactly one visible row, otherwise null. */
+function readOnlyRevision(rows: Record<string, unknown>[]): number | null {
+  return rows.length === 1 ? readRevision(rows[0]) : null;
+}
+
+/** Build the column values for a conditional title/content save. */
+function toContentUpdateValues(
+  changes: Pick<Partial<Page>, "title" | "content" | "updatedAt">,
+): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  if (changes.title !== undefined) values.title = changes.title;
+  if (changes.content !== undefined) values.content = changes.content;
+  if (changes.updatedAt !== undefined) values.updated_at = changes.updatedAt;
+  return values;
+}
+
+/** Unwrap a list query result, rejecting errors and non-array payloads. */
+function readRows(result: unknown, invalidMessage: string): Record<string, unknown>[] {
+  const rows = throwIfError(
+    result as SupabaseQueryResult<
+      Record<string, unknown> | Record<string, unknown>[] | null
+    >,
+  );
+  if (!Array.isArray(rows)) throw new Error(invalidMessage);
+  return rows;
 }
 
 function throwIfError<T>(result: SupabaseQueryResult<T>): T {
@@ -160,6 +213,41 @@ export function createPageRepository(
         .single();
 
       return toDomain(throwIfError(result) as PageRow);
+    },
+
+    async updateIfRevision(id, expectedRevision, changes): Promise<PageConditionalUpdateResult> {
+      assertExpectedRevision(expectedRevision);
+
+      // One UPDATE ... WHERE id = $1 AND revision = $2: Postgres evaluates the
+      // condition and the write atomically, so a concurrent save can never be
+      // silently overwritten. The trigger bumps revision on every content change.
+      const result = await supabase
+        .from("pages")
+        .update(toContentUpdateValues(changes))
+        .eq("id", id)
+        .eq("revision", expectedRevision)
+        .select("*");
+      const rows = readRows(result, "Resposta inválida ao salvar a página.");
+
+      const updatedRow = readSingleUpdatedRow(rows);
+      if (updatedRow) {
+        return { status: "updated", page: toDomain(updatedRow) };
+      }
+
+      // Nothing matched: the revision diverged or the page is no longer
+      // visible. Report the stored revision without retrying the write.
+      const current = await supabase
+        .from("pages")
+        .select("revision")
+        .eq("id", id);
+
+      return {
+        status: "conflict",
+        pageId: id,
+        currentRevision: readOnlyRevision(
+          readRows(current, "Resposta inválida ao consultar a página."),
+        ),
+      };
     },
 
     async delete(id) {

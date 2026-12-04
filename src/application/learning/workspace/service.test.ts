@@ -44,6 +44,7 @@ const pageRepository: PageRepository = {
   listByChapter: vi.fn(),
   getById: vi.fn(),
   update: vi.fn(),
+  updateIfRevision: vi.fn(),
   delete: vi.fn(),
   reorder: vi.fn(),
 };

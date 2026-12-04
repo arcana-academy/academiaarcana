@@ -47,7 +47,32 @@ export type PageContentBlock = {
     position: number;
     createdAt: string;
     updatedAt: string;
+    /**
+     * Database-controlled, monotonic content revision (AA-008 / DEC-CAS-01/B).
+     * Optional only so that fixtures built before the column existed keep
+     * compiling; every row read from Supabase carries it.
+     */
+    revision?: number;
   };
+
+  /** A conditional page write was refused because another save landed first. */
+  export type PageSaveConflict = {
+    status: "conflict";
+    pageId: string;
+    /** Revision currently stored, or null when the page is no longer readable. */
+    currentRevision: number | null;
+  };
+
+  export type PageConditionalUpdateResult =
+    | { status: "updated"; page: Page }
+    | PageSaveConflict;
+
+  /** Narrow a save response to the conflict outcome. */
+  export function isPageSaveConflict(value: unknown): value is PageSaveConflict {
+    return typeof value === "object" && value !== null &&
+      (value as { status?: unknown }).status === "conflict" &&
+      typeof (value as { pageId?: unknown }).pageId === "string";
+  }
   
 export type PageMoveDirection = "up" | "down";
 
@@ -95,6 +120,15 @@ export type PageMoveResult = {
     listByChapter(chapterId: string): Promise<Page[]>;
     getById(id: string): Promise<Page | null>;
     update(id: string, changes: Partial<Page>): Promise<Page>;
+    /**
+     * Atomically apply title/content changes only when the stored revision
+     * still equals expectedRevision. Never overwrites a divergent revision.
+     */
+    updateIfRevision(
+      id: string,
+      expectedRevision: number,
+      changes: Pick<Partial<Page>, "title" | "content" | "updatedAt">,
+    ): Promise<PageConditionalUpdateResult>;
     delete(id: string): Promise<void>;
     reorder(id: string, position: number): Promise<void>;
   }
