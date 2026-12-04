@@ -450,6 +450,11 @@ export function WorkspaceShell({
     tree,
   ]);
 
+  /**
+   * Moves the Workspace to another existing selection after the leave guard allows it.
+   * Declared after `workspaceTree` because it validates the target against that tree.
+   * A pending save keeps its snapshot and original Promise; any other draft is discarded.
+   */
   const leaveSelection = (next: WorkspaceState) => {
     if (sameWorkspaceSelection(latestSelectionRef.current, next)) return;
     if (!isExistingWorkspaceSelection(workspaceTree, next)) {
