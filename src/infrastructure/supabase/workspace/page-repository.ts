@@ -86,6 +86,24 @@ function toRow(page: Page): PageRow {
   };
 }
 
+/** Reject anything other than a non-negative safe integer revision. */
+function assertExpectedRevision(value: number): void {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error("Revisão esperada da página inválida.");
+  }
+}
+
+/** Return the one row a conditional update changed, or null when none matched. */
+function readSingleUpdatedRow(rows: Record<string, unknown>[]): PageRow | null {
+  if (rows.length > 1) throw new Error("Resposta inválida ao salvar a página.");
+  return rows.length === 1 ? (rows[0] as PageRow) : null;
+}
+
+/** Read the stored revision of exactly one visible row, otherwise null. */
+function readOnlyRevision(rows: Record<string, unknown>[]): number | null {
+  return rows.length === 1 ? readRevision(rows[0]) : null;
+}
+
 /** Build the column values for a conditional title/content save. */
 function toContentUpdateValues(
   changes: Pick<Partial<Page>, "title" | "content" | "updatedAt">,
@@ -198,9 +216,7 @@ export function createPageRepository(
     },
 
     async updateIfRevision(id, expectedRevision, changes): Promise<PageConditionalUpdateResult> {
-      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
-        throw new Error("Revisão esperada da página inválida.");
-      }
+      assertExpectedRevision(expectedRevision);
 
       // One UPDATE ... WHERE id = $1 AND revision = $2: Postgres evaluates the
       // condition and the write atomically, so a concurrent save can never be
@@ -213,12 +229,9 @@ export function createPageRepository(
         .select("*");
       const rows = readRows(result, "Resposta inválida ao salvar a página.");
 
-      if (rows.length > 1) {
-        throw new Error("Resposta inválida ao salvar a página.");
-      }
-
-      if (rows.length === 1) {
-        return { status: "updated", page: toDomain(rows[0] as PageRow) };
+      const updatedRow = readSingleUpdatedRow(rows);
+      if (updatedRow) {
+        return { status: "updated", page: toDomain(updatedRow) };
       }
 
       // Nothing matched: the revision diverged or the page is no longer
@@ -227,12 +240,13 @@ export function createPageRepository(
         .from("pages")
         .select("revision")
         .eq("id", id);
-      const currentRows = readRows(current, "Resposta inválida ao consultar a página.");
 
       return {
         status: "conflict",
         pageId: id,
-        currentRevision: currentRows.length === 1 ? readRevision(currentRows[0]) : null,
+        currentRevision: readOnlyRevision(
+          readRows(current, "Resposta inválida ao consultar a página."),
+        ),
       };
     },
 
