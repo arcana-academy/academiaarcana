@@ -305,7 +305,7 @@ describe("Workspace Server Actions", () => {
     expect(mocks.revalidateLearningViews).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, -1, 1.5, Number.NaN, "3"])(
+  it.each([null, -1, 1.5, Number.NaN, "3"])(
     "refuses a save without a valid expected revision (%s)",
     async (expectedRevision) => {
       await expect(updateWorkspacePage({

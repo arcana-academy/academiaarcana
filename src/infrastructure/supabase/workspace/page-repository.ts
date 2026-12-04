@@ -52,6 +52,7 @@ type PageRow = {
   revision?: number;
 };
 
+/** Map a stored page row to the learning domain shape. */
 function toDomain(row: PageRow): Page {
   return {
     id: row.id,
@@ -72,6 +73,7 @@ function readRevision(row: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) ? value : null;
 }
 
+/** Map a domain page to the row inserted into Supabase. */
 function toRow(page: Page): PageRow {
   return {
     id: page.id,
@@ -82,6 +84,28 @@ function toRow(page: Page): PageRow {
     created_at: page.createdAt,
     updated_at: page.updatedAt,
   };
+}
+
+/** Build the column values for a conditional title/content save. */
+function toContentUpdateValues(
+  changes: Pick<Partial<Page>, "title" | "content" | "updatedAt">,
+): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  if (changes.title !== undefined) values.title = changes.title;
+  if (changes.content !== undefined) values.content = changes.content;
+  if (changes.updatedAt !== undefined) values.updated_at = changes.updatedAt;
+  return values;
+}
+
+/** Unwrap a list query result, rejecting errors and non-array payloads. */
+function readRows(result: unknown, invalidMessage: string): Record<string, unknown>[] {
+  const rows = throwIfError(
+    result as SupabaseQueryResult<
+      Record<string, unknown> | Record<string, unknown>[] | null
+    >,
+  );
+  if (!Array.isArray(rows)) throw new Error(invalidMessage);
+  return rows;
 }
 
 function throwIfError<T>(result: SupabaseQueryResult<T>): T {
@@ -178,36 +202,18 @@ export function createPageRepository(
         throw new Error("Revisão esperada da página inválida.");
       }
 
-      const values: Record<string, unknown> = {};
-
-      if (changes.title !== undefined) {
-        values.title = changes.title;
-      }
-
-      if (changes.content !== undefined) {
-        values.content = changes.content;
-      }
-
-      if (changes.updatedAt !== undefined) {
-        values.updated_at = changes.updatedAt;
-      }
-
       // One UPDATE ... WHERE id = $1 AND revision = $2: Postgres evaluates the
       // condition and the write atomically, so a concurrent save can never be
       // silently overwritten. The trigger bumps revision on every content change.
       const result = await supabase
         .from("pages")
-        .update(values)
+        .update(toContentUpdateValues(changes))
         .eq("id", id)
         .eq("revision", expectedRevision)
         .select("*");
-      const rows = throwIfError(
-        result as SupabaseQueryResult<
-          Record<string, unknown> | Record<string, unknown>[] | null
-        >,
-      );
+      const rows = readRows(result, "Resposta inválida ao salvar a página.");
 
-      if (!Array.isArray(rows) || rows.length > 1) {
+      if (rows.length > 1) {
         throw new Error("Resposta inválida ao salvar a página.");
       }
 
@@ -221,18 +227,12 @@ export function createPageRepository(
         .from("pages")
         .select("revision")
         .eq("id", id);
-      const currentRows = throwIfError(
-        current as SupabaseQueryResult<
-          Record<string, unknown> | Record<string, unknown>[] | null
-        >,
-      );
+      const currentRows = readRows(current, "Resposta inválida ao consultar a página.");
 
       return {
         status: "conflict",
         pageId: id,
-        currentRevision: Array.isArray(currentRows) && currentRows.length === 1
-          ? readRevision(currentRows[0])
-          : null,
+        currentRevision: currentRows.length === 1 ? readRevision(currentRows[0]) : null,
       };
     },
 

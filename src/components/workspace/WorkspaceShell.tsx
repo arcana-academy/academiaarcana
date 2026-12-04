@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { Chapter, Grimoire, Notebook, Page, PageProgressStatus, WorkspaceState } from "@/domains/learning";
-import { isPageSaveConflict, type PageSaveConflict } from "@/domains/learning";
+import { isPageSaveConflict, type Chapter, type Grimoire, type Notebook, type Page, type PageProgressStatus, type PageSaveConflict, type WorkspaceState } from "@/domains/learning";
 import {
   getWorkspaceCanonicalHref,
   openChapter,

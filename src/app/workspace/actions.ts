@@ -63,6 +63,11 @@ type MoveWorkspacePageResult = PageMoveResult;
 
 type RepositoryClient = Parameters<typeof createPageRepository>[0];
 
+/** Accept only a non-negative safe integer as the revision a save replaces. */
+function isValidExpectedRevision(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 /**
  * Persist an authenticated Workspace page update only when the stored revision
  * still matches the one the editor started from (AA-008 / DEC-CAS-01/B).
@@ -78,11 +83,7 @@ export async function updateWorkspacePage(
     throw new Error("O título da página é obrigatório.");
   }
 
-  if (
-    typeof input.expectedRevision !== "number" ||
-    !Number.isSafeInteger(input.expectedRevision) ||
-    input.expectedRevision < 0
-  ) {
+  if (!isValidExpectedRevision(input.expectedRevision)) {
     throw new Error("A versão da página não foi informada. Recarregue a página.");
   }
 

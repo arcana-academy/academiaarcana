@@ -5,8 +5,13 @@ import { GuidedPageReading } from "@/components/education/GuidedPageReading";
 import { SavedBlockStudyChecklist } from "@/components/education/SavedBlockStudyChecklist";
 import { StudyStrategies } from "@/components/education/StudyStrategies";
 import { TemporaryStudyGlossary } from "@/components/education/TemporaryStudyGlossary";
-import type { Page, PageContent, PageProgressStatus } from "@/domains/learning";
-import { isPageSaveConflict, type PageSaveConflict } from "@/domains/learning";
+import {
+  isPageSaveConflict,
+  type Page,
+  type PageContent,
+  type PageProgressStatus,
+  type PageSaveConflict,
+} from "@/domains/learning";
 import { ReadingToolbar } from "@/components/accessibility/AccessibilityPanel";
 import { AccessiblePageReadingPreview } from "./AccessiblePageReadingPreview";
 import { AccessiblePageTextExport } from "./AccessiblePageTextExport";

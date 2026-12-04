@@ -29,8 +29,8 @@ const basePage: Page = {
 const noop = {
   canMoveUp: false,
   canMoveDown: false,
-  onMove: vi.fn(async () => undefined),
-  onDelete: vi.fn(async () => undefined),
+  onMove: vi.fn(() => Promise.resolve()),
+  onDelete: vi.fn(() => Promise.resolve()),
 };
 
 /**
@@ -39,10 +39,10 @@ const noop = {
  */
 function createFakeStore(initial: Page) {
   let stored = initial;
-  const save = vi.fn(async (input: SaveInput): Promise<Page | PageSaveConflict> => {
+  const save = vi.fn((input: SaveInput): Promise<Page | PageSaveConflict> => {
     const currentRevision = stored.revision ?? 0;
     if (input.expectedRevision !== currentRevision) {
-      return { status: "conflict", pageId: input.id, currentRevision };
+      return Promise.resolve({ status: "conflict", pageId: input.id, currentRevision });
     }
     stored = {
       ...stored,
@@ -50,7 +50,7 @@ function createFakeStore(initial: Page) {
       content: input.content,
       revision: currentRevision + 1,
     };
-    return stored;
+    return Promise.resolve(stored);
   });
   return { save, read: () => stored };
 }
@@ -117,12 +117,12 @@ describe("PageEditor concurrency control (AA-008)", () => {
   });
 
   test("a conflict keeps progress unavailable because the draft is still unsaved", async () => {
-    const onSave = vi.fn(async (input: SaveInput): Promise<PageSaveConflict> => ({
+    const onSave = vi.fn((input: SaveInput): Promise<PageSaveConflict> => Promise.resolve({
       status: "conflict",
       pageId: input.id,
       currentRevision: 9,
     }));
-    const onSetProgress = vi.fn(async () => undefined);
+    const onSetProgress = vi.fn(() => Promise.resolve());
     render(
       <PageEditor {...noop} page={basePage} onSave={onSave} onSetProgress={onSetProgress} />,
     );
@@ -138,18 +138,16 @@ describe("PageEditor concurrency control (AA-008)", () => {
 
   test("its own write becomes the base even when the learner kept typing", async () => {
     let resolveSave!: (saved: Page) => void;
-    const onSave = vi.fn((input: SaveInput) => {
-      void input;
-      return new Promise<Page>((resolve) => {
-        resolveSave = resolve;
-      });
-    });
+    const onSave = vi.fn((_input: SaveInput) => new Promise<Page>((resolve) => {
+      resolveSave = resolve;
+    }));
     render(<PageEditor {...noop} page={basePage} onSave={onSave} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Ainda digitando" } });
-    await act(async () => {
+    await act(() => {
       resolveSave({ ...basePage, revision: 3 });
+      return Promise.resolve();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));

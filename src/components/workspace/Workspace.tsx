@@ -1,8 +1,7 @@
 "use client";
 
-import type { PageSaveConflict } from "@/domains/learning";
 import { useEffect, useRef, useState } from "react";
-import type { Chapter, Grimoire, Notebook, Page, PageProgressStatus, WorkspaceState } from "@/domains/learning";
+import type { Chapter, Grimoire, Notebook, Page, PageProgressStatus, PageSaveConflict, WorkspaceState } from "@/domains/learning";
 import { PageEditor } from "./PageEditor";
 import { PageFrameStyleView } from "./PageFrameStyleView";
 import { PagePaperStyleView } from "./PagePaperStyleView";
