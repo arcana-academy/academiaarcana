@@ -756,6 +756,109 @@ describe("PageRepository", () => {
     expect(result).toEqual(updated);
   });
 
+  describe("updateIfRevision (AA-008 CAS)", () => {
+    const storedRow = (revision: number, title = page.title) => ({
+      id: page.id,
+      chapter_id: page.chapterId,
+      title,
+      content: page.content,
+      position: page.position,
+      created_at: page.createdAt,
+      updated_at: "2026-09-14T11:00:00.000Z",
+      revision,
+    });
+
+    function sequentialSupabase(
+      ...results: QueryResult<Record<string, unknown> | Record<string, unknown>[] | null>[]
+    ) {
+      const queries = results.map((result) => createQueryBuilder(result));
+      const from = vi.fn();
+      for (const query of queries) from.mockReturnValueOnce(query);
+      const supabase: SupabaseClientLike = { from, rpc: vi.fn() };
+      return { supabase, queries };
+    }
+
+    it("writes only where the stored revision equals the expected one", async () => {
+      const { supabase, queries } = sequentialSupabase({
+        data: [storedRow(4, "Nova")],
+        error: null,
+      });
+
+      const result = await createPageRepository(supabase).updateIfRevision(page.id, 3, {
+        title: "Nova",
+        content: page.content,
+        updatedAt: "2026-09-14T11:00:00.000Z",
+      });
+
+      expect(queries[0].update).toHaveBeenCalledWith({
+        title: "Nova",
+        content: page.content,
+        updated_at: "2026-09-14T11:00:00.000Z",
+      });
+      expect(vi.mocked(queries[0].update).mock.calls[0][0]).not.toHaveProperty("revision");
+      expect(queries[0].eq).toHaveBeenNthCalledWith(1, "id", page.id);
+      expect(queries[0].eq).toHaveBeenNthCalledWith(2, "revision", 3);
+      expect(queries[0].select).toHaveBeenCalledWith("*");
+      expect(queries[0].single).not.toHaveBeenCalled();
+      expect(supabase.from).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({
+        status: "updated",
+        page: { ...page, title: "Nova", updatedAt: "2026-09-14T11:00:00.000Z", revision: 4 },
+      });
+    });
+
+    it("reports a conflict with the stored revision and never retries the write", async () => {
+      const { supabase, queries } = sequentialSupabase(
+        { data: [], error: null },
+        { data: [{ revision: 7 }], error: null },
+      );
+
+      const result = await createPageRepository(supabase).updateIfRevision(page.id, 3, {
+        title: "Texto antigo",
+      });
+
+      expect(result).toEqual({ status: "conflict", pageId: page.id, currentRevision: 7 });
+      expect(queries[0].update).toHaveBeenCalledTimes(1);
+      expect(queries[1].update).not.toHaveBeenCalled();
+      expect(queries[1].select).toHaveBeenCalledWith("revision");
+      expect(queries[1].eq).toHaveBeenCalledWith("id", page.id);
+    });
+
+    it("reports a conflict with no revision when the page is gone", async () => {
+      const { supabase } = sequentialSupabase(
+        { data: [], error: null },
+        { data: [], error: null },
+      );
+
+      await expect(
+        createPageRepository(supabase).updateIfRevision(page.id, 0, { title: "X" }),
+      ).resolves.toEqual({ status: "conflict", pageId: page.id, currentRevision: null });
+    });
+
+    it("propagates persistence errors", async () => {
+      const { supabase } = sequentialSupabase({
+        data: null,
+        error: { message: "column pages.revision does not exist" },
+      });
+
+      await expect(
+        createPageRepository(supabase).updateIfRevision(page.id, 0, { title: "X" }),
+      ).rejects.toThrow("column pages.revision does not exist");
+    });
+
+    it.each([-1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])(
+      "rejects an invalid expected revision (%s) before any query",
+      async (expectedRevision) => {
+        const { supabase } = sequentialSupabase();
+
+        await expect(
+          createPageRepository(supabase).updateIfRevision(page.id, expectedRevision, { title: "X" }),
+        ).rejects.toThrow("Revisão esperada da página inválida.");
+        expect(supabase.from).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   it("deletes a page", async () => {
     const { supabase, query } = createSupabaseMock({
       data: null,

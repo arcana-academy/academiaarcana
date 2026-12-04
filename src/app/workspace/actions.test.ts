@@ -99,6 +99,7 @@ const pageRepository = {
   listByChapter: vi.fn(),
   getById: vi.fn(),
   update: vi.fn(),
+  updateIfRevision: vi.fn(),
   delete: vi.fn(),
   reorder: vi.fn(),
   move: vi.fn(),
@@ -266,22 +267,58 @@ describe("Workspace Server Actions", () => {
       type: "document" as const,
       blocks: [{ type: "paragraph", content: "Atualizado" }],
     };
-    const updatedPage = { ...page, title: "Página atualizada", content };
-    pageRepository.update.mockResolvedValueOnce(updatedPage);
+    const updatedPage = { ...page, title: "Página atualizada", content, revision: 4 };
+    pageRepository.updateIfRevision.mockResolvedValueOnce({
+      status: "updated",
+      page: updatedPage,
+    });
 
     const result = await updateWorkspacePage({
       id: "page-1",
       title: "  Página atualizada  ",
       content,
+      expectedRevision: 3,
     });
 
-    expect(pageRepository.update).toHaveBeenCalledWith("page-1", {
+    expect(pageRepository.updateIfRevision).toHaveBeenCalledWith("page-1", 3, {
       title: "Página atualizada",
       content,
       updatedAt: expect.any(String),
     });
+    expect(pageRepository.update).not.toHaveBeenCalled();
     expect(result).toEqual(updatedPage);
   });
+
+  it("returns a conflict without overwriting or refreshing when the revision diverged (AA-008)", async () => {
+    const conflict = { status: "conflict", pageId: "page-1", currentRevision: 5 } as const;
+    pageRepository.updateIfRevision.mockResolvedValueOnce(conflict);
+
+    const result = await updateWorkspacePage({
+      id: "page-1",
+      title: "Texto antigo de outra aba",
+      content: page.content,
+      expectedRevision: 3,
+    });
+
+    expect(result).toEqual(conflict);
+    expect(pageRepository.update).not.toHaveBeenCalled();
+    expect(mocks.revalidateLearningViews).not.toHaveBeenCalled();
+  });
+
+  it.each([null, -1, 1.5, Number.NaN, "3"])(
+    "refuses a save without a valid expected revision (%s)",
+    async (expectedRevision) => {
+      await expect(updateWorkspacePage({
+        id: "page-1",
+        title: "Página",
+        content: page.content,
+        expectedRevision: expectedRevision as unknown as number,
+      })).rejects.toThrow("A versão da página não foi informada");
+
+      expect(pageRepository.updateIfRevision).not.toHaveBeenCalled();
+      expect(pageRepository.update).not.toHaveBeenCalled();
+    },
+  );
 
   it("deletes a page through the page repository", async () => {
     pageRepository.delete.mockResolvedValueOnce(undefined);
@@ -397,8 +434,8 @@ describe("Workspace Server Actions", () => {
         return createWorkspacePage({ chapterId: "chapter-1", title: "Página" });
       },
       () => {
-        pageRepository.update.mockRejectedValueOnce(persistenceError);
-        return updateWorkspacePage({ id: "page-1", title: "Página", content: page.content });
+        pageRepository.updateIfRevision.mockRejectedValueOnce(persistenceError);
+        return updateWorkspacePage({ id: "page-1", title: "Página", content: page.content, expectedRevision: 0 });
       },
       () => {
         pageRepository.delete.mockRejectedValueOnce(persistenceError);
@@ -482,12 +519,13 @@ describe("Workspace Server Actions", () => {
   });
 
   it("refreshes the Sanctuary and Academia after a successful page update", async () => {
-    pageRepository.update.mockResolvedValueOnce(page);
+    pageRepository.updateIfRevision.mockResolvedValueOnce({ status: "updated", page });
 
     await updateWorkspacePage({
       id: "page-1",
       title: "Página",
       content: page.content,
+      expectedRevision: 0,
     });
 
     expect(mocks.revalidateLearningViews).toHaveBeenCalledWith("page-content-changed");
@@ -522,12 +560,13 @@ describe("Workspace Server Actions", () => {
   });
 
   it("does not refresh an unchanged page when update persistence fails", async () => {
-    pageRepository.update.mockRejectedValueOnce(new Error("page not saved"));
+    pageRepository.updateIfRevision.mockRejectedValueOnce(new Error("page not saved"));
 
     await expect(updateWorkspacePage({
       id: "page-1",
       title: "Página",
       content: page.content,
+      expectedRevision: 0,
     })).rejects.toThrow("page not saved");
 
     expect(mocks.revalidateLearningViews).not.toHaveBeenCalled();
