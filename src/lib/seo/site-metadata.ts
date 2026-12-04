@@ -68,6 +68,21 @@ export const ROUTE_METADATA = {
     // exists for signed-in students; it is not a public landing surface.
     indexable: false,
   },
+  // AA-015 (HOLD): rotas canônicas por DEC-LEGAL-URL-01. Enquanto o texto for
+  // apenas candidato, sem revisão jurídica nem GO, as páginas ficam fora do
+  // sitemap e marcadas `noindex`. Torná-las indexáveis exige o GO futuro.
+  "/privacidade": {
+    title: "Política de Privacidade",
+    description:
+      "Versão candidata da Política de Privacidade da Academia Arcana, ainda sem vigência.",
+    indexable: false,
+  },
+  "/termos": {
+    title: "Termos de Uso",
+    description:
+      "Versão candidata dos Termos de Uso da Academia Arcana, ainda sem vigência.",
+    indexable: false,
+  },
   "/integracoes": {
     title: "Integrações",
     description:
