@@ -43,7 +43,7 @@ const EMAIL_INVALID_ERROR =
 
 const PASSWORD_REQUIRED_ERROR = "Informe sua senha.";
 
-const PASSWORD_HINT = "Use pelo menos 8 caracteres.";
+const MIN_LENGTH_HINT = "Use pelo menos 8 caracteres.";
 
 // Formato mínimo (algo@algo.algo, sem espaços). A validação definitiva
 // continua sendo do Supabase Auth; aqui só evitamos envios obviamente vazios
@@ -329,7 +329,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             />
             {asksNewPassword ? (
               <p className="aa-auth-field-hint" id={passwordHintId}>
-                {PASSWORD_HINT}
+                {MIN_LENGTH_HINT}
               </p>
             ) : null}
             {fieldErrors.password ? (
