@@ -36,3 +36,28 @@
 ### Próximo passo elegível
 - Conferência manual, pela Fundadora, dos nomes das chaves pagas no painel do Render (sem valores).
 - Antes de acrescentar `node scripts/security/assert-build-secret-isolation-536.cjs && ` ao Build Command do Render: o script interrompe o build se houver variável com nome de credencial preenchida (ex.: `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `*_TOKEN`, `*_SECRET`). Primeiro conferir, só pelos nomes, quais estão preenchidas; com alguma preenchida, o próximo deploy falharia. Sem deploy automático, salvar o comando não afeta a produção atual.
+
+## Registro de lote: 04/12/2026 (revisão das PRs #885 e #887)
+
+**`main` antes deste registro:** `436b5ef` (PR #887 incorporada em 04/12/2026, 23:06 UTC, por outra frente) [REPO, GitHub, verificado em 04/12/2026]. A migração `supabase/migrations/20261204210000_workspace_page_revision_cas.sql` está no `main`. Aplicação no Supabase: não feita por esta sessão; existência de aplicação automática a partir do `main`: [UNKNOWN].
+
+### Autorizações
+- 04/12/2026: "Revisar #885 e #887" — revisão só de leitura.
+- 04/12/2026: "todos nessa ordem" — (a) rodar testes para confirmar o defeito suspeito da #885; (b) ajustes da #887; (c) este registro por PR draft.
+
+### Resultados
+- **#887 (AA-008):** desenho correto (UPDATE condicional atômico; mover página não gera conflito falso). Ajustes entregues na PR draft **#890** (base `main`): aviso de conflito persistente durante a edição; "Adicionar bloco" durante um salvamento não reabilita o botão Salvar (evita conflito falso); aviso aponta para o botão de baixar o texto (.txt); migração documenta que deve ser aplicada **antes** do código novo [REPO, 04/12/2026].
+- **#885 (AA-007)**, testada no head `4d892bd` (o head mudou depois para `2dc7e40`, não testado):
+  - Suspeita "Sair bloqueado depois de salvar": **não confirmada** (teste de reprodução passou; a saída segue disponível) [REPO, teste local, 04/12/2026].
+  - **Confirmado:** sem identificação da sessão, os dois botões de saída ficam desativados [REPO, teste local, 04/12/2026].
+  - **Confirmado:** com sessão expirada (`not_authenticated`), aparece "Não foi possível confirmar a saída", não há ida ao login e nova tentativa na mesma aba fica bloqueada [REPO, teste local, 04/12/2026].
+  - Pendências de revisão (não testadas): atrito da revisão em toda saída comum; dois botões com a mesma ação; escopo misturado (CSS, prática, revalidações); conflito com o `PageEditor.tsx` do AA-008 já no `main`.
+
+### Testes realmente executados (local, Node 24, fora do ambiente fixo)
+- #885 (`4d892bd`): 11 arquivos ligados a logout/rascunhos/editor, 111 testes passaram; 3 testes temporários de reprodução (descartados, não gravados).
+- #887 (`113b2c0`, conteúdo igual ao `436b5ef`) + ajustes da #890: `npm run typecheck` ok; `npm run lint` ok; `npm test` 312 arquivos / 2099 testes ok; `npm run test:a11y` 8 arquivos / 19 testes ok. Os 2 testes novos falham sem o ajuste. `npm run build` e `npm run test:e2e`: não executados, ficam a cargo da CI.
+
+### Próximo passo elegível
+- Decidir merge da #890 após a CI.
+- Antes de qualquer deploy do `main` atual: aplicar a migração do AA-008 no Supabase (exige autorização própria; projeto principal hibernado) ou o salvamento de páginas falhará.
+- #885: corrigir saída com sessão expirada/sem identificação (levar ao login), adaptar ao AA-008 no `main` e revisar de novo.
