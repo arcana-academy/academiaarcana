@@ -798,6 +798,7 @@ describe("PageRepository", () => {
       expect(vi.mocked(queries[0].update).mock.calls[0][0]).not.toHaveProperty("revision");
       expect(queries[0].eq).toHaveBeenNthCalledWith(1, "id", page.id);
       expect(queries[0].eq).toHaveBeenNthCalledWith(2, "revision", 3);
+      expect(queries[0].select).toHaveBeenCalledWith("*");
       expect(queries[0].single).not.toHaveBeenCalled();
       expect(supabase.from).toHaveBeenCalledTimes(1);
       expect(result).toEqual({
