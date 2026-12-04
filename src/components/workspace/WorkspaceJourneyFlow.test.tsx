@@ -78,6 +78,8 @@ describe("Workspace journey with synthetic persisted-action fixtures", () => {
 
     render(
       <WorkspaceShell
+        subjectId="learner-synthetic"
+        sessionId="journey-session-synthetic"
         tree={{ grimoires: [] }}
         initialState={{
           grimoireId: null,

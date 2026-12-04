@@ -1,0 +1,211 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { signOut } from "@/lib/auth/actions";
+import {
+  beginLogout, clearConfirmedSessionDrafts, getDraftGeneration, hasProtectedDrafts,
+  hasUncertainLogout, isCurrentDraftContext, quarantineVisibleDrafts,
+  setCurrentDraftContext, setLogoutOutcome, subscribeDrafts,
+} from "@/components/workspace/workspace-draft-store";
+
+type LogoutScope = "local" | "global";
+type LogoutUI = "idle" | "blocked" | "reviewing-local" | "reviewing-global" |
+  "submitting" | "rejected" | "uncertain";
+type PeerAnswer = "none" | "checked" | "pending" | "unsure";
+type Review = { scope: LogoutScope; subjectId: string; sessionId: string; generation: number };
+export type ProtectedSignOutFormProps = {
+  subjectId: string | null;
+  sessionId: string | null;
+};
+
+export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutFormProps) {
+  const router = useRouter();
+  const id = useId();
+  const [phase, setPhase] = useState<LogoutUI>("idle");
+  const [review, setReview] = useState<Review | null>(null);
+  const [peerAnswer, setPeerAnswer] = useState<PeerAnswer>("none");
+  const [riskAccepted, setRiskAccepted] = useState(false);
+  const submitting = useRef(false);
+  const reviewFocus = useRef<HTMLFieldSetElement>(null);
+  const localButton = useRef<HTMLButtonElement>(null);
+  const globalButton = useRef<HTMLButtonElement>(null);
+  const hasPending = useSyncExternalStore(
+    subscribeDrafts,
+    () => subjectId && sessionId ? hasProtectedDrafts(subjectId, sessionId) : false,
+    () => false,
+  );
+  useEffect(() => { setCurrentDraftContext(subjectId, sessionId); }, [subjectId, sessionId]);
+  useEffect(() => { if (review) reviewFocus.current?.focus(); }, [review]);
+
+  function closeReview() {
+    const lastScope = review?.scope;
+    setReview(null);
+    setPeerAnswer("none");
+    setRiskAccepted(false);
+    setPhase("idle");
+    if (lastScope === "global") globalButton.current?.focus();
+    else localButton.current?.focus();
+  }
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current) return;
+    const sender = (event.nativeEvent as SubmitEvent).submitter;
+    const intent = sender instanceof HTMLButtonElement ? sender.value : "";
+    if (!["local-review", "global-review", "local-confirm", "global-confirm"].includes(intent)) return;
+    const scope: LogoutScope = intent.startsWith("global") ? "global" : "local";
+    if (!subjectId || !sessionId || !isCurrentDraftContext(subjectId, sessionId) ||
+        hasUncertainLogout(subjectId, sessionId) || phase === "uncertain" ||
+        phase === "submitting") {
+      setPhase("blocked");
+      return;
+    }
+    if (intent.endsWith("-review")) {
+      if (scope === "local" && (hasPending || hasProtectedDrafts(subjectId, sessionId))) {
+        setPhase("blocked");
+        return;
+      }
+      setReview({ scope, subjectId, sessionId,
+        generation: getDraftGeneration(subjectId, sessionId) });
+      setPeerAnswer("none");
+      setRiskAccepted(false);
+      setPhase(scope === "local" ? "reviewing-local" : "reviewing-global");
+      return;
+    }
+    // Never accept an old acknowledgement for a new edit, session or scope.
+    if (!review || review.scope !== scope || review.subjectId !== subjectId ||
+        review.sessionId !== sessionId ||
+        review.generation !== getDraftGeneration(subjectId, sessionId) ||
+        !riskAccepted ||
+        (scope === "local" && (peerAnswer !== "checked" || hasPending ||
+          hasProtectedDrafts(subjectId, sessionId)))) {
+      setReview(null);
+      setPeerAnswer("none");
+      setRiskAccepted(false);
+      setPhase("blocked");
+      return;
+    }
+    // Only the everyday LOCAL logout is vetoed by protected drafts.
+    // GLOBAL is a separately acknowledged emergency request, never a fallback.
+    if (!beginLogout(subjectId, sessionId, scope)) { setPhase("blocked"); return; }
+    submitting.current = true;
+    setReview(null);
+    setRiskAccepted(false);
+    setPhase("submitting");
+    try {
+      const result = await signOut(subjectId, sessionId, scope);
+      if (result.status === "confirmed") {
+        if (result.subjectId !== subjectId || result.sessionId !== sessionId ||
+            result.scope !== scope || !isCurrentDraftContext(subjectId, sessionId) ||
+            (scope === "local" && !clearConfirmedSessionDrafts(subjectId, sessionId))) {
+          setLogoutOutcome(subjectId, sessionId, "uncertain");
+          quarantineVisibleDrafts();
+          setPhase("uncertain");
+          return;
+        }
+        // A confirmed GLOBAL emergency must not erase protected drafts. Their
+        // in-memory quarantine is not durable backup across navigation/reload.
+        setLogoutOutcome(subjectId, sessionId, "confirmed");
+        quarantineVisibleDrafts();
+        router.replace("/login");
+        router.refresh();
+        return;
+      }
+      if (result.status === "rejected" && result.sameSessionConfirmed &&
+          isCurrentDraftContext(subjectId, sessionId)) {
+        setLogoutOutcome(subjectId, sessionId, "rejected");
+        setPhase("rejected");
+        return;
+      }
+      setLogoutOutcome(subjectId, sessionId, "uncertain");
+      quarantineVisibleDrafts();
+      setPhase("uncertain");
+    } catch {
+      // A lost response is not evidence of success; never retry automatically.
+      setLogoutOutcome(subjectId, sessionId, "uncertain");
+      quarantineVisibleDrafts();
+      setPhase("uncertain");
+    } finally {
+      submitting.current = false;
+    }
+  }
+
+  const message = !subjectId || !sessionId
+    ? "Não foi possível verificar a sessão. A saída está protegida."
+    : phase === "submitting" ? "Verificando a saída da sua conta…"
+    : phase === "uncertain" ? "Não foi possível confirmar a saída. O conteúdo residente foi isolado nesta aba, sem garantia de recuperação após fechá-la. Não repetiremos a saída automaticamente."
+    : phase === "rejected" ? "Não foi possível encerrar a sessão. Os rascunhos residentes não foram descartados."
+    : phase === "blocked" || (hasPending && phase !== "reviewing-global")
+      ? "Não é possível continuar essa saída sem nova verificação. Confira os rascunhos e a sessão antes de tentar novamente."
+    : "";
+
+  return (
+    <form onSubmit={onSubmit} data-aa-protected-sign-out="true">
+      <button ref={localButton} className="aa-button aa-button-ghost aa-button-sm"
+        type="submit" name="logoutIntent" value="local-review"
+        disabled={phase === "submitting" || !subjectId || !sessionId}>
+        Sair
+      </button>
+      <button ref={globalButton} className="aa-button aa-button-ghost aa-button-sm"
+        type="submit" name="logoutIntent" value="global-review"
+        aria-describedby={`${id}-global-warning`}
+        disabled={phase === "submitting" || !subjectId || !sessionId}>
+        Sair de todos os dispositivos
+      </button>
+      <p id={`${id}-global-warning`} className="aa-helper-text">
+        A saída de todos os dispositivos pode interromper estudos não salvos aqui
+        e em outros aparelhos. Esta opção de emergência exige confirmação especial.
+      </p>
+      {review && review.subjectId === subjectId && review.sessionId === sessionId ? (
+        <fieldset ref={reviewFocus} tabIndex={-1} aria-describedby={`${id}-risk-details`}
+          className="aa-signout-review">
+          <legend>{review.scope === "local" ? "Antes de sair" : "Saída de emergência"}</legend>
+          <p id={`${id}-risk-details`}>
+            {review.scope === "local"
+              ? "Não conseguimos verificar outras abas da Academia Arcana neste navegador. " +
+                "Sair pode encerrar uma sessão compartilhada e causar perda de estudos não salvos em outras abas."
+              : "Sair de todos os dispositivos pode interromper estudos não salvos nesta aba, " +
+                "em outras abas e em outros aparelhos. Não é possível verificar esses rascunhos. " +
+                "Se precisa proteger sua conta agora, pode prosseguir após confirmar o risco."}
+          </p>
+          {review.scope === "local" ? (
+            <div role="group" aria-labelledby={`${id}-peer-question`}>
+              <p id={`${id}-peer-question`}>Você já conferiu as outras abas e salvou o que deseja manter?</p>
+              <label><input type="radio" name={`${id}-peer`} value="checked"
+                checked={peerAnswer === "checked"}
+                onChange={() => setPeerAnswer("checked")} /> Já conferi minhas outras abas.</label>
+              <label><input type="radio" name={`${id}-peer`} value="pending"
+                checked={peerAnswer === "pending"}
+                onChange={() => setPeerAnswer("pending")} /> Há um estudo pendente em outra aba.</label>
+              <label><input type="radio" name={`${id}-peer`} value="unsure"
+                checked={peerAnswer === "unsure"}
+                onChange={() => setPeerAnswer("unsure")} /> Não tenho certeza.</label>
+              {peerAnswer === "pending" || peerAnswer === "unsure" ?
+                <p role="status">A saída cotidiana ficará bloqueada. Volte para conferir seus estudos.</p>
+                : null}
+            </div>
+          ) : null}
+          <label><input type="checkbox" checked={riskAccepted}
+            onChange={event => setRiskAccepted(event.currentTarget.checked)} />
+            {review.scope === "local"
+              ? "Compreendo que outras abas podem perder estudos não salvos ao encerrar esta sessão."
+              : "Confirmo que desejo encerrar todas as sessões, mesmo com risco de perder rascunhos não salvos."}
+          </label>
+          <div>
+            <button type="button" onClick={closeReview}>Cancelar e continuar estudando</button>
+            <button type="button" onClick={closeReview}>Voltar para verificar meus estudos</button>
+            <button type="submit" name="logoutIntent"
+              value={review.scope === "local" ? "local-confirm" : "global-confirm"}
+              disabled={!riskAccepted || (review.scope === "local" && peerAnswer !== "checked")}>
+              {review.scope === "local" ? "Já conferi — sair desta sessão"
+                : "Confirmar saída de todos os dispositivos"}
+            </button>
+          </div>
+        </fieldset>
+      ) : null}
+      {message ? <p role={phase === "uncertain" || phase === "blocked" ? "alert" : "status"}
+        aria-live="polite">{message}</p> : null}
+    </form>
+  );
+}

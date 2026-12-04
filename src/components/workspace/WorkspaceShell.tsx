@@ -14,60 +14,20 @@ import {
 
 import { Workspace } from "./Workspace";
 import type { WorkspaceDraftState } from "./PageEditor";
-
-/** Volatile, client-only and owner-scoped; no database or browser storage writes. */
-const transientDrafts: Map<string, WorkspaceDraftState> | null =
-  typeof window === "undefined" ? null : new Map();
-const draftSubscribers = new Set<() => void>();
-const draftKey = (ownerId: string, pageId: string) => ownerId + ":" + pageId;
-const subscribeDrafts = (listener: () => void) => {
-  draftSubscribers.add(listener);
-  return () => { draftSubscribers.delete(listener); };
-};
-const emptyDraftSnapshot = (): WorkspaceDraftState | null => null;
-const readDraft = (ownerId: string | null, pageId: string | null) =>
-  ownerId && pageId ? transientDrafts?.get(draftKey(ownerId, pageId)) ?? null : null;
-function publishTransientDraft(ownerId: string, snapshot: WorkspaceDraftState): void {
-  if (!transientDrafts) return;
-  const key = draftKey(ownerId, snapshot.pageId);
-  const previous = transientDrafts.get(key);
-  // A late response may finish an older save, but cannot overwrite a newer edit.
-  if (previous && previous.revision > snapshot.revision) {
-    if (previous.saving && !snapshot.saving) {
-      transientDrafts.set(key, {
-        ...previous,
-        saving: false,
-        saveStatus: snapshot.saveStatus === "error" ? "error" : "idle",
-      });
-      draftSubscribers.forEach((listener) => listener());
-    }
-    return;
-  }
-  // Retain a confirmed acknowledgement until the selected editor observes it.
-  // No storage outside this tab is created.
-  if (snapshot.dirty || snapshot.saving || snapshot.saveStatus === "saved") {
-    transientDrafts.set(key, snapshot);
-  } else {
-    transientDrafts.delete(key);
-  }
-  draftSubscribers.forEach((listener) => listener());
-}
-function discardTransientDraft(ownerId: string | null, pageId: string | null): void {
-  if (!ownerId || !pageId || !transientDrafts) return;
-  transientDrafts.delete(draftKey(ownerId, pageId));
-  draftSubscribers.forEach((listener) => listener());
-}
-
-/** Test-only isolation. Never clears active learners' drafts in production. */
-export function resetVolatileWorkspaceDraftsForTests(): void {
-  if (process.env.NODE_ENV !== "test") return;
-  transientDrafts?.clear();
-  draftSubscribers.forEach((listener) => listener());
-}
-
-const needsDraftProtection = (draft: WorkspaceDraftState | null) =>
-  Boolean(draft?.dirty || draft?.saving || draft?.saveStatus === "saved");
-
+import {
+  discardTransientDraft,
+  emptyDraftSnapshot,
+  hasOtherProtectedDrafts,
+  hasProtectedDrafts,
+  isCurrentDraftContext,
+  isLogoutSubmitting,
+  needsDraftProtection,
+  publishTransientDraft,
+  readDraft,
+  setCurrentDraftContext,
+  subscribeDrafts,
+} from "./workspace-draft-store";
+export { resetVolatileWorkspaceDraftsForTests } from "./workspace-draft-store";
 
 type WorkspaceTree = Parameters<typeof Workspace>[0]["tree"];
 
@@ -107,6 +67,9 @@ function isExistingWorkspaceSelection(tree: WorkspaceTree, selection: WorkspaceS
 type WorkspaceShellProps = {
   tree: WorkspaceTree;
   initialState: WorkspaceState;
+  /** Verified by the server for this render; never inferred from a grimoire. */
+  subjectId: string;
+  sessionId: string;
   onCreateGrimoire: (input: { title: string }) => Promise<Grimoire>;
   onRenameGrimoire: (input: { id: string; title: string }) => Promise<Grimoire>;
   onRenameNotebook: (input: { id: string; title: string }) => Promise<Notebook>;
@@ -189,6 +152,8 @@ function mergePersistedAndCreated<T extends { id: string }>(
 export function WorkspaceShell({
   tree,
   initialState,
+  subjectId,
+  sessionId,
   onCreateGrimoire,
   onRenameGrimoire,
   onRenameNotebook,
@@ -283,8 +248,9 @@ export function WorkspaceShell({
   const [deletionFeedback, setDeletionFeedback] = useState("");
   const restoreFocusAfterDelete = useRef(false);
   const [navigationNotice, setNavigationNotice] = useState("");
-  const ownerId = tree.grimoires[0]?.ownerId ?? createdGrimoires[0]?.ownerId ?? null;
+  const ownerId = subjectId;
   const latestOwnerRef = useRef(ownerId);
+  useEffect(() => { setCurrentDraftContext(ownerId, sessionId); }, [ownerId, sessionId]);
   useEffect(() => {
     if (!sameWorkspaceSelection(latestSelectionRef.current, state)) {
       selectionEpochRef.current += 1;
@@ -294,19 +260,29 @@ export function WorkspaceShell({
   }, [ownerId, state]);
   const activeDraft = useSyncExternalStore(
     subscribeDrafts,
-    () => readDraft(ownerId, state.pageId),
+    () => readDraft(ownerId, sessionId, state.pageId),
     emptyDraftSnapshot,
   );
+  const scopeVisible = useSyncExternalStore(
+    subscribeDrafts,
+    () => isCurrentDraftContext(ownerId, sessionId),
+    () => false,
+  );
+  const logoutSubmitting = useSyncExternalStore(
+    subscribeDrafts,
+    () => isLogoutSubmitting(ownerId, sessionId),
+    () => false,
+  );
   const onDraftStateChange = useCallback((snapshot: WorkspaceDraftState) => {
-    if (ownerId) publishTransientDraft(ownerId, snapshot);
-  }, [ownerId]);
+    publishTransientDraft(ownerId, sessionId, snapshot);
+  }, [ownerId, sessionId]);
 
   /**
    * A pending save can authorize only an internal selection change, and only
    * after the learner has attested to exporting this exact draft revision.
    */
   const mayLeave = useCallback((allowPendingInternalSelection = false) => {
-    const pending = readDraft(ownerId, state.pageId);
+    const pending = readDraft(ownerId, sessionId, state.pageId);
     if (!needsDraftProtection(pending)) return true;
     if (pending?.saving) {
       if (allowPendingInternalSelection &&
@@ -330,13 +306,13 @@ export function WorkspaceShell({
       );
     }
     return window.confirm("Há alterações não salvas nesta página. Sair e descartar o rascunho?");
-  }, [ownerId, state.pageId]);
+  }, [ownerId, sessionId, state.pageId]);
 
   const captureCreationOrigin = (): CreationOrigin => ({
     selection: { ...state },
     selectionEpoch: selectionEpochRef.current,
     ownerId,
-    draft: readDraft(ownerId, state.pageId),
+    draft: readDraft(ownerId, sessionId, state.pageId),
   });
 
   /** Keep an existing selection and draft if anything changes while creation is pending. */
@@ -347,14 +323,14 @@ export function WorkspaceShell({
     if (selectionEpochRef.current !== origin.selectionEpoch ||
         !sameWorkspaceSelection(latestSelectionRef.current, origin.selection) ||
         latestOwnerRef.current !== origin.ownerId ||
-        readDraft(origin.ownerId, origin.selection.pageId) !== origin.draft) {
+        readDraft(origin.ownerId, sessionId, origin.selection.pageId) !== origin.draft) {
       setNavigationNotice(
         "Item criado. Sua seleção e alterações recentes foram preservadas. Salve a página antes de abrir o novo item.",
       );
       return;
     }
     const next = choose(latestSelectionRef.current);
-    discardTransientDraft(origin.ownerId, origin.selection.pageId);
+    discardTransientDraft(origin.ownerId, sessionId, origin.selection.pageId);
     if (!sameWorkspaceSelection(latestSelectionRef.current, next)) {
       selectionEpochRef.current += 1;
     }
@@ -370,14 +346,14 @@ export function WorkspaceShell({
       return;
     }
 
-    const pending = readDraft(ownerId, state.pageId);
+    const pending = readDraft(ownerId, sessionId, state.pageId);
     const preservePendingSave = Boolean(pending?.saving);
     if (!mayLeave(preservePendingSave)) return;
 
     // Keep the pending snapshot and its original Promise reachable by owner/page.
     // Creation, deletion, external navigation and document unload do not use this path.
     if (!preservePendingSave) {
-      discardTransientDraft(ownerId, state.pageId);
+      discardTransientDraft(ownerId, sessionId, state.pageId);
     }
     if (!sameWorkspaceSelection(latestSelectionRef.current, next)) {
       selectionEpochRef.current += 1;
@@ -393,9 +369,8 @@ export function WorkspaceShell({
 
   /** Guard controlled links, forms and unload. Browser history traversal remains unguarded. */
   useEffect(() => {
-    const pending = () => readDraft(ownerId, state.pageId);
     const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (!needsDraftProtection(pending())) return;
+      if (!hasProtectedDrafts(ownerId, sessionId)) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -409,35 +384,42 @@ export function WorkspaceShell({
       if (destination.origin === window.location.origin &&
           destination.pathname === window.location.pathname &&
           destination.search === window.location.search) return;
-      if (!needsDraftProtection(pending())) return;
+      if (!hasProtectedDrafts(ownerId, sessionId)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (hasOtherProtectedDrafts(ownerId, sessionId, state.pageId)) {
+        setNavigationNotice("Existe outro rascunho protegido nesta sessão. Volte à página e conclua o salvamento antes de sair.");
+        return;
+      }
       if (!mayLeave()) return;
-      discardTransientDraft(ownerId, state.pageId);
+      discardTransientDraft(ownerId, sessionId, state.pageId);
       window.location.assign(destination.href);
     };
     const submitForm = (event: SubmitEvent) => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement) || form.closest(".workspace-shell")) return;
-      if (!needsDraftProtection(pending())) return;
+      // ProtectedSignOutForm handles the global logout; never discard here.
+      if (form.matches('[data-aa-protected-sign-out="true"]')) return;
+      if (!hasProtectedDrafts(ownerId, sessionId)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (hasOtherProtectedDrafts(ownerId, sessionId, state.pageId)) {
+        setNavigationNotice("Existe outro rascunho protegido nesta sessão. Conclua o salvamento antes de sair.");
+        return;
+      }
       if (!mayLeave()) return;
-      discardTransientDraft(ownerId, state.pageId);
+      discardTransientDraft(ownerId, sessionId, state.pageId);
       form.requestSubmit(event.submitter instanceof HTMLElement ? event.submitter : undefined);
     };
-    const pageHide = () => { transientDrafts?.clear(); };
     window.addEventListener("beforeunload", beforeUnload);
-    window.addEventListener("pagehide", pageHide);
     document.addEventListener("click", followLink, true);
     document.addEventListener("submit", submitForm, true);
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
-      window.removeEventListener("pagehide", pageHide);
       document.removeEventListener("click", followLink, true);
       document.removeEventListener("submit", submitForm, true);
     };
-  }, [mayLeave, ownerId, state.pageId]);
+  }, [mayLeave, ownerId, sessionId, state.pageId]);
 
   // The keyed PageEditor unmounts after successful deletion. Return focus
   // to the surviving editor region, never to a now-detached delete button.
@@ -665,7 +647,7 @@ export function WorkspaceShell({
   const deletePage = async (id: string) => {
     if (!mayLeave()) throw new Error("Exclusão cancelada para preservar o rascunho.");
     await onDeletePage(id);
-    discardTransientDraft(ownerId, state.pageId);
+    discardTransientDraft(ownerId, sessionId, state.pageId);
     restoreFocusAfterDelete.current = state.pageId === id;
     setDeletionFeedback("Página excluída. Retorno ao capítulo.");
     setDeletedPageIds((current) =>
@@ -709,6 +691,17 @@ export function WorkspaceShell({
     setPages((current) => ({ ...current, [saved.id]: saved }));
     return saved;
   };
+
+  // Never render another session's editor state while the session is unverified.
+  if (!scopeVisible || logoutSubmitting) {
+    return (
+      <section role="status" aria-live="polite" className="aa-card aa-card-default">
+        {logoutSubmitting
+          ? "Encerrando sessão. Seus materiais permanecem protegidos."
+          : "Não foi possível confirmar a identidade desta sessão. O editor está protegido."}
+      </section>
+    );
+  }
 
   return (
     <Workspace

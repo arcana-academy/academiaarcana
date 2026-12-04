@@ -3,7 +3,17 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Chapter, Grimoire, Notebook, Page } from "@/domains/learning";
-import { WorkspaceShell, resetVolatileWorkspaceDraftsForTests } from "./WorkspaceShell";
+import { WorkspaceShell as WorkspaceShellImpl, resetVolatileWorkspaceDraftsForTests } from "./WorkspaceShell";
+
+// Existing historical tests use the same explicit server-identity contract as production.
+// A new session can be supplied by a test-specific fixture when needed.
+type WorkspaceProps = Parameters<typeof WorkspaceShellImpl>[0];
+function WorkspaceShell(props: Omit<WorkspaceProps, "subjectId" | "sessionId"> &
+  Partial<Pick<WorkspaceProps, "subjectId" | "sessionId">>) {
+  return <WorkspaceShellImpl {...props}
+    subjectId={props.subjectId ?? props.tree.grimoires[0]?.ownerId ?? "u1"}
+    sessionId={props.sessionId ?? "test-session"} />;
+}
 
 const createdGrimoire: Grimoire = {
   id: "g2",
