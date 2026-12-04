@@ -170,7 +170,7 @@ describe("Sanctuary", () => {
 
         expect(
             screen.getByText(
-                "Nenhum conteúdo disponível para abrir no Santuário ainda. Explore seus Grimórios quando estiver pronto.",
+                "Crie ou organize seu próximo estudo em um Grimório, ou escolha um material da sua biblioteca.",
             ),
         ).toBeTruthy();
     });
@@ -205,7 +205,7 @@ describe("Sanctuary", () => {
             screen.getByText("Não foi possível carregar seu contexto de aprendizagem agora."),
         ).toBeInTheDocument();
         expect(
-            screen.queryByText(/Nenhum conteúdo disponível/i),
+            screen.queryByText(/Crie ou organize seu próximo estudo/i),
         ).not.toBeInTheDocument();
         expect(
             screen.queryByText(/internal database failure/i),

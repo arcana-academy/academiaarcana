@@ -195,13 +195,24 @@ describe("WorkspaceShell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
     expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
     first.unmount();
-    render(<WorkspaceShell {...props} />);
+    const second = render(<WorkspaceShell {...props} />);
     expect(screen.getByText("Salvamento sem confirmação. Seu rascunho continua nesta aba."))
       .toBeInTheDocument();
     expect(screen.getByLabelText("Título")).toHaveValue("Pendente confirmado depois");
     await act(async () => {
       resolveSave({ ...currentPage, title: "Pendente confirmado depois" });
     });
+    // The remounted shell did not issue the save, so until the server tree is
+    // revalidated it holds the confirmed copy for review instead of replacing anything.
+    expect(await screen.findByText(/Nenhuma versão foi substituída/)).toBeInTheDocument();
+    // Simulate the revalidated server tree that now carries the confirmed version.
+    const revalidated = createTree();
+    revalidated.grimoires[0]!.ownerId = "owner-pending-remount";
+    revalidated.grimoires[0]!.notebooks![0]!.chapters![0]!.pages =
+      [{ ...currentPage, title: "Pendente confirmado depois" }];
+    second.rerender(<WorkspaceShell {...props}
+      {...shellProps(revalidated, { grimoireId: "g1", notebookId: "n1", chapterId: "c1", pageId: "p-pending-remount" })}
+      onSavePage={onSavePage} />);
     expect(await screen.findByText("Página salva.")).toBeInTheDocument();
     expect(onSavePage).toHaveBeenCalledTimes(1);
   });
@@ -975,7 +986,8 @@ describe("WorkspaceShell", () => {
         title: "Revisão que será confirmada",
       });
     });
-    fireEvent.click(screen.getByRole("button", { name: currentPage.title }));
+    // The confirmed response renames the page in the tree, so return to it by its saved title.
+    fireEvent.click(screen.getByRole("button", { name: "Revisão que será confirmada" }));
 
     expect(await screen.findByText("Página salva.")).toBeInTheDocument();
     expect(screen.getByLabelText("Título")).toHaveValue("Revisão que será confirmada");

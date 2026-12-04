@@ -112,7 +112,7 @@ describe("PageEditor", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
     expect(screen.getByRole("button", { name: "Salvando…" })).toBeDisabled();
-    expect(screen.getByText(/Nenhum novo salvamento será iniciado/)).toBeInTheDocument();
+    expect(screen.getByText(/nenhum novo salvamento será iniciado/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Baixar texto acessível/ })).toBeEnabled();
     expect(screen.getByRole("button", { name: /Baixar dados estruturados/ })).toBeEnabled();
     fireEvent.change(screen.getByLabelText("Título"), {
@@ -213,7 +213,9 @@ describe("PageEditor", () => {
     };
     const { rerender } = render(<PageEditor {...props} initialDraft={pendingDraft} />);
     expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
-    rerender(<PageEditor {...props} initialDraft={{
+    // A confirmed save is only shown as saved when the loaded page matches it;
+    // a divergent confirmed snapshot is held for review instead (ae7df20).
+    rerender(<PageEditor {...props} page={{ ...page, title: pendingDraft.title }} initialDraft={{
       ...pendingDraft, dirty: false, saving: false, saveStatus: "saved",
     }} />);
     expect(screen.getByText("Página salva.")).toBeInTheDocument();

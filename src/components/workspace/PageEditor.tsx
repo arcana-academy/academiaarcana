@@ -382,6 +382,8 @@ export function PageEditor({
   const [starter, setStarter] = useState<PageStarterTemplate>("blank");
   // Preserve monotonic revisions even when a confirmed snapshot is held for review.
   const editRevision = useRef(samePageDraft?.revision ?? 0);
+  // Render-safe mirror of editRevision; the ref stays the source of truth for async checks.
+  const [renderedEditRevision, setRenderedEditRevision] = useState(samePageDraft?.revision ?? 0);
   const titleValue = useRef(title);
   const contentValue = useRef(content);
   const dirtyValue = useRef(restored?.dirty ?? false);
@@ -395,6 +397,7 @@ export function PageEditor({
   const saveIsPending = status === "saving" || status === "unconfirmed";
   const markEdited = () => {
     editRevision.current += 1;
+    setRenderedEditRevision(editRevision.current);
     recoveryCopyRevisionValue.current = null;
     setRecoveryCopyRevision(null);
   };
@@ -444,6 +447,7 @@ export function PageEditor({
       initialDraft.saveStatus === "saved";
     if (newerRevision || confirmedRevision) {
       editRevision.current = initialDraft.revision;
+      setRenderedEditRevision(initialDraft.revision);
       titleValue.current = initialDraft.title;
       contentValue.current = initialDraft.content;
       dirtyValue.current = initialDraft.dirty;
@@ -481,6 +485,7 @@ export function PageEditor({
     )) return;
 
     editRevision.current = Math.max(editRevision.current, samePageDraft.revision) + 1;
+    setRenderedEditRevision(editRevision.current);
     recoveryCopyRevisionValue.current = null;
     setRecoveryCopyRevision(null);
     titleValue.current = page.title;
@@ -765,7 +770,7 @@ export function PageEditor({
             Workspace. Não feche esta aba: a operação original continua pendente
             e nenhum novo salvamento será iniciado.
           </p>
-          {recoveryCopyRevision === editRevision.current ? (
+          {recoveryCopyRevision === renderedEditRevision ? (
             <p role="status">
               Você confirmou a cópia manual da revisão {recoveryCopyRevision}.
               Uma segunda confirmação será solicitada antes de trocar de página.

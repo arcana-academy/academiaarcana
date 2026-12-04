@@ -20,7 +20,7 @@ const draft = (pageId: string): WorkspaceDraftState => ({
 });
 
 const startRoutineReview = () => {
-  fireEvent.click(screen.getByRole("button", { name: "Sair", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: /^Sair$/ }));
 };
 const confirmRoutineRisk = () => {
   fireEvent.click(screen.getByRole("radio", { name: /Já conferi minhas outras abas/ }));
