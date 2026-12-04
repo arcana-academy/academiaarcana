@@ -4,9 +4,9 @@
 
 ## Último checkpoint: 04/12/2026
 
-**`main`:** `fcf40ab` (04/12/2026).
-**Produção (Render, plano Free):** deploy ativo do commit `b4f5eb3` (01/11/2026, manual), 32 commits atrás do `main`. Deploy automático desligado.
-**Supabase:** projeto principal hibernado por inatividade (plano Free); projeto de laboratório inativo.
+**`main`:** `fcf40ab` [REPO, GitHub, verificado em 04/12/2026].
+**Produção (Render, plano Free):** deploy ativo do commit `b4f5eb3` (01/11/2026, manual), 32 commits atrás do `main`. Deploy automático desligado. [WEB, conector Render, verificado em 04/12/2026]
+**Supabase:** projeto principal hibernado por inatividade (plano Free); projeto de laboratório inativo. [WEB, conector Supabase, verificado em 04/12/2026]
 
 ### Frentes abertas
 | Frente | Estado | Onde |

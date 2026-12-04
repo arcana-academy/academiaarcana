@@ -39,9 +39,12 @@
 ## Como trabalhar
 1. Leia este arquivo e `docs/continuidade/CHECKPOINT.md` antes de qualquer tarefa.
 2. Prefira lotes pequenos e revisáveis: preimagem, diff, testes, critérios de aceite, rollback, custo.
-3. Comandos de verificação local (somente quando o lote autorizar): `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:a11y`. Rode só o que falhou ao corrigir.
+3. Comandos de verificação local (somente quando o lote autorizar): `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:a11y`; quando o lote mexer em build ou fluxos de navegador, também `npm run build` e `npm run test:e2e` (ou registre que ficam a cargo da CI). Ao corrigir, rode de novo o que falhou e os testes ligados à parte alterada; antes de dar o lote como testado, rode todas as verificações exigidas pelo lote.
 4. Não aplique patches antigos (ex.: V04) sobre código atual sem comparar com o `main` vigente.
 5. PRs sempre em draft, com título marcado `[DRAFT/NO-GO]`.
 
 ## Continuidade
 Ao fim de cada lote, atualize `docs/continuidade/CHECKPOINT.md` com: SHA do `main`, arquivos alterados, decisões, testes realmente executados (com resultado), autorizações recebidas, pendências, bloqueios e próximo passo.
+- Releia o arquivo no `main` logo antes de gravar e acrescente ao que já existe; não substitua registros de outra sessão.
+- Em lote com ações externas (merge, Render, Supabase etc.), registre cada ação logo depois de feita. Ao retomar um lote interrompido, confira o estado real dessas ações antes de repetir qualquer uma.
+- Marque cada afirmação de estado com a fonte ([REPO], [DOC], [WEB] ou [UNKNOWN]) e a data da verificação.
