@@ -339,34 +339,6 @@ export function WorkspaceShell({
     setNavigationNotice("");
   };
 
-  const leaveSelection = (next: WorkspaceState) => {
-    if (sameWorkspaceSelection(latestSelectionRef.current, next)) return;
-    if (!isExistingWorkspaceSelection(workspaceTree, next)) {
-      setNavigationNotice("A recuperação permite somente selecionar itens existentes do Workspace.");
-      return;
-    }
-
-    const pending = readDraft(ownerId, sessionId, state.pageId);
-    const preservePendingSave = Boolean(pending?.saving);
-    if (!mayLeave(preservePendingSave)) return;
-
-    // Keep the pending snapshot and its original Promise reachable by owner/page.
-    // Creation, deletion, external navigation and document unload do not use this path.
-    if (!preservePendingSave) {
-      discardTransientDraft(ownerId, sessionId, state.pageId);
-    }
-    if (!sameWorkspaceSelection(latestSelectionRef.current, next)) {
-      selectionEpochRef.current += 1;
-    }
-    latestSelectionRef.current = next;
-    setState(next);
-    setNavigationNotice(
-      preservePendingSave
-        ? "Você continuou no Workspace. O salvamento original permanece pendente e o rascunho continua preservado nesta aba."
-        : "",
-    );
-  };
-
   /** Guard controlled links, forms and unload. Browser history traversal remains unguarded. */
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -477,6 +449,34 @@ export function WorkspaceShell({
     reorderedPages,
     tree,
   ]);
+
+  const leaveSelection = (next: WorkspaceState) => {
+    if (sameWorkspaceSelection(latestSelectionRef.current, next)) return;
+    if (!isExistingWorkspaceSelection(workspaceTree, next)) {
+      setNavigationNotice("A recuperação permite somente selecionar itens existentes do Workspace.");
+      return;
+    }
+
+    const pending = readDraft(ownerId, sessionId, state.pageId);
+    const preservePendingSave = Boolean(pending?.saving);
+    if (!mayLeave(preservePendingSave)) return;
+
+    // Keep the pending snapshot and its original Promise reachable by owner/page.
+    // Creation, deletion, external navigation and document unload do not use this path.
+    if (!preservePendingSave) {
+      discardTransientDraft(ownerId, sessionId, state.pageId);
+    }
+    if (!sameWorkspaceSelection(latestSelectionRef.current, next)) {
+      selectionEpochRef.current += 1;
+    }
+    latestSelectionRef.current = next;
+    setState(next);
+    setNavigationNotice(
+      preservePendingSave
+        ? "Você continuou no Workspace. O salvamento original permanece pendente e o rascunho continua preservado nesta aba."
+        : "",
+    );
+  };
 
   const selectedPage = useMemo(() => {
     const persistedPage = findSelectedPage(workspaceTree, state);
