@@ -653,7 +653,7 @@ export function WorkspaceShell({
   const deletePage = async (id: string) => {
     if (!mayLeave()) throw new Error("Exclusão cancelada para preservar o rascunho.");
     await onDeletePage(id);
-    discardTransientDraft(ownerId, sessionId, state.pageId);
+    discardTransientDraft(ownerId, sessionId, id);
     restoreFocusAfterDelete.current = state.pageId === id;
     setDeletionFeedback("Página excluída. Retorno ao capítulo.");
     setDeletedPageIds((current) =>

@@ -53,7 +53,7 @@ export async function signOut(
     // A rejected request is not proof that the current session remains valid.
     const { data: after, error: afterError } = await supabase.auth.getUser();
     const { data: postClaims, error: postError } = await supabase.auth.getClaims();
-    const sameSessionConfirmed = !afterError && !postError && after.user?.id === liveSubject &&
+    const sameSessionConfirmed = !afterError && !postError && after?.user?.id === liveSubject &&
       postClaims?.claims?.sub === liveSubject && postClaims?.claims?.session_id === liveSession;
     return { status: "rejected", sameSessionConfirmed, attemptId };
   } catch {
