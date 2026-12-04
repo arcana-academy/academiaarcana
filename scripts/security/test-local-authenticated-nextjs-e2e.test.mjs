@@ -66,7 +66,8 @@ describe("local authenticated Next.js runner guards", () => {
     "http://127.0.0.1.example.test", "http://0.0.0.0:54321",
     "http://127.0.0.1:54321/rest/v1", "http://127.0.0.1:54321/?query=1",
     "http://127.0.0.1:54321/#fragment", "http://user@127.0.0.1:54321",
-    "http://user:password@127.0.0.1:54321", "not-a-url",
+    Object.assign(new URL("http://127.0.0.1:54321"), { username: "user", password: "synthetic" }).href,
+    "not-a-url",
   ])("refuses unsafe Supabase status URL %s before creating an identity", async (url) => {
     mocks.execFileSync.mockReturnValueOnce(statusOutput(url));
     await expect(run()).rejects.toThrow();
