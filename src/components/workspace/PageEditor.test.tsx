@@ -312,6 +312,7 @@ describe("PageEditor", () => {
         type: "document",
         blocks: [{ type: "paragraph", content: "Conteúdo revisado." }],
       },
+      expectedRevision: 0,
     });
     expect(await screen.findByText("Página salva.")).toBeTruthy();
   });

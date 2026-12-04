@@ -187,6 +187,7 @@ describe("Workspace journey with synthetic persisted-action fixtures", () => {
         type: "document",
         blocks: [{ type: "paragraph", content: "Anotações do primeiro estudo." }],
       },
+      expectedRevision: 0,
     });
 
     expect(screen.getByRole("link", { name: "Praticar este conteúdo" })).toHaveAttribute(

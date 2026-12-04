@@ -5,7 +5,13 @@ import { GuidedPageReading } from "@/components/education/GuidedPageReading";
 import { SavedBlockStudyChecklist } from "@/components/education/SavedBlockStudyChecklist";
 import { StudyStrategies } from "@/components/education/StudyStrategies";
 import { TemporaryStudyGlossary } from "@/components/education/TemporaryStudyGlossary";
-import type { Page, PageContent, PageProgressStatus } from "@/domains/learning";
+import {
+  isPageSaveConflict,
+  type Page,
+  type PageContent,
+  type PageProgressStatus,
+  type PageSaveConflict,
+} from "@/domains/learning";
 import { ReadingToolbar } from "@/components/accessibility/AccessibilityPanel";
 import { AccessiblePageReadingPreview } from "./AccessiblePageReadingPreview";
 import { AccessiblePageTextExport } from "./AccessiblePageTextExport";
@@ -283,7 +289,7 @@ function PageMoveControls({
   );
 }
 
-type PageSaveState = "idle" | "saving" | "saved" | "error" | "unconfirmed";
+type PageSaveState = "idle" | "saving" | "saved" | "error" | "unconfirmed" | "conflict";
 
 type PageSaveStatusProps = {
   status: PageSaveState;
@@ -296,6 +302,10 @@ function PageSaveStatus({ status }: PageSaveStatusProps) {
     saving: "Salvando página…",
     saved: "Página salva.",
     error: "Não foi possível salvar a página.",
+    conflict:
+      "Esta página foi alterada ou removida em outra aba ou dispositivo. " +
+      "Nada foi substituído e seu texto continua aqui, sem salvar. " +
+      "Exporte ou copie o que precisar e recarregue para ver a versão mais nova.",
     unconfirmed: "Salvamento sem confirmação. Seu rascunho continua nesta aba.",
   };
 
@@ -342,7 +352,8 @@ type PageEditorProps = {
     id: string;
     title: string;
     content: PageContent;
-  }) => Promise<Page>;
+    expectedRevision: number;
+  }) => Promise<Page | PageSaveConflict>;
   progressStatus?: PageProgressStatus;
   onSetProgress?: (status: PageProgressStatus) => Promise<void>;
 };
@@ -380,6 +391,8 @@ export function PageEditor({
     restored?.recoveryCopyRevision ?? null,
   );
   const [starter, setStarter] = useState<PageStarterTemplate>("blank");
+  // AA-008: database revision this editor's next save expects to replace.
+  const baseRevision = useRef(page.revision ?? 0);
   // Preserve monotonic revisions even when a confirmed snapshot is held for review.
   const editRevision = useRef(samePageDraft?.revision ?? 0);
   // Render-safe mirror of editRevision; the ref stays the source of truth for async checks.
@@ -591,8 +604,22 @@ export function PageEditor({
         id: page.id,
         title: titleValue.current,
         content: contentValue.current,
+        expectedRevision: baseRevision.current,
       });
       savingValue.current = false;
+
+      if (isPageSaveConflict(saved)) {
+        // Never overwrite the newer stored version and never discard the draft.
+        dirtyValue.current = true;
+        setHasUnsavedChanges(true);
+        changeSaveStatus("conflict");
+        publishDraft();
+        return;
+      }
+
+      // Our own write is now the stored base, even if the learner kept typing.
+      baseRevision.current = saved.revision ?? baseRevision.current;
+
       if (editRevision.current === revisionAtSave) {
         titleValue.current = saved.title;
         contentValue.current = saved.content;

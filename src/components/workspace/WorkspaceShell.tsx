@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import type { Chapter, Grimoire, Notebook, Page, PageProgressStatus, WorkspaceState } from "@/domains/learning";
+import { isPageSaveConflict, type Chapter, type Grimoire, type Notebook, type Page, type PageProgressStatus, type PageSaveConflict, type WorkspaceState } from "@/domains/learning";
 import {
   getWorkspaceCanonicalHref,
   openChapter,
@@ -89,7 +89,8 @@ type WorkspaceShellProps = {
     id: string;
     title: string;
     content: Page["content"];
-  }) => Promise<Page>;
+    expectedRevision: number;
+  }) => Promise<Page | PageSaveConflict>;
   initialPageProgress?: Record<string, PageProgressStatus>;
   onSetPageProgress?: (input: {
     pageId: string;
@@ -691,8 +692,11 @@ export function WorkspaceShell({
     id: string;
     title: string;
     content: Page["content"];
+    expectedRevision: number;
   }) => {
     const saved = await onSavePage(input);
+    // A refused conditional save leaves the shell's stored version untouched.
+    if (isPageSaveConflict(saved)) return saved;
     setPages((current) => ({ ...current, [saved.id]: saved }));
     return saved;
   };
