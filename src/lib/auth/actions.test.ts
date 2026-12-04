@@ -10,8 +10,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
 import { signOut } from "./actions";
 
+// Synthetic values only.
 const subjectId = "owner1";
 const sessionId = "session1";
+const attemptId = "attempt-synthetic-1";
 
 describe("signOut result and scope contract", () => {
   beforeEach(() => {
@@ -25,49 +27,98 @@ describe("signOut result and scope contract", () => {
   });
 
   it("ends only the current session by default", async () => {
-    await expect(signOut(subjectId, sessionId)).resolves.toEqual({
-      status: "confirmed", subjectId, sessionId, scope: "local",
+    await expect(signOut(subjectId, sessionId, attemptId)).resolves.toEqual({
+      status: "confirmed", subjectId, sessionId, scope: "local", attemptId,
     });
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
 
   it("ends all sessions only when global scope is explicitly requested", async () => {
-    await expect(signOut(subjectId, sessionId, "global")).resolves.toEqual({
-      status: "confirmed", subjectId, sessionId, scope: "global",
+    await expect(signOut(subjectId, sessionId, attemptId, "global")).resolves.toEqual({
+      status: "confirmed", subjectId, sessionId, scope: "global", attemptId,
     });
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: "global" });
   });
 
-  it("does not revoke a different identity or session", async () => {
-    await expect(signOut("another-user", sessionId)).resolves.toEqual({ status: "identity_mismatch" });
-    await expect(signOut(subjectId, "another-session", "global")).resolves.toEqual({ status: "identity_mismatch" });
+  it("does not revoke a different identity or session, and echoes the attempt", async () => {
+    await expect(signOut("another-user", sessionId, attemptId)).resolves.toEqual({
+      status: "identity_mismatch", attemptId,
+    });
+    await expect(signOut(subjectId, "another-session", attemptId, "global")).resolves.toEqual({
+      status: "identity_mismatch", attemptId,
+    });
     expect(mocks.signOut).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid scope without calling Supabase", async () => {
-    await expect(signOut(subjectId, sessionId, "others" as "global")).resolves.toEqual({
-      status: "rejected", sameSessionConfirmed: false,
+    await expect(signOut(subjectId, sessionId, attemptId, "others" as "global")).resolves.toEqual({
+      status: "rejected", sameSessionConfirmed: false, attemptId,
     });
+    expect(mocks.createClient).not.toHaveBeenCalled();
     expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["empty", ""],
+    ["too long", "x".repeat(129)],
+    ["not a string", 42],
+  ])("rejects a %s attemptId without calling Supabase", async (_label, value) => {
+    await expect(signOut(subjectId, sessionId, value as unknown as string)).resolves.toEqual({
+      status: "rejected", sameSessionConfirmed: false, attemptId: "",
+    });
+    expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("accepts an attemptId at the 128-character limit", async () => {
+    const atLimit = "y".repeat(128);
+    await expect(signOut(subjectId, sessionId, atLimit)).resolves.toMatchObject({
+      status: "confirmed", attemptId: atLimit,
+    });
   });
 
   it("reports provider rejection without claiming success", async () => {
     mocks.signOut.mockResolvedValueOnce({ error: new Error("provider rejected") });
-    await expect(signOut(subjectId, sessionId)).resolves.toEqual({
-      status: "rejected", sameSessionConfirmed: true,
+    await expect(signOut(subjectId, sessionId, attemptId)).resolves.toEqual({
+      status: "rejected", sameSessionConfirmed: true, attemptId,
     });
+  });
+
+  it("does not confirm the same session when the recheck fails after a provider rejection", async () => {
+    mocks.signOut.mockResolvedValueOnce({ error: new Error("provider rejected") });
+    mocks.getUser
+      .mockResolvedValueOnce({ data: { user: { id: subjectId } }, error: null })
+      .mockResolvedValueOnce({ data: { user: null }, error: new Error("unavailable") });
+    await expect(signOut(subjectId, sessionId, attemptId)).resolves.toEqual({
+      status: "rejected", sameSessionConfirmed: false, attemptId,
+    });
+  });
+
+  it("treats a getUser or getClaims failure as unconfirmed, without revoking", async () => {
+    mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: new Error("unavailable") });
+    await expect(signOut(subjectId, sessionId, attemptId)).resolves.toEqual({
+      status: "rejected", sameSessionConfirmed: false, attemptId,
+    });
+    mocks.getClaims.mockResolvedValueOnce({ data: null, error: new Error("unavailable") });
+    await expect(signOut(subjectId, sessionId, attemptId)).resolves.toEqual({
+      status: "rejected", sameSessionConfirmed: false, attemptId,
+    });
+    expect(mocks.signOut).not.toHaveBeenCalled();
   });
 
   it("treats a thrown transport response as uncertain", async () => {
     mocks.signOut.mockRejectedValueOnce(new Error("connection lost"));
-    await expect(signOut(subjectId, sessionId)).rejects.toThrow("LOGOUT_RESULT_UNKNOWN");
+    await expect(signOut(subjectId, sessionId, attemptId)).rejects.toThrow("LOGOUT_RESULT_UNKNOWN");
   });
 
   it("refuses logout if the authenticated session disappeared", async () => {
     mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: null });
-    await expect(signOut(subjectId, sessionId)).resolves.toEqual({ status: "not_authenticated" });
+    await expect(signOut(subjectId, sessionId, attemptId)).resolves.toEqual({
+      status: "not_authenticated", attemptId,
+    });
     expect(mocks.signOut).not.toHaveBeenCalled();
   });
 });

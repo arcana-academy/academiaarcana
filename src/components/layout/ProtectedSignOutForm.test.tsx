@@ -32,9 +32,11 @@ describe("ProtectedSignOutForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetVolatileWorkspaceDraftsForTests();
-    mocks.signOut.mockResolvedValue({
-      status: "confirmed", subjectId: "a", sessionId: "session-a", scope: "local",
-    });
+    // The server echoes the attemptId it received; synthetic values only.
+    mocks.signOut.mockImplementation(async (subjectId: string, sessionId: string,
+      attemptId: string, scope: "local" | "global" = "local") => ({
+      status: "confirmed", subjectId, sessionId, scope, attemptId,
+    }));
   });
 
   it("blocks everyday logout when another page has a pending draft", () => {
@@ -52,7 +54,7 @@ describe("ProtectedSignOutForm", () => {
     expect(mocks.signOut).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /Já conferi — sair desta sessão/ })).toBeDisabled();
     confirmRoutineRisk();
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith("a", "session-a", "local"));
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith("a", "session-a", expect.any(String), "local"));
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
   });
@@ -107,14 +109,11 @@ describe("ProtectedSignOutForm", () => {
   it("can request global emergency with a protected draft after special consent", async () => {
     setCurrentDraftContext("a", "session-a");
     publishTransientDraft("a", "session-a", draft("p1"));
-    mocks.signOut.mockResolvedValueOnce({
-      status: "confirmed", subjectId: "a", sessionId: "session-a", scope: "global",
-    });
     render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
     fireEvent.click(screen.getByRole("button", { name: "Sair de todos os dispositivos" }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que desejo encerrar todas/ }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar saída de todos os dispositivos" }));
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith("a", "session-a", "global"));
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith("a", "session-a", expect.any(String), "global"));
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
   });
@@ -124,5 +123,66 @@ describe("ProtectedSignOutForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sair de todos os dispositivos" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancelar e continuar estudando" }));
     expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+  it("treats a response for another attempt as uncertain, without retry", async () => {
+    mocks.signOut.mockImplementationOnce(async (subjectId: string, sessionId: string) => ({
+      status: "confirmed", subjectId, sessionId, scope: "local", attemptId: "previous-attempt",
+    }));
+    render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
+    startRoutineReview();
+    confirmRoutineRisk();
+    await waitFor(() => expect(screen.getByText(/Não foi possível confirmar a saída/)).toBeInTheDocument());
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a response without attemptId as uncertain", async () => {
+    mocks.signOut.mockResolvedValueOnce({
+      status: "confirmed", subjectId: "a", sessionId: "session-a", scope: "local",
+    });
+    render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
+    startRoutineReview();
+    confirmRoutineRisk();
+    await waitFor(() => expect(screen.getByText(/Não foi possível confirmar a saída/)).toBeInTheDocument());
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("uses a new attemptId for each confirmed submission", async () => {
+    mocks.signOut.mockImplementation(async (_s: string, _x: string, attemptId: string) => ({
+      status: "rejected", sameSessionConfirmed: true, attemptId,
+    }));
+    render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
+    startRoutineReview();
+    confirmRoutineRisk();
+    await waitFor(() => expect(screen.getByText(/Não foi possível encerrar a sessão/)).toBeInTheDocument());
+    startRoutineReview();
+    confirmRoutineRisk();
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(2));
+    const [first, second] = mocks.signOut.mock.calls.map(call => call[2]);
+    expect(typeof first).toBe("string");
+    expect(first).not.toBe(second);
+  });
+
+  it("does not create an attempt when the review opens", () => {
+    const spy = vi.spyOn(crypto, "randomUUID");
+    render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
+    startRoutineReview();
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("sends a single attempt on a double confirmation click", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    mocks.signOut.mockImplementationOnce(() => new Promise(r => { resolve = r; }));
+    render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
+    startRoutineReview();
+    confirmRoutineRisk();
+    const confirm = screen.queryByRole("button", { name: /Já conferi — sair desta sessão/ });
+    if (confirm) fireEvent.click(confirm);
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    const attemptId = mocks.signOut.mock.calls[0][2];
+    resolve({ status: "confirmed", subjectId: "a", sessionId: "session-a", scope: "local", attemptId });
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
   });
 });

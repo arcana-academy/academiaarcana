@@ -3,7 +3,7 @@
 import type { WorkspaceDraftState } from "./PageEditor";
 
 /** Tab-local draft protection. Neither this map nor its keys authorize server operations. */
-type LogoutAttempt = "submitting" | "uncertain";
+type LogoutAttempt = { state: "submitting" | "uncertain"; attemptId: string | null };
 const drafts: Map<string, WorkspaceDraftState> | null =
   typeof window === "undefined" ? null : new Map();
 const listeners = new Set<() => void>();
@@ -86,23 +86,41 @@ export const hasOtherProtectedDrafts = (subjectId: string, sessionId: string, pa
   scopedDrafts(subjectId, sessionId).some(draft => draft.pageId !== pageId && needsDraftProtection(draft));
 
 /** Global emergency is an explicit, separately confirmed exception to local-draft veto. */
-export function beginLogout(subjectId: string, sessionId: string, scope: "local" | "global" = "local") {
+export function beginLogout(
+  subjectId: string, sessionId: string, scope: "local" | "global" = "local", attemptId: string | null = null,
+) {
   const key = scopeKey(subjectId, sessionId);
   if (!isCurrentDraftContext(subjectId, sessionId) || attempts.has(key) ||
       (scope === "local" && hasProtectedDrafts(subjectId, sessionId))) return false;
-  attempts.set(key, "submitting");
+  attempts.set(key, { state: "submitting", attemptId });
   broadcast();
   return true;
 }
 export const isLogoutSubmitting = (subjectId: string, sessionId: string) =>
-  attempts.get(scopeKey(subjectId, sessionId)) === "submitting";
+  attempts.get(scopeKey(subjectId, sessionId))?.state === "submitting";
 export const hasUncertainLogout = (subjectId: string, sessionId: string) =>
-  attempts.get(scopeKey(subjectId, sessionId)) === "uncertain";
-export function setLogoutOutcome(subjectId: string, sessionId: string, outcome: "confirmed" | "rejected" | "uncertain") {
+  attempts.get(scopeKey(subjectId, sessionId))?.state === "uncertain";
+/**
+ * Applies an outcome only to the active attempt. An outcome correlated with another
+ * attempt (late or stale response) never confirms nor releases: the session stays
+ * uncertain and the call returns false. attemptId is correlation, not authority.
+ */
+export function setLogoutOutcome(
+  subjectId: string, sessionId: string, outcome: "confirmed" | "rejected" | "uncertain",
+  attemptId: string | null = null,
+) {
   const key = scopeKey(subjectId, sessionId);
+  const active = attempts.get(key);
+  if (active && active.attemptId !== attemptId) {
+    attempts.set(key, { state: "uncertain", attemptId: active.attemptId });
+    broadcast();
+    return false;
+  }
   if (outcome === "rejected") attempts.delete(key);
-  else attempts.set(key, "uncertain"); // Avoid a second logout after success or transport loss.
+  // Avoid a second logout after success or transport loss.
+  else attempts.set(key, { state: "uncertain", attemptId: active?.attemptId ?? attemptId });
   broadcast();
+  return true;
 }
 export function clearConfirmedSessionDrafts(subjectId: string, sessionId: string) {
   if (!drafts || !isCurrentDraftContext(subjectId, sessionId) ||

@@ -88,25 +88,39 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
     }
     // Only the everyday LOCAL logout is vetoed by protected drafts.
     // GLOBAL is a separately acknowledged emergency request, never a fallback.
-    if (!beginLogout(subjectId, sessionId, scope)) { setPhase("blocked"); return; }
+    // A fresh correlation id per confirmed submission; never created when the review opens.
+    const attemptId = crypto.randomUUID();
+    if (!beginLogout(subjectId, sessionId, scope, attemptId)) { setPhase("blocked"); return; }
     submitting.current = true;
     setReview(null);
     setRiskAccepted(false);
     setPhase("submitting");
     try {
-      const result = await signOut(subjectId, sessionId, scope);
+      const result = await signOut(subjectId, sessionId, attemptId, scope);
+      // A response that does not echo this attempt (stale, late or malformed) is never
+      // accepted as confirmation or rejection: isolate drafts and do not retry.
+      if (result?.attemptId !== attemptId) {
+        setLogoutOutcome(subjectId, sessionId, "uncertain", attemptId);
+        quarantineVisibleDrafts();
+        setPhase("uncertain");
+        return;
+      }
       if (result.status === "confirmed") {
         if (result.subjectId !== subjectId || result.sessionId !== sessionId ||
             result.scope !== scope || !isCurrentDraftContext(subjectId, sessionId) ||
             (scope === "local" && !clearConfirmedSessionDrafts(subjectId, sessionId))) {
-          setLogoutOutcome(subjectId, sessionId, "uncertain");
+          setLogoutOutcome(subjectId, sessionId, "uncertain", attemptId);
           quarantineVisibleDrafts();
           setPhase("uncertain");
           return;
         }
         // A confirmed GLOBAL emergency must not erase protected drafts. Their
         // in-memory quarantine is not durable backup across navigation/reload.
-        setLogoutOutcome(subjectId, sessionId, "confirmed");
+        if (!setLogoutOutcome(subjectId, sessionId, "confirmed", attemptId)) {
+          quarantineVisibleDrafts();
+          setPhase("uncertain");
+          return;
+        }
         quarantineVisibleDrafts();
         router.replace("/login");
         router.refresh();
@@ -114,16 +128,20 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
       }
       if (result.status === "rejected" && result.sameSessionConfirmed &&
           isCurrentDraftContext(subjectId, sessionId)) {
-        setLogoutOutcome(subjectId, sessionId, "rejected");
-        setPhase("rejected");
+        if (setLogoutOutcome(subjectId, sessionId, "rejected", attemptId)) {
+          setPhase("rejected");
+          return;
+        }
+        quarantineVisibleDrafts();
+        setPhase("uncertain");
         return;
       }
-      setLogoutOutcome(subjectId, sessionId, "uncertain");
+      setLogoutOutcome(subjectId, sessionId, "uncertain", attemptId);
       quarantineVisibleDrafts();
       setPhase("uncertain");
     } catch {
       // A lost response is not evidence of success; never retry automatically.
-      setLogoutOutcome(subjectId, sessionId, "uncertain");
+      setLogoutOutcome(subjectId, sessionId, "uncertain", attemptId);
       quarantineVisibleDrafts();
       setPhase("uncertain");
     } finally {

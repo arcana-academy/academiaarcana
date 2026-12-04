@@ -64,4 +64,28 @@ describe("tab-local scoped drafts", () => {
     expect(beginLogout("a", "session-a")).toBe(false);
     expect(clearConfirmedSessionDrafts("a", "session-a")).toBe(true);
   });
+  it("ignores an outcome correlated with a different attempt", () => {
+    setCurrentDraftContext("a", "session-a");
+    expect(beginLogout("a", "session-a", "local", "attempt-1")).toBe(true);
+    expect(setLogoutOutcome("a", "session-a", "rejected", "attempt-0")).toBe(false);
+    expect(hasUncertainLogout("a", "session-a")).toBe(true);
+    expect(beginLogout("a", "session-a", "local", "attempt-2")).toBe(false);
+  });
+
+  it("does not let a stale confirmation release or clear the active attempt", () => {
+    setCurrentDraftContext("a", "session-a");
+    expect(beginLogout("a", "session-a", "global", "attempt-1")).toBe(true);
+    publishTransientDraft("a", "session-a", draft("p1"));
+    expect(setLogoutOutcome("a", "session-a", "confirmed", "attempt-0")).toBe(false);
+    expect(hasUncertainLogout("a", "session-a")).toBe(true);
+    expect(readDraft("a", "session-a", "p1")).not.toBeNull();
+  });
+
+  it("applies the outcome of the active attempt", () => {
+    setCurrentDraftContext("a", "session-a");
+    expect(beginLogout("a", "session-a", "local", "attempt-1")).toBe(true);
+    expect(setLogoutOutcome("a", "session-a", "rejected", "attempt-1")).toBe(true);
+    expect(hasUncertainLogout("a", "session-a")).toBe(false);
+    expect(beginLogout("a", "session-a", "local", "attempt-2")).toBe(true);
+  });
 });
