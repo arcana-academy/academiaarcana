@@ -100,7 +100,7 @@ describe("local authenticated Next.js runner guards", () => {
 });
 
 describe("synthetic runner orchestration and cleanup", () => {
-  it("seeds the signed-up owner and runs only the three selected journeys with the local TLS environment", async () => {
+  it("seeds the signed-up owner and runs only the four selected journeys with the local TLS environment", async () => {
     await run();
     expect(mocks.execFileSync).toHaveBeenNthCalledWith(1, "supabase", ["status", "-o", "env"], { encoding: "utf8", timeout: 30_000 });
     expect(mocks.signUp).toHaveBeenCalledWith({
@@ -120,7 +120,8 @@ describe("synthetic runner orchestration and cleanup", () => {
     expect(mocks.spawnSync).toHaveBeenNthCalledWith(1, "npm", ["exec", "--", "next", "build", "--webpack"], expect.objectContaining({ env: environment }));
     expect(mocks.spawnSync).toHaveBeenNthCalledWith(2, "npm", [
       "exec", "--", "playwright", "test", "tests/e2e/grimoires-workspace.spec.ts",
-      "tests/e2e/practice.spec.ts", "tests/e2e/sanctuary.spec.ts", "--config=playwright.local-auth.config.ts",
+      "tests/e2e/practice.spec.ts", "tests/e2e/sanctuary.spec.ts", "tests/e2e/protected-sign-out.spec.ts",
+      "--config=playwright.local-auth.config.ts",
     ], expect.objectContaining({ env: environment }));
     expect(mocks.spawnSync).toHaveBeenCalledTimes(2);
     expect(mocks.kill).toHaveBeenCalledTimes(1);
