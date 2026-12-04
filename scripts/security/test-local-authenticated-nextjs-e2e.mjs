@@ -154,6 +154,7 @@ try {
     "tests/e2e/grimoires-workspace.spec.ts",
     "tests/e2e/practice.spec.ts",
     "tests/e2e/sanctuary.spec.ts",
+    "tests/e2e/protected-sign-out.spec.ts",
     "--config=playwright.local-auth.config.ts",
   ], {
     encoding: "utf8",
