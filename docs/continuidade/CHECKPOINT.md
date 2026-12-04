@@ -4,7 +4,7 @@
 
 ## Último checkpoint: 04/12/2026
 
-**`main`:** `915eec9` (02/12/2026), CI verde.
+**`main`:** `fcf40ab` (04/12/2026).
 **Produção (Render, plano Free):** deploy ativo do commit `b4f5eb3` (01/11/2026, manual), 32 commits atrás do `main`. Deploy automático desligado.
 **Supabase:** projeto principal hibernado por inatividade (plano Free); projeto de laboratório inativo.
 
@@ -12,7 +12,7 @@
 | Frente | Estado | Onde |
 |---|---|---|
 | AA-007 (logout único + `attemptId`, rascunhos) | Código em preparo em outra frente, com especificação integrada aprovada | thread "Mapear estado real da Academia Arcana" |
-| AA-015 (`/privacidade`, `/termos`) | PR #883 draft, CI verde, HOLD | PR #883 |
+| AA-015 (`/privacidade`, `/termos`) | Rotas candidatas incorporadas ao `main` pela PR #883 (`fcf40ab`); produção não atualizada | PR #883 |
 | AA-001/002/003/005 | UNKNOWN (limites de API) | — |
 | Lacunas técnicas | 23 registradas | `docs/specs/AA-SPEC-GAP-REGISTER.md` |
 
@@ -25,6 +25,7 @@
 ### Autorizações registradas
 - 04/12/2026: "GO LOTE 1" — preparar `CLAUDE.md` e este checkpoint via PR draft; conferência só de leitura das chaves pagas. AA-007 excluída deste lote (segue em outra frente).
 - 04/12/2026: "autorizado o que for mais recomendado" — Lote 1-B executado: suspensão das 3 prévias do Render.
+- 04/12/2026: "Os dois" — merge deste PR e passo a passo para alinhar o build do painel do Render ao `render.yaml`.
 
 ### Testes realmente executados nesta sessão
 - Nenhum teste local. Apenas os checks automáticos da PR draft no GitHub.
