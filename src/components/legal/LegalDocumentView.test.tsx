@@ -42,7 +42,7 @@ describe("AA-015 — páginas legais candidatas", () => {
 
     expect(links).toHaveLength(document.sections.length + 1);
     for (const link of links) {
-      const target = link.getAttribute("href")!.slice(1);
+      const target = (link.getAttribute("href") ?? "").slice(1);
       const section = container.querySelector(`section#${target}`);
       expect(section).not.toBeNull();
       expect(within(section as HTMLElement).getByRole("heading", { level: 2 })).toBeVisible();

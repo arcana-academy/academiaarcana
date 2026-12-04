@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import type { LegalDocument } from "@/lib/legal/legal-documents";
+import type { LegalDocument, LegalSection } from "@/lib/legal/legal-documents";
 
 import styles from "./LegalDocumentView.module.css";
 
@@ -11,15 +11,91 @@ const DATE_FORMAT = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "UTC",
 });
 
+const PENDENCIES_ID = "pendencias";
+const PENDENCIES_TITLE = "Pontos pendentes de definição";
+
+/** Formata uma data ISO (AAAA-MM-DD) por extenso em português, sem depender do fuso local. */
 function formatDraftDate(isoDate: string): string {
   return DATE_FORMAT.format(new Date(`${isoDate}T00:00:00Z`));
+}
+
+/** Aviso que impede ler o texto como vigente; vem antes de qualquer conteúdo. */
+function CandidateNotice({ draftedOn }: { draftedOn: string }) {
+  return (
+    <aside
+      className={styles.candidateNotice}
+      role="note"
+      aria-label="Situação deste documento"
+    >
+      <p className={styles.noticeTitle}>Versão candidata, ainda sem vigência</p>
+      <p>
+        Este texto aguarda revisão jurídica e aprovação da Fundadora. Ele
+        descreve o funcionamento atual da plataforma, mas ainda não constitui
+        um documento legal em vigor.
+      </p>
+      <p className={styles.noticeMeta}>
+        Redigido em <time dateTime={draftedOn}>{formatDraftDate(draftedOn)}</time>
+      </p>
+    </aside>
+  );
+}
+
+/** Sumário com âncoras para cada seção e para as pendências. */
+function TableOfContents({ sections }: { sections: readonly LegalSection[] }) {
+  const entries = [
+    ...sections.map(({ id, title }) => ({ id, title })),
+    { id: PENDENCIES_ID, title: PENDENCIES_TITLE },
+  ];
+
+  return (
+    <nav className={styles.toc} aria-label="Sumário">
+      <h2 className={styles.tocTitle}>Sumário</h2>
+      <ol>
+        {entries.map(({ id, title }) => (
+          <li key={id}>
+            <a href={`#${id}`}>{title}</a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** Lista simples de itens de texto. */
+function TextList({ items }: { items: readonly string[] }) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** Uma seção do documento, rotulada pelo próprio título. */
+function SectionView({
+  id,
+  title,
+  paragraphs,
+  items,
+  className = styles.section,
+}: LegalSection & { className?: string }) {
+  return (
+    <section id={id} className={className} aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`}>{title}</h2>
+      {paragraphs.map((paragraph) => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+      {items ? <TextList items={items} /> : null}
+    </section>
+  );
 }
 
 /**
  * Renderiza uma página legal candidata (AA-015).
  *
- * O aviso de versão candidata vem antes de qualquer conteúdo e é anunciado
- * como nota, para que ninguém leia o texto como vigente.
+ * O aviso de versão candidata vem logo após o título e é anunciado como nota,
+ * para que ninguém leia o texto como vigente.
  */
 export function LegalDocumentView({ document }: { document: LegalDocument }) {
   const headingId = `${document.route.slice(1)}-title`;
@@ -46,79 +122,22 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
           <p className={styles.summary}>{document.summary}</p>
         </header>
 
-        <aside
-          className={styles.candidateNotice}
-          role="note"
-          aria-label="Situação deste documento"
-        >
-          <p className={styles.noticeTitle}>
-            Versão candidata, ainda sem vigência
-          </p>
-          <p>
-            Este texto aguarda revisão jurídica e aprovação da Fundadora. Ele
-            descreve o funcionamento atual da plataforma, mas ainda não
-            constitui um documento legal em vigor.
-          </p>
-          <p className={styles.noticeMeta}>
-            Redigido em{" "}
-            <time dateTime={document.draftedOn}>
-              {formatDraftDate(document.draftedOn)}
-            </time>
-          </p>
-        </aside>
-
-        <nav className={styles.toc} aria-label="Sumário">
-          <h2 className={styles.tocTitle}>Sumário</h2>
-          <ol>
-            {document.sections.map((section) => (
-              <li key={section.id}>
-                <a href={`#${section.id}`}>{section.title}</a>
-              </li>
-            ))}
-            <li>
-              <a href="#pendencias">Pontos pendentes de definição</a>
-            </li>
-          </ol>
-        </nav>
+        <CandidateNotice draftedOn={document.draftedOn} />
+        <TableOfContents sections={document.sections} />
 
         <div className={styles.body}>
           {document.sections.map((section) => (
-            <section
-              key={section.id}
-              id={section.id}
-              className={styles.section}
-              aria-labelledby={`${section.id}-heading`}
-            >
-              <h2 id={`${section.id}-heading`}>{section.title}</h2>
-              {section.paragraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-              {section.items ? (
-                <ul>
-                  {section.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              ) : null}
-            </section>
+            <SectionView key={section.id} {...section} />
           ))}
-
-          <section
-            id="pendencias"
+          <SectionView
+            id={PENDENCIES_ID}
+            title={PENDENCIES_TITLE}
             className={`${styles.section} ${styles.pendencies}`}
-            aria-labelledby="pendencias-heading"
-          >
-            <h2 id="pendencias-heading">Pontos pendentes de definição</h2>
-            <p>
-              Os itens abaixo serão definidos na revisão jurídica e publicados
-              aqui antes de qualquer vigência.
-            </p>
-            <ul>
-              {document.pendencies.map((pendency) => (
-                <li key={pendency}>{pendency}</li>
-              ))}
-            </ul>
-          </section>
+            paragraphs={[
+              "Os itens abaixo serão definidos na revisão jurídica e publicados aqui antes de qualquer vigência.",
+            ]}
+            items={document.pendencies}
+          />
         </div>
       </div>
     </main>
