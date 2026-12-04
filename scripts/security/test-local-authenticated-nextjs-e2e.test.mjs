@@ -17,6 +17,7 @@ vi.mock("node:net", () => ({ connect: mocks.connect }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.createClient }));
 
 const run = () => import("./test-local-authenticated-nextjs-e2e.mjs");
+const syntheticLoginPhrasePattern = /^LocalC26-[\da-f]{40}!$/u;
 const statusOutput = (url = "http://127.0.0.1:54321", key = "synthetic-anon-key") =>
   `# local status\r\nAPI_URL="${url}"\r\nANON_KEY='${key}'\r\n`;
 
@@ -106,7 +107,7 @@ describe("synthetic runner orchestration and cleanup", () => {
     expect(mocks.execFileSync).toHaveBeenNthCalledWith(1, "supabase", ["status", "-o", "env"], { encoding: "utf8", timeout: 30_000 });
     expect(mocks.signUp).toHaveBeenCalledWith({
       email: expect.stringMatching(/^c26-[\da-f-]+@example\.test$/),
-      password: expect.stringMatching(/^LocalC26-[\da-f]{40}!$/),
+      password: expect.stringMatching(syntheticLoginPhrasePattern),
     });
     expect(mocks.from).toHaveBeenCalledWith("grimoires");
     expect(mocks.insert).toHaveBeenCalledWith({ owner_id: "synthetic-user", title: "Grimório sintético C26" });
