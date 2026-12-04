@@ -439,3 +439,10 @@
 @media (max-width: 64rem) {
   .aa-shell .aa-page:has(.aa-c106-settings-tabs) .aa-feature-grid { grid-template-columns: minmax(0,1fr); }
 }
+/* AA-010 — dicas e erros por campo no formulário de acesso (contraste ≥ 4,5:1 sobre o cartão). */
+.aa-auth-field-hint { margin: 0; color: var(--aa-text-secondary); font-size: .88rem; line-height: 1.5; }
+.aa-auth-field-error { margin: 0; color: #FFC2B8; font-size: .9rem; font-weight: 600; line-height: 1.5; }
+.aa-auth-field-error::before { content: "⚠ "; }
+.aa-auth-input[aria-invalid="true"] { border-color: #FF9E8F; box-shadow: 0 0 0 1px #FF9E8F; }
+.aa-auth-message { margin: 0; color: var(--aa-text-primary); line-height: 1.6; }
+.aa-auth-message-error { padding: .6rem .8rem; border: 1px solid #FF9E8F; border-radius: .55rem; background: rgb(255 158 143 / .08); color: #FFD6CF; }

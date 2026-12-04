@@ -36,3 +36,25 @@
 ### Próximo passo elegível
 - Conferência manual, pela Fundadora, dos nomes das chaves pagas no painel do Render (sem valores).
 - Antes de acrescentar `node scripts/security/assert-build-secret-isolation-536.cjs && ` ao Build Command do Render: o script interrompe o build se houver variável com nome de credencial preenchida (ex.: `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `*_TOKEN`, `*_SECRET`). Primeiro conferir, só pelos nomes, quais estão preenchidas; com alguma preenchida, o próximo deploy falharia. Sem deploy automático, salvar o comando não afeta a produção atual.
+
+## Lote AA-010 — erros acessíveis no acesso (04/12/2026)
+
+**Base:** `main` em `a3f6138` [REPO, verificado em 04/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos. AA-010 continua HOLD na Matriz V25 até QA oficial.
+**Autorização:** 04/12/2026, a Fundadora escolheu "GO: PR em rascunho AA-010" (commit, push e PR draft). Não cobre merge nem deploy.
+**Escopo:** formulário único de acesso (`/login`, `/cadastro`, `/recuperar-senha`, `/redefinir-senha`). Sem banco, sem migração, sem dependência nova, custo R$ 0.
+
+### O que mudou
+- `src/components/auth/AuthForm.tsx`: validação no navegador antes de chamar o Supabase (e-mail vazio ou malformado, senha vazia no login, senha curta e confirmação diferente); erro escrito embaixo do campo certo e ligado a ele (`aria-describedby`); só o campo com problema fica `aria-invalid`; foco vai para o primeiro campo a corrigir; resumo em `role="alert"`; sucesso em `role="status"`; regra "pelo menos 8 caracteres" visível antes de digitar (WCAG 3.3.2); "Mostrar senha" com `aria-controls`; espaços em volta do e-mail removidos. Erro do servidor continua genérico (sem revelar se a conta existe).
+- `src/app/arcana-visual-approved.css`: estilos de dica, erro por campo e campo inválido, na paleta aprovada.
+- `src/components/auth/AuthForm.test.tsx`: 8 testes novos; 6 asserções ajustadas à nova semântica (nenhum teste removido).
+- `package.json`: `AuthForm.test.tsx` incluído em `npm run test:a11y`.
+
+### Testes realmente executados (local, Node 24.23.0, npm 11.19.1) [EXEC, 04/12/2026]
+- `npm run typecheck` e `npm run lint`: sem erros.
+- `npm test`: 311 arquivos, 2087 testes, todos passaram. `npm run test:a11y`: 9 arquivos, 41 testes, todos passaram.
+- Conferência visual em `next dev` com variáveis sintéticas (sem Supabase real): capturas em `/mnt/project-files/aa-010/`.
+- Não executados localmente: `npm run build` e `npm run test:e2e` (a cargo da CI da PR).
+
+### Pendências
+- Revisão da Fundadora e QA oficial; merge e deploy exigem autorização específica.
+- PRs antigas #849 e #850 (CAPTCHA, NO-GO) também alteram `AuthForm.tsx`; se retomadas, precisarão de rebase.
