@@ -14,7 +14,13 @@ const DATE_FORMAT = new Intl.DateTimeFormat("pt-BR", {
 const PENDENCIES_ID = "pendencias";
 const PENDENCIES_TITLE = "Pontos pendentes de definição";
 
-/** Formata uma data ISO (AAAA-MM-DD) por extenso em português, sem depender do fuso local. */
+/**
+ * Formata uma data ISO (AAAA-MM-DD) por extenso em português, sem depender do
+ * fuso horário local.
+ *
+ * @param isoDate - data no formato AAAA-MM-DD
+ * @returns a data por extenso, por exemplo "04 de dezembro de 2026"
+ */
 function formatDraftDate(isoDate: string): string {
   return DATE_FORMAT.format(new Date(`${isoDate}T00:00:00Z`));
 }
@@ -91,6 +97,59 @@ function SectionView({
   );
 }
 
+/** Barra superior com o retorno à página inicial e o link para o outro documento legal. */
+function LegalTopBar({ crossLink }: { crossLink: { href: string; label: string } }) {
+  return (
+    <nav className={styles.topbar} aria-label="Navegação da página legal">
+      <Link className={styles.brand} href="/">
+        Academia Arcana
+      </Link>
+      <Link className={styles.crossLink} href={crossLink.href}>
+        {crossLink.label}
+      </Link>
+    </nav>
+  );
+}
+
+/** Cabeçalho com o título (h1) e o resumo do documento. */
+function LegalHeader({
+  headingId,
+  title,
+  summary,
+}: {
+  headingId: string;
+  title: string;
+  summary: string;
+}) {
+  return (
+    <header className={styles.header}>
+      <p className={styles.eyebrow}>Documento legal</p>
+      <h1 id={headingId}>{title}</h1>
+      <p className={styles.summary}>{summary}</p>
+    </header>
+  );
+}
+
+/** Seções do documento seguidas da lista de pendências jurídicas. */
+function LegalBody({ document }: { document: LegalDocument }) {
+  return (
+    <div className={styles.body}>
+      {document.sections.map((section) => (
+        <SectionView key={section.id} {...section} />
+      ))}
+      <SectionView
+        id={PENDENCIES_ID}
+        title={PENDENCIES_TITLE}
+        className={`${styles.section} ${styles.pendencies}`}
+        paragraphs={[
+          "Os itens abaixo serão definidos na revisão jurídica e publicados aqui antes de qualquer vigência.",
+        ]}
+        items={document.pendencies}
+      />
+    </div>
+  );
+}
+
 /**
  * Renderiza uma página legal candidata (AA-015).
  *
@@ -107,38 +166,15 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
   return (
     <main className={styles.page} aria-labelledby={headingId}>
       <div className={styles.shell}>
-        <nav className={styles.topbar} aria-label="Navegação da página legal">
-          <Link className={styles.brand} href="/">
-            Academia Arcana
-          </Link>
-          <Link className={styles.crossLink} href={otherDocument.href}>
-            {otherDocument.label}
-          </Link>
-        </nav>
-
-        <header className={styles.header}>
-          <p className={styles.eyebrow}>Documento legal</p>
-          <h1 id={headingId}>{document.title}</h1>
-          <p className={styles.summary}>{document.summary}</p>
-        </header>
-
+        <LegalTopBar crossLink={otherDocument} />
+        <LegalHeader
+          headingId={headingId}
+          title={document.title}
+          summary={document.summary}
+        />
         <CandidateNotice draftedOn={document.draftedOn} />
         <TableOfContents sections={document.sections} />
-
-        <div className={styles.body}>
-          {document.sections.map((section) => (
-            <SectionView key={section.id} {...section} />
-          ))}
-          <SectionView
-            id={PENDENCIES_ID}
-            title={PENDENCIES_TITLE}
-            className={`${styles.section} ${styles.pendencies}`}
-            paragraphs={[
-              "Os itens abaixo serão definidos na revisão jurídica e publicados aqui antes de qualquer vigência.",
-            ]}
-            items={document.pendencies}
-          />
-        </div>
+        <LegalBody document={document} />
       </div>
     </main>
   );
