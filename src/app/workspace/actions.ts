@@ -9,6 +9,7 @@ import type {
   PageProgressStatus,
   PageMoveDirection,
   PageMoveResult,
+  PageSaveConflict,
 } from "@/domains/learning";
 import { SupabasePageProgressRepository } from "@/infrastructure/supabase/learning/page-progress-repository";
 import { createChapterRepository } from "@/infrastructure/supabase/workspace/chapter-repository";
@@ -23,6 +24,8 @@ type UpdatePageInput = {
   id: string;
   title: string;
   content: PageContent;
+  /** Revision the editor loaded or last saved (AA-008 CAS). */
+  expectedRevision: number;
 };
 
 type CreateGrimoireInput = {
@@ -60,27 +63,50 @@ type MoveWorkspacePageResult = PageMoveResult;
 
 type RepositoryClient = Parameters<typeof createPageRepository>[0];
 
-/** Persist an authenticated Workspace page update through the learning repository. */
-export async function updateWorkspacePage(input: UpdatePageInput): Promise<Page> {
+/**
+ * Persist an authenticated Workspace page update only when the stored revision
+ * still matches the one the editor started from (AA-008 / DEC-CAS-01/B).
+ * A divergent revision returns a conflict and never overwrites the newer save.
+ */
+export async function updateWorkspacePage(
+  input: UpdatePageInput,
+): Promise<Page | PageSaveConflict> {
   await requireAuthenticatedUser();
-
-  const supabase = await createClient();
-  const repository = createPageRepository(
-    supabase as unknown as RepositoryClient,
-  );
 
   const title = input.title.trim();
   if (!title) {
     throw new Error("O título da página é obrigatório.");
   }
 
-  const updated = await repository.update(input.id, {
-    title,
-    content: input.content,
-    updatedAt: new Date().toISOString(),
-  });
+  if (
+    typeof input.expectedRevision !== "number" ||
+    !Number.isSafeInteger(input.expectedRevision) ||
+    input.expectedRevision < 0
+  ) {
+    throw new Error("A versão da página não foi informada. Recarregue a página.");
+  }
+
+  const supabase = await createClient();
+  const repository = createPageRepository(
+    supabase as unknown as RepositoryClient,
+  );
+
+  const result = await repository.updateIfRevision(
+    input.id,
+    input.expectedRevision,
+    {
+      title,
+      content: input.content,
+      updatedAt: new Date().toISOString(),
+    },
+  );
+
+  if (result.status === "conflict") {
+    return result;
+  }
+
   revalidateLearningViews("page-content-changed");
-  return updated;
+  return result.page;
 }
 
 /** Create an authenticated Workspace page at the end of its chapter. */
