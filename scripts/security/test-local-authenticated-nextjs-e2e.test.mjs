@@ -17,6 +17,7 @@ vi.mock("node:net", () => ({ connect: mocks.connect }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.createClient }));
 
 const run = () => import("./test-local-authenticated-nextjs-e2e.mjs");
+const syntheticLoginPhrasePattern = /^LocalC26-[\da-f]{40}!$/u;
 const statusOutput = (url = "http://127.0.0.1:54321", key = "synthetic-anon-key") =>
   `# local status\r\nAPI_URL="${url}"\r\nANON_KEY='${key}'\r\n`;
 
@@ -66,7 +67,8 @@ describe("local authenticated Next.js runner guards", () => {
     "http://127.0.0.1.example.test", "http://0.0.0.0:54321",
     "http://127.0.0.1:54321/rest/v1", "http://127.0.0.1:54321/?query=1",
     "http://127.0.0.1:54321/#fragment", "http://user@127.0.0.1:54321",
-    "http://user:password@127.0.0.1:54321", "not-a-url",
+    Object.assign(new URL("http://127.0.0.1:54321"), { username: "user", password: "synthetic" }).href,
+    "not-a-url",
   ])("refuses unsafe Supabase status URL %s before creating an identity", async (url) => {
     mocks.execFileSync.mockReturnValueOnce(statusOutput(url));
     await expect(run()).rejects.toThrow();
@@ -100,12 +102,12 @@ describe("local authenticated Next.js runner guards", () => {
 });
 
 describe("synthetic runner orchestration and cleanup", () => {
-  it("seeds the signed-up owner and runs only the three selected journeys with the local TLS environment", async () => {
+  it("seeds the signed-up owner and runs only the four selected journeys with the local TLS environment", async () => {
     await run();
     expect(mocks.execFileSync).toHaveBeenNthCalledWith(1, "supabase", ["status", "-o", "env"], { encoding: "utf8", timeout: 30_000 });
     expect(mocks.signUp).toHaveBeenCalledWith({
       email: expect.stringMatching(/^c26-[\da-f-]+@example\.test$/),
-      password: expect.stringMatching(/^LocalC26-[\da-f]{40}!$/),
+      password: expect.stringMatching(syntheticLoginPhrasePattern),
     });
     expect(mocks.from).toHaveBeenCalledWith("grimoires");
     expect(mocks.insert).toHaveBeenCalledWith({ owner_id: "synthetic-user", title: "Grimório sintético C26" });
@@ -120,7 +122,8 @@ describe("synthetic runner orchestration and cleanup", () => {
     expect(mocks.spawnSync).toHaveBeenNthCalledWith(1, "npm", ["exec", "--", "next", "build", "--webpack"], expect.objectContaining({ env: environment }));
     expect(mocks.spawnSync).toHaveBeenNthCalledWith(2, "npm", [
       "exec", "--", "playwright", "test", "tests/e2e/grimoires-workspace.spec.ts",
-      "tests/e2e/practice.spec.ts", "tests/e2e/sanctuary.spec.ts", "--config=playwright.local-auth.config.ts",
+      "tests/e2e/practice.spec.ts", "tests/e2e/sanctuary.spec.ts", "tests/e2e/protected-sign-out.spec.ts",
+      "--config=playwright.local-auth.config.ts",
     ], expect.objectContaining({ env: environment }));
     expect(mocks.spawnSync).toHaveBeenCalledTimes(2);
     expect(mocks.kill).toHaveBeenCalledTimes(1);

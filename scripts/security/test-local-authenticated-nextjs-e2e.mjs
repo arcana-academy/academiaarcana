@@ -60,14 +60,14 @@ for (const name of ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL"]) {
 }
 
 const email = "c26-" + randomUUID() + "@example.test";
-const password = "LocalC26-" + randomBytes(20).toString("hex") + "!";
+const syntheticLoginPhrase = "LocalC26-" + randomBytes(20).toString("hex") + "!";
 const client = createClient(api.toString(), variables.ANON_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
 const { data: account, error: signupError } = await client.auth.signUp({
   email,
-  password,
+  password: syntheticLoginPhrase,
 });
 if (signupError) throw new Error("Synthetic signup failed: " + signupError.message);
 assert.ok(account.user?.id && account.session?.access_token);
@@ -135,7 +135,7 @@ try {
     NEXT_PUBLIC_SUPABASE_URL: "https://127.0.0.1:" + proxyPort + "/",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: variables.ANON_KEY,
     E2E_EMAIL: email,
-    E2E_PASSWORD: password,
+    E2E_PASSWORD: syntheticLoginPhrase,
   };
   const build = spawnSync("npm", ["exec", "--", "next", "build", "--webpack"], {
     encoding: "utf8",
@@ -154,6 +154,7 @@ try {
     "tests/e2e/grimoires-workspace.spec.ts",
     "tests/e2e/practice.spec.ts",
     "tests/e2e/sanctuary.spec.ts",
+    "tests/e2e/protected-sign-out.spec.ts",
     "--config=playwright.local-auth.config.ts",
   ], {
     encoding: "utf8",
