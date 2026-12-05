@@ -2,7 +2,13 @@
 
 > DRAFT/NO-GO · QA NOT_RUN. Atualize ao fim de cada lote. Registre só o que foi comprovado.
 
-## Último checkpoint: 04/12/2026
+## Último checkpoint: 05/12/2026
+
+**`main`:** `bec61d7` (PR #890, squash, 05/12/2026) [REPO, GitHub, verificado em 05/12/2026]. Detalhes no registro de 05/12 mais abaixo.
+**Atenção:** a PR #885 (AA-007) está no `main` (`58e577a`) com os 2 defeitos confirmados na revisão de 04/12; correção pendente de autorização.
+**Produção e Supabase:** sem ações em 05/12; vale o estado registrado em 04/12 (abaixo).
+
+## Estado em 04/12/2026
 
 **`main`:** `436b5ef` (PR #887, merge em 04/12/2026) [REPO, GitHub, verificado em 04/12/2026].
 **Produção (Render, plano Free):** deploy ativo do commit `b4f5eb3` (01/11/2026, manual), 36 commits atrás do `main` (`git rev-list --count b4f5eb3..436b5ef`). Deploy automático desligado. [WEB, conector Render, verificado em 04/12/2026]
@@ -11,7 +17,7 @@
 ### Frentes abertas
 | Frente | Estado | Onde |
 |---|---|---|
-| AA-007 (logout único + `attemptId`, rascunhos) | Código em preparo em outra frente, com especificação integrada aprovada | thread "Mapear estado real da Academia Arcana" |
+| AA-007 (logout único + `attemptId`, rascunhos) | Incorporada ao `main` pela PR #885 (`58e577a`, 05/12/2026) com 2 defeitos confirmados; correção pendente | PR #885; registro de 04/12 |
 | AA-015 (`/privacidade`, `/termos`) | Rotas candidatas incorporadas ao `main` pela PR #883 (`fcf40ab`); produção não atualizada | PR #883 |
 | AA-001/002/003/005 | UNKNOWN (limites de API) | — |
 | Lacunas técnicas | 23 registradas | `docs/specs/AA-SPEC-GAP-REGISTER.md` |
@@ -100,7 +106,7 @@
 
 ---
 
-## Registro de lote: 05/12/2026 (merge das PRs #890 e #892)
+## Registro de lote: 05/12/2026 (merge da PR #890; registro levado pela PR #892)
 
 **`main` antes deste registro:** `bec61d7` (PR #890, squash, 05/12/2026, 17:27 UTC) [REPO, GitHub, verificado em 05/12/2026].
 
