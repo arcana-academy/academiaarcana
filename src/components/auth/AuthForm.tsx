@@ -333,6 +333,12 @@ export function AuthForm({ mode }: AuthFormProps) {
               onChange={(event) => {
                 setPassword(event.target.value);
                 clearFieldError("password");
+                if (
+                  fieldErrors.confirmPassword === PASSWORD_MISMATCH_ERROR &&
+                  event.target.value === confirmPassword
+                ) {
+                  clearFieldError("confirmPassword");
+                }
               }}
               aria-invalid={fieldErrors.password ? true : undefined}
               aria-describedby={describedBy(

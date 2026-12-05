@@ -308,6 +308,21 @@ describe("AuthForm", () => {
   });
 
   describe("AA-010 — erros acessíveis por campo", () => {
+    it("clears the mismatch on the confirmation when only the password is fixed", () => {
+      render(<AuthForm mode="signup" />);
+      fireEvent.change(screen.getByLabelText("Email"), { target: { value: "student@example.com" } });
+      fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "wrong-password" } });
+      fireEvent.change(screen.getByLabelText("Confirmar senha"), { target: { value: "correct-password" } });
+      fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+      const confirm = screen.getByLabelText("Confirmar senha");
+      expect(confirm).toHaveAttribute("aria-invalid", "true");
+
+      fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "correct-password" } });
+
+      expect(confirm).not.toHaveAttribute("aria-invalid", "true");
+      expect(screen.queryByText("As senhas precisam ser iguais.")).not.toBeInTheDocument();
+    });
+
     it("blocks an empty login, explains each field and focuses the first invalid one", () => {
       render(<AuthForm mode="login" />);
 
