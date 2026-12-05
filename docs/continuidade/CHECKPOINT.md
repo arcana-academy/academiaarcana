@@ -6,7 +6,7 @@
 
 **`main`:** `436b5ef` (PR #887, merge em 04/12/2026) [REPO, GitHub, verificado em 04/12/2026].
 **Produção (Render, plano Free):** deploy ativo do commit `b4f5eb3` (01/11/2026, manual), 36 commits atrás do `main` (`git rev-list --count b4f5eb3..436b5ef`). Deploy automático desligado. [WEB, conector Render, verificado em 04/12/2026]
-**Supabase:** projeto principal hibernado por inatividade (plano Free); projeto de laboratório inativo. [WEB, conector Supabase, verificado em 04/12/2026]
+**Supabase:** projeto principal retomado pela Fundadora em 04/12/2026 (estava hibernado por inatividade, plano Free) e com a migração AA-008 aplicada (ver lote AA-008 abaixo); projeto de laboratório inativo. Como o plano Free hiberna após inatividade, confira o estado antes de usar. [WEB, conector Supabase, verificado em 04/12/2026]
 
 ### Frentes abertas
 | Frente | Estado | Onde |
@@ -55,7 +55,8 @@
 ### Ações externas (na ordem)
 1. Supabase produção: a Fundadora retomou o projeto hibernado e rodou a migração no SQL Editor ("Success. No rows returned"). Conferido por consulta só de leitura: coluna `pages.revision bigint not null default 0`, constraint `pages_revision_non_negative`, função com `search_path=''` sem EXECUTE para `anon`/`authenticated`, gatilho `pages_revision_guard` ativo; tabela `pages` com 0 linhas [WEB, conector Supabase, 04/12/2026]. A migração não ficou no histórico de migrações do Supabase (aplicada manualmente).
 2. GitHub: PR #887 marcada como pronta; 24 avisos automáticos de bots (DeepSource e Sourcery) resolvidos com autorização da Fundadora; 1 corrigido (teste passa a verificar `select("*")`, commit `113b2c0`); merge por squash.
-3. Render: **nenhum deploy**. Produção segue no commit `b4f5eb3`, que não usa `revision` e continua salvando normalmente.
+3. O cabeçalho "STATUS: DRAFT / NO-GO" dentro do arquivo da migração é o estado do projeto, que continua DRAFT/NO-GO e QA NOT_RUN; ele não diz que a migração deixou de ser aplicada.
+4. Render: **nenhum deploy**. Produção segue no commit `b4f5eb3`, que não usa `revision` e continua salvando normalmente.
 
 ### Autorizações registradas
 - 04/12/2026: cartão "Aplicar migração e depois o merge".
