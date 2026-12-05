@@ -14,17 +14,20 @@ const PAGES_WITHOUT_OWN_TITLE = new Set([
   "/design-system/pilots/mvp", // development-only pilot (notFound outside dev)
 ]);
 
+/** Folders that hold no page of their own: dynamic segments, route groups and the API. */
+function isSkippedFolder(name: string): boolean {
+  return name.startsWith("[") || name.startsWith("(") || name === "api";
+}
+
 /** Every `page.tsx` under `src/app`, as its route path (dynamic segments skipped). */
 function listPageRoutes(dir: string = APP_DIR): string[] {
   const routes: string[] = [];
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
-      if (name.startsWith("[") || name.startsWith("(") || name === "api") continue;
-      routes.push(...listPageRoutes(full));
+      if (!isSkippedFolder(name)) routes.push(...listPageRoutes(full));
     } else if (name === "page.tsx") {
-      const route = "/" + relative(APP_DIR, dir).split(sep).join("/");
-      routes.push(route === "/" ? "/" : route);
+      routes.push(`/${relative(APP_DIR, dir).split(sep).join("/")}`);
     }
   }
   return routes;
