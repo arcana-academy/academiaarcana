@@ -126,6 +126,15 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
         router.refresh();
         return;
       }
+      if (result.status === "not_authenticated") {
+        // The server found no session: nothing was revoked by this attempt and there
+        // is nothing left to end. Isolate drafts and take the person to login.
+        setLogoutOutcome(subjectId, sessionId, "uncertain", attemptId);
+        quarantineVisibleDrafts();
+        router.replace("/login");
+        router.refresh();
+        return;
+      }
       if (result.status === "rejected" && result.sameSessionConfirmed &&
           isCurrentDraftContext(subjectId, sessionId)) {
         if (setLogoutOutcome(subjectId, sessionId, "rejected", attemptId)) {
@@ -149,9 +158,24 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
     }
   }
 
-  const message = !subjectId || !sessionId
-    ? "Não foi possível verificar a sessão. A saída está protegida."
-    : phase === "submitting" ? "Verificando a saída da sua conta…"
+  if (!subjectId || !sessionId) {
+    // Without a verified session there is nothing this tab can end; never call the
+    // action, and never leave the person without a way out.
+    return (
+      <div data-aa-protected-sign-out="true">
+        <p role="status" aria-live="polite">
+          Não foi possível verificar a sua sessão. Copie o texto que ainda não foi salvo
+          antes de continuar, porque ele pode se perder ao entrar novamente.
+        </p>
+        <button className="aa-button aa-button-ghost aa-button-sm" type="button"
+          onClick={() => { router.replace("/login"); router.refresh(); }}>
+          Entrar novamente
+        </button>
+      </div>
+    );
+  }
+
+  const message = phase === "submitting" ? "Verificando a saída da sua conta…"
     : phase === "uncertain" ? "Não foi possível confirmar a saída. O conteúdo residente foi isolado nesta aba, sem garantia de recuperação após fechá-la. Não repetiremos a saída automaticamente."
     : phase === "rejected" ? "Não foi possível encerrar a sessão. Os rascunhos residentes não foram descartados."
     : phase === "blocked" || (hasPending && phase !== "reviewing-global")
@@ -162,13 +186,13 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
     <form onSubmit={onSubmit} data-aa-protected-sign-out="true">
       <button ref={localButton} className="aa-button aa-button-ghost aa-button-sm"
         type="submit" name="logoutIntent" value="local-review"
-        disabled={phase === "submitting" || !subjectId || !sessionId}>
+        disabled={phase === "submitting"}>
         Sair
       </button>
       <button ref={globalButton} className="aa-button aa-button-ghost aa-button-sm"
         type="submit" name="logoutIntent" value="global-review"
         aria-describedby={`${id}-global-warning`}
-        disabled={phase === "submitting" || !subjectId || !sessionId}>
+        disabled={phase === "submitting"}>
         Sair de todos os dispositivos
       </button>
       <p id={`${id}-global-warning`} className="aa-helper-text">
