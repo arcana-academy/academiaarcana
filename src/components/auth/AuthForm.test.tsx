@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthForm } from "./AuthForm";
+import { AuthForm, validateAuthFields } from "./AuthForm";
 
 const signInWithPassword = vi.fn();
 const signUp = vi.fn();
@@ -308,6 +308,32 @@ describe("AuthForm", () => {
   });
 
   describe("AA-010 — erros acessíveis por campo", () => {
+    it("rejects an email with an empty domain part such as consecutive dots", () => {
+      expect(
+        validateAuthFields("recover", { email: "student@example..com", password: "", confirmPassword: "" }).email,
+      ).toBe("Informe um e-mail válido, por exemplo: nome@exemplo.com.");
+      expect(
+        validateAuthFields("recover", { email: "student@example.com.br", password: "", confirmPassword: "" }).email,
+      ).toBeUndefined();
+    });
+
+    it("keeps the status region mounted before any message appears", () => {
+      render(<AuthForm mode="recover" />);
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+
+    it("updates the alert summary as fields are corrected", () => {
+      render(<AuthForm mode="login" />);
+      fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+      expect(screen.getByRole("alert")).toHaveTextContent("Revise os 2 campos destacados abaixo.");
+
+      fireEvent.change(screen.getByLabelText("Email"), { target: { value: "student@example.com" } });
+      expect(screen.getByRole("alert")).toHaveTextContent("Revise o campo destacado abaixo.");
+
+      fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "any-password" } });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
     it("clears the mismatch on the confirmation when only the password is fixed", () => {
       render(<AuthForm mode="signup" />);
       fireEvent.change(screen.getByLabelText("Email"), { target: { value: "student@example.com" } });

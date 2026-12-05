@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useId, useRef, useState } from "react";
+import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -45,10 +45,11 @@ const PASSWORD_REQUIRED_ERROR = "Informe sua senha.";
 
 const MIN_LENGTH_HINT = "Use pelo menos 8 caracteres.";
 
-// Formato mínimo (algo@algo.algo, sem espaços). A validação definitiva
+// Formato mínimo (algo@algo.algo, sem espaços e sem partes vazias no domínio,
+// como "exemplo..com"). A validação definitiva
 // continua sendo do Supabase Auth; aqui só evitamos envios obviamente vazios
 // ou malformados e explicamos o problema no próprio campo.
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 type FieldName = "email" | "password" | "confirmPassword";
 
@@ -122,12 +123,26 @@ export function AuthForm({ mode }: AuthFormProps) {
   >("idle");
   const [message, setMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [focusRequest, setFocusRequest] = useState<{ field: FieldName } | null>(null);
 
-  const fieldRefs = {
-    email: emailRef,
-    password: passwordRef,
-    confirmPassword: confirmPasswordRef,
-  };
+  // O foco vai para o primeiro campo inválido só depois que o React aplicou
+  // aria-invalid e aria-describedby, para o leitor de tela anunciar o erro.
+  useEffect(() => {
+    if (!focusRequest) {
+      return;
+    }
+    const refs = { email: emailRef, password: passwordRef, confirmPassword: confirmPasswordRef };
+    refs[focusRequest.field].current?.focus();
+  }, [focusRequest]);
+
+  const fieldErrorCount = Object.keys(fieldErrors).length;
+  const alertText =
+    fieldErrorCount > 0
+      ? summarizeFieldErrors(fieldErrorCount)
+      : status === "error"
+        ? message
+        : "";
+  const statusText = status !== "error" ? message : "";
 
   /** Remove o erro de um campo quando a pessoa volta a editá-lo. */
   function clearFieldError(field: FieldName) {
@@ -162,9 +177,9 @@ export function AuthForm({ mode }: AuthFormProps) {
 
     if (invalidFields.length > 0) {
       setFieldErrors(errors);
-      setStatus("error");
-      setMessage(summarizeFieldErrors(invalidFields.length));
-      fieldRefs[invalidFields[0]].current?.focus();
+      setStatus("idle");
+      setMessage("");
+      setFocusRequest({ field: invalidFields[0] });
       return;
     }
 
@@ -399,16 +414,16 @@ export function AuthForm({ mode }: AuthFormProps) {
           </div>
         )}
 
-        {message && status === "error" ? (
+        {alertText ? (
           <p className="aa-auth-message aa-auth-message-error" role="alert">
-            {message}
+            {alertText}
           </p>
         ) : null}
-        {message && status !== "error" ? (
-          <p className="aa-auth-message" role="status">
-            {message}
-          </p>
-        ) : null}
+        {/* Região sempre montada: leitores de tela só anunciam mudanças em
+            regiões que já existiam antes do texto aparecer. */}
+        <p className={statusText ? "aa-auth-message" : undefined} role="status">
+          {statusText}
+        </p>
 
         <button className="aa-auth-submit" type="submit" disabled={status === "loading"}>
           {status === "loading" ? "Processando…" : copy.submit}
