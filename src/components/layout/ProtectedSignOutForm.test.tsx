@@ -196,9 +196,8 @@ describe("ProtectedSignOutForm", () => {
   });
 
   it("sends an already ended session to login instead of an uncertain dead end", async () => {
-    mocks.signOut.mockImplementation(async (_s: string, _x: string, attemptId: string) => ({
-      status: "not_authenticated", attemptId,
-    }));
+    mocks.signOut.mockImplementation((_s: string, _x: string, attemptId: string) =>
+      Promise.resolve({ status: "not_authenticated", attemptId }));
     render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
     startRoutineReview();
     confirmRoutineRisk();
