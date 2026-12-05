@@ -422,6 +422,7 @@ export function PageEditor({
   // AA-008: an unresolved conflict survives a retry that is saving or fails.
   const [conflictOpen, setConflictOpen] = useState(status === "conflict");
   const conflictOpenValue = useRef(conflictOpen);
+  /** Update the unresolved-conflict flag in both the async-safe ref and the rendered state. */
   const changeConflictOpen = (next: boolean) => {
     conflictOpenValue.current = next;
     setConflictOpen(next);
