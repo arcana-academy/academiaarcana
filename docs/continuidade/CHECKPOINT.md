@@ -102,7 +102,7 @@
 
 ## Registro de lote: 05/12/2026 (merge das PRs #890 e #892)
 
-**`main` antes deste registro:** `bec61d7` (PR #890, squash, 05/12/2026 ~17:2x UTC) [REPO, GitHub, verificado em 05/12/2026].
+**`main` antes deste registro:** `bec61d7` (PR #890, squash, 05/12/2026, 17:27 UTC) [REPO, GitHub, verificado em 05/12/2026].
 
 ### Autorização
 - 05/12/2026: "Merge da #890 e #892" — merge squash das duas PRs, com os ajustes necessários para a CI e as regras do repositório.
