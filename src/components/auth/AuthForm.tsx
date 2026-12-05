@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useId, useState } from "react";
+import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -34,11 +34,85 @@ const MIN_PASSWORD_LENGTH = 8;
 const PASSWORD_TOO_SHORT_ERROR =
   "A senha precisa ter pelo menos 8 caracteres.";
 
+const PASSWORD_MISMATCH_ERROR = "As senhas precisam ser iguais.";
+
+const EMAIL_REQUIRED_ERROR = "Informe seu e-mail.";
+
+const EMAIL_INVALID_ERROR =
+  "Informe um e-mail válido, por exemplo: nome@exemplo.com.";
+
+const PASSWORD_REQUIRED_ERROR = "Informe sua senha.";
+
+const MIN_LENGTH_HINT = "Use pelo menos 8 caracteres.";
+
+// Formato mínimo (algo@algo.algo, sem espaços e sem partes vazias no domínio,
+// como "exemplo..com"). A validação definitiva
+// continua sendo do Supabase Auth; aqui só evitamos envios obviamente vazios
+// ou malformados e explicamos o problema no próprio campo.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+
+type FieldName = "email" | "password" | "confirmPassword";
+
+type FieldErrors = Partial<Record<FieldName, string>>;
+
+const FIELD_ORDER: FieldName[] = ["email", "password", "confirmPassword"];
+
+/**
+ * Valida os campos do formulário de acesso no navegador, antes de chamar o Supabase.
+ * Retorna uma mensagem por campo com problema; objeto vazio quando tudo está certo.
+ */
+export function validateAuthFields(
+  mode: AuthMode,
+  values: { email: string; password: string; confirmPassword: string },
+): FieldErrors {
+  const errors: FieldErrors = {};
+  const email = values.email.trim();
+
+  if (mode !== "update-password") {
+    if (!email) {
+      errors.email = EMAIL_REQUIRED_ERROR;
+    } else if (!EMAIL_PATTERN.test(email)) {
+      errors.email = EMAIL_INVALID_ERROR;
+    }
+  }
+
+  if (mode === "login" && !values.password) {
+    errors.password = PASSWORD_REQUIRED_ERROR;
+  }
+
+  if (mode === "signup" || mode === "update-password") {
+    if (values.password.length < MIN_PASSWORD_LENGTH) {
+      errors.password = PASSWORD_TOO_SHORT_ERROR;
+    }
+
+    if (values.password !== values.confirmPassword) {
+      errors.confirmPassword = PASSWORD_MISMATCH_ERROR;
+    }
+  }
+
+  return errors;
+}
+
+/** Resume quantos campos precisam de revisão, para o aviso geral do formulário. */
+function summarizeFieldErrors(count: number) {
+  return count === 1
+    ? "Revise o campo destacado abaixo."
+    : `Revise os ${count} campos destacados abaixo.`;
+}
+
+/**
+ * Formulário de acesso (entrar, cadastrar, recuperar e redefinir senha) com erros
+ * acessíveis por campo (AA-010): mensagem ligada ao campo e foco no primeiro inválido.
+ */
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const emailId = useId();
   const passwordId = useId();
   const confirmPasswordId = useId();
+  const passwordHintId = useId();
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -48,17 +122,77 @@ export function AuthForm({ mode }: AuthFormProps) {
     "idle" | "loading" | "success" | "error"
   >("idle");
   const [message, setMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [focusRequest, setFocusRequest] = useState<{ field: FieldName } | null>(null);
 
+  // O foco vai para o primeiro campo inválido só depois que o React aplicou
+  // aria-invalid e aria-describedby, para o leitor de tela anunciar o erro.
+  useEffect(() => {
+    if (!focusRequest) {
+      return;
+    }
+    const refs = { email: emailRef, password: passwordRef, confirmPassword: confirmPasswordRef };
+    refs[focusRequest.field].current?.focus();
+  }, [focusRequest]);
+
+  const fieldErrorCount = Object.keys(fieldErrors).length;
+  const alertText =
+    fieldErrorCount > 0
+      ? summarizeFieldErrors(fieldErrorCount)
+      : status === "error"
+        ? message
+        : "";
+  const statusText = status !== "error" ? message : "";
+
+  /** Remove o erro de um campo quando a pessoa volta a editá-lo. */
+  function clearFieldError(field: FieldName) {
+    setFieldErrors((current) => {
+      if (!current[field]) {
+        return current;
+      }
+      return Object.fromEntries(
+        Object.entries(current).filter(([name]) => name !== field),
+      ) as FieldErrors;
+    });
+  }
+
+  /** Identificador do elemento que mostra o erro do campo. */
+  function errorIdFor(field: FieldName) {
+    const ids = { email: emailId, password: passwordId, confirmPassword: confirmPasswordId };
+    return `${ids[field]}-error`;
+  }
+
+  /** Monta o aria-describedby do campo com a dica e, se houver, o erro. */
+  function describedBy(field: FieldName, hint?: string) {
+    const ids = [hint, fieldErrors[field] ? errorIdFor(field) : undefined].filter(Boolean);
+    return ids.length > 0 ? ids.join(" ") : undefined;
+  }
+
+  /** Valida, foca o primeiro campo inválido ou envia os dados ao Supabase. */
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    const errors = validateAuthFields(mode, { email, password, confirmPassword });
+    const invalidFields = FIELD_ORDER.filter((field) => errors[field]);
+
+    if (invalidFields.length > 0) {
+      setFieldErrors(errors);
+      setStatus("idle");
+      setMessage("");
+      setFocusRequest({ field: invalidFields[0] });
+      return;
+    }
+
+    setFieldErrors({});
     setStatus("loading");
     setMessage("");
 
     const supabase = createClient();
+    const trimmedEmail = email.trim();
 
     try {
       if (mode === "recover") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
           redirectTo: `${window.location.origin}/auth/callback?next=/redefinir-senha`,
         });
 
@@ -74,18 +208,6 @@ export function AuthForm({ mode }: AuthFormProps) {
       }
 
       if (mode === "update-password") {
-        if (password !== confirmPassword) {
-          setStatus("error");
-          setMessage("As senhas precisam ser iguais.");
-          return;
-        }
-
-        if (password.length < MIN_PASSWORD_LENGTH) {
-          setStatus("error");
-          setMessage(PASSWORD_TOO_SHORT_ERROR);
-          return;
-        }
-
         const { error } = await supabase.auth.updateUser({ password });
 
         if (error) {
@@ -97,21 +219,9 @@ export function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
-      if (mode === "signup" && password.length < MIN_PASSWORD_LENGTH) {
-        setStatus("error");
-        setMessage(PASSWORD_TOO_SHORT_ERROR);
-        return;
-      }
-
       if (mode === "signup") {
-        if (password !== confirmPassword) {
-          setStatus("error");
-          setMessage("As senhas precisam ser iguais.");
-          return;
-        }
-
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: trimmedEmail,
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/`,
@@ -136,7 +246,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       }
 
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: trimmedEmail,
         password,
       });
 
@@ -155,6 +265,10 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const copy = COPY[mode];
   const passwordInputType = showPassword ? "text" : "password";
+  const asksNewPassword = mode === "signup" || mode === "update-password";
+  const passwordControls = asksNewPassword
+    ? `${passwordId} ${confirmPasswordId}`
+    : passwordId;
 
   return (
     <main className={mode === "update-password" ? "aa-auth-screen" : `aa-auth-screen aa-auth-login aa-auth-${mode}`} aria-labelledby="auth-title">
@@ -181,7 +295,12 @@ export function AuthForm({ mode }: AuthFormProps) {
           <p className="aa-auth-welcome">Informe seu e-mail para receber instruções, se houver uma conta associada.</p>
         ) : null}
 
-      <form className="aa-auth-form" onSubmit={handleSubmit} noValidate>
+      <form
+        className="aa-auth-form"
+        onSubmit={handleSubmit}
+        noValidate
+        aria-busy={status === "loading" || undefined}
+      >
         {mode !== "update-password" && (
           <div>
             <label htmlFor={emailId}>Email</label>
@@ -191,11 +310,23 @@ export function AuthForm({ mode }: AuthFormProps) {
               name="email"
               type="email"
               autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
               required
+              ref={emailRef}
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              aria-invalid={status === "error"}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                clearFieldError("email");
+              }}
+              aria-invalid={fieldErrors.email ? true : undefined}
+              aria-describedby={describedBy("email")}
             />
+            {fieldErrors.email ? (
+              <p className="aa-auth-field-error" id={errorIdFor("email")}>
+                {fieldErrors.email}
+              </p>
+            ) : null}
           </div>
         )}
 
@@ -211,16 +342,41 @@ export function AuthForm({ mode }: AuthFormProps) {
                 mode === "login" ? "current-password" : "new-password"
               }
               required
-              minLength={MIN_PASSWORD_LENGTH}
+              minLength={asksNewPassword ? MIN_PASSWORD_LENGTH : undefined}
+              ref={passwordRef}
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              aria-invalid={status === "error"}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                clearFieldError("password");
+                if (
+                  fieldErrors.confirmPassword === PASSWORD_MISMATCH_ERROR &&
+                  event.target.value === confirmPassword
+                ) {
+                  clearFieldError("confirmPassword");
+                }
+              }}
+              aria-invalid={fieldErrors.password ? true : undefined}
+              aria-describedby={describedBy(
+                "password",
+                asksNewPassword ? passwordHintId : undefined,
+              )}
             />
+            {asksNewPassword ? (
+              <p className="aa-auth-field-hint" id={passwordHintId}>
+                {MIN_LENGTH_HINT}
+              </p>
+            ) : null}
+            {fieldErrors.password ? (
+              <p className="aa-auth-field-error" id={errorIdFor("password")}>
+                {fieldErrors.password}
+              </p>
+            ) : null}
 
             <button
               type="button"
               onClick={() => setShowPassword((visible) => !visible)}
               aria-pressed={showPassword}
+              aria-controls={passwordControls}
             >
               {showPassword ? "Ocultar senha" : "Mostrar senha"}
             </button>
@@ -238,18 +394,36 @@ export function AuthForm({ mode }: AuthFormProps) {
               autoComplete="new-password"
               required
               minLength={MIN_PASSWORD_LENGTH}
+              ref={confirmPasswordRef}
               value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              aria-invalid={status === "error"}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value);
+                clearFieldError("confirmPassword");
+              }}
+              aria-invalid={fieldErrors.confirmPassword ? true : undefined}
+              aria-describedby={describedBy("confirmPassword")}
             />
+            {fieldErrors.confirmPassword ? (
+              <p
+                className="aa-auth-field-error"
+                id={errorIdFor("confirmPassword")}
+              >
+                {fieldErrors.confirmPassword}
+              </p>
+            ) : null}
           </div>
         )}
 
-        {message && (
-          <p role="alert" aria-live="polite">
-            {message}
+        {alertText ? (
+          <p className="aa-auth-message aa-auth-message-error" role="alert">
+            {alertText}
           </p>
-        )}
+        ) : null}
+        {/* Região sempre montada: leitores de tela só anunciam mudanças em
+            regiões que já existiam antes do texto aparecer. */}
+        <p className={statusText ? "aa-auth-message" : undefined} role="status">
+          {statusText}
+        </p>
 
         <button className="aa-auth-submit" type="submit" disabled={status === "loading"}>
           {status === "loading" ? "Processando…" : copy.submit}
