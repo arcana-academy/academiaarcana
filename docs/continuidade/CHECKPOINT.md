@@ -190,10 +190,31 @@
 
 ---
 
+## Lote AA-008 — aviso de conflito persistente (05/12/2026)
+
+**Base:** `main` em `dd4953e` [REPO, verificado em 05/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos. AA-008 continua HOLD na Matriz V25 até QA oficial.
+**Autorização:** 05/12/2026, cartão "GO: PR em rascunho AA-008" (commit, push e PR draft). Sem merge e sem deploy; produção segue em `b3cf7a6`.
+**Escopo:** só o editor de páginas. Sem banco, sem migração, sem dependência nova, custo R$ 0. Não toca nos arquivos do logout (AA-007).
+
+### O que mudou
+- `src/components/workspace/PageEditor.tsx`: o conflito fica "em aberto" até um salvamento dar certo ou a aluna escolher a versão carregada. Durante uma nova tentativa ("Salvando página…") e depois de uma falha ("Não foi possível salvar a página."), o aviso de conflito continua na tela. Conflito repetido volta a ser anunciado na região `role="status"`. O rascunho guardado registra `conflict` (e não `error`) enquanto o conflito estiver aberto.
+- `src/components/workspace/PageEditor.cas.test.tsx`: 3 testes novos (aviso durante e depois da nova tentativa com falha; conflito repetido anunciado uma vez; salvamento bem-sucedido limpa o aviso). O primeiro falha sem a correção [EXEC].
+
+### Testes realmente executados (local, Node 24.23.0) [EXEC, 05/12/2026]
+- `npm run typecheck` e `npm run lint`: sem erros. `npm test`: 315 arquivos, 2190 testes, todos passaram. `npm run test:a11y`: 9 arquivos, 45 testes, todos passaram.
+- `npm run build` e `npm run test:e2e`: a cargo da CI da PR.
+
+### Pendências
+- QA oficial (NOT_RUN); merge e deploy exigem autorização específica.
+- AA-008 (deploy): drenar instâncias antigas antes de contar com o CAS (inalterado).
+
+---
+
 ## Lote títulos das páginas de estudo — WCAG 2.4.2 (05/12/2026)
 
 **Base:** `main` em `dd4953e` [REPO, verificado em 05/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos.
-**Autorização:** 05/12/2026, cartão "GO: PR em rascunho títulos" (commit, push e PR draft). Sem merge e sem deploy; produção segue em `b3cf7a6`.
+**Autorização:** 05/12/2026, cartão "GO: PR em rascunho títulos" (commit, push e PR draft) e "Autorizo o merge dos PRs 894, 895 e 896" (merge, sem deploy). Produção segue em `b3cf7a6`.
+**Merges em 05/12/2026 [REPO]:** #894 (AA-007, outra frente) em `14582d2`; #895 (AA-008) em `9ead328`; esta PR (#896) em seguida, por squash, após os checks.
 **Escopo:** só metadados de página. Sem banco, sem migração, sem dependência nova, custo R$ 0. Não toca no logout (PR #894) nem no editor de páginas (PR #895).
 
 ### O que mudou
