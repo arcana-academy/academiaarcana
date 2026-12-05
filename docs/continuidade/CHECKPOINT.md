@@ -2,7 +2,13 @@
 
 > DRAFT/NO-GO · QA NOT_RUN. Atualize ao fim de cada lote. Registre só o que foi comprovado.
 
-## Último checkpoint: 04/12/2026
+## Último checkpoint: 05/12/2026
+
+**`main`:** `bec61d7` (PR #890, squash, 05/12/2026) [REPO, GitHub, verificado em 05/12/2026]. Detalhes no registro de 05/12 mais abaixo.
+**Atenção:** a PR #885 (AA-007) está no `main` (`58e577a`) com os 2 defeitos confirmados na revisão de 04/12; correção pendente de autorização.
+**Produção e Supabase:** sem ações em 05/12; vale o estado registrado em 04/12 (abaixo).
+
+## Estado em 04/12/2026
 
 **`main`:** `436b5ef` (PR #887, merge em 04/12/2026) [REPO, GitHub, verificado em 04/12/2026].
 **Produção (Render, plano Free):** deploy ativo do commit `b4f5eb3` (01/11/2026, manual), 36 commits atrás do `main` (`git rev-list --count b4f5eb3..436b5ef`). Deploy automático desligado. [WEB, conector Render, verificado em 04/12/2026]
@@ -11,7 +17,7 @@
 ### Frentes abertas
 | Frente | Estado | Onde |
 |---|---|---|
-| AA-007 (logout único + `attemptId`, rascunhos) | Código em preparo em outra frente, com especificação integrada aprovada | thread "Mapear estado real da Academia Arcana" |
+| AA-007 (logout único + `attemptId`, rascunhos) | Incorporada ao `main` pela PR #885 (`58e577a`, 05/12/2026) com 2 defeitos confirmados; correção pendente | PR #885; registro de 04/12 |
 | AA-015 (`/privacidade`, `/termos`) | Rotas candidatas incorporadas ao `main` pela PR #883 (`fcf40ab`); produção não atualizada | PR #883 |
 | AA-001/002/003/005 | UNKNOWN (limites de API) | — |
 | Lacunas técnicas | 23 registradas | `docs/specs/AA-SPEC-GAP-REGISTER.md` |
@@ -41,6 +47,31 @@
 ### Próximo passo elegível
 - Conferência manual, pela Fundadora, dos nomes das chaves pagas no painel do Render (sem valores).
 - Antes de acrescentar `node scripts/security/assert-build-secret-isolation-536.cjs && ` ao Build Command do Render: o script interrompe o build se houver variável com nome de credencial preenchida (ex.: `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `*_TOKEN`, `*_SECRET`). Primeiro conferir, só pelos nomes, quais estão preenchidas; com alguma preenchida, o próximo deploy falharia. Sem deploy automático, salvar o comando não afeta a produção atual.
+
+## Registro de lote: 04/12/2026 (revisão das PRs #885 e #887)
+
+**`main` antes deste registro:** `436b5ef` (PR #887 incorporada em 04/12/2026, 23:06 UTC, por outra frente) [REPO, GitHub, verificado em 04/12/2026]. A migração `supabase/migrations/20261204210000_workspace_page_revision_cas.sql` está no `main`. Aplicação no Supabase: não feita por esta sessão; existência de aplicação automática a partir do `main`: [UNKNOWN].
+
+### Autorizações
+- 04/12/2026: "Revisar #885 e #887" — revisão só de leitura.
+- 04/12/2026: "todos nessa ordem" — (a) rodar testes para confirmar o defeito suspeito da #885; (b) ajustes da #887; (c) este registro por PR draft.
+
+### Resultados
+- **#887 (AA-008):** desenho correto (UPDATE condicional atômico; mover página não gera conflito falso). Ajustes entregues na PR draft **#890** (base `main`): aviso de conflito persistente durante a edição; "Adicionar bloco" durante um salvamento não reabilita o botão Salvar (evita conflito falso); aviso aponta para o botão de baixar o texto (.txt); migração documenta que deve ser aplicada **antes** do código novo [REPO, 04/12/2026].
+- **#885 (AA-007)**, testada no head `4d892bd` (o head mudou depois para `2dc7e40`, não testado):
+  - Suspeita "Sair bloqueado depois de salvar": **não confirmada** (teste de reprodução passou; a saída segue disponível) [REPO, teste local, 04/12/2026].
+  - **Confirmado:** sem identificação da sessão, os dois botões de saída ficam desativados [REPO, teste local, 04/12/2026].
+  - **Confirmado:** com sessão expirada (`not_authenticated`), aparece "Não foi possível confirmar a saída", não há ida ao login e nova tentativa na mesma aba fica bloqueada [REPO, teste local, 04/12/2026].
+  - Pendências de revisão (não testadas): atrito da revisão em toda saída comum; dois botões com a mesma ação; escopo misturado (CSS, prática, revalidações); conflito com o `PageEditor.tsx` do AA-008 já no `main`.
+
+### Testes realmente executados (local, Node 24, fora do ambiente fixo)
+- #885 (`4d892bd`): 11 arquivos ligados a logout/rascunhos/editor, 111 testes passaram; 3 testes temporários de reprodução (descartados, não gravados).
+- #887 (`113b2c0`, conteúdo igual ao `436b5ef`) + ajustes da #890: `npm run typecheck` ok; `npm run lint` ok; `npm test` 312 arquivos / 2099 testes ok; `npm run test:a11y` 8 arquivos / 19 testes ok. Os 2 testes novos falham sem o ajuste. `npm run build` e `npm run test:e2e`: não executados, ficam a cargo da CI.
+
+### Próximo passo elegível
+- Decidir merge da #890 após a CI.
+- Antes de qualquer deploy do `main` atual: aplicar a migração do AA-008 no Supabase (exige autorização própria; projeto principal hibernado) ou o salvamento de páginas falhará.
+- #885: corrigir saída com sessão expirada/sem identificação (levar ao login), adaptar ao AA-008 no `main` e revisar de novo.
 
 ---
 
@@ -72,3 +103,34 @@
 - PR #885 (AA-007) vai conflitar com a `main` em `PageEditor.tsx`; resolução pronta em `aa-008/AA-008-RESOLUCAO-CONFLITO-PR885-PageEditor.patch` (pasta de arquivos do projeto Claude).
 - `WorkspaceService.renamePage` ainda grava sem verificar versão; hoje não tem chamador na interface.
 - O próximo deploy no Render levará a CAS para produção; o banco já está pronto.
+
+---
+
+## Registro de lote: 05/12/2026 (merge da PR #890; registro levado pela PR #892)
+
+**`main` antes deste registro:** `bec61d7` (PR #890, squash, 05/12/2026, 17:27 UTC) [REPO, GitHub, verificado em 05/12/2026].
+
+### Autorização
+- 05/12/2026: "Merge da #890 e #892" — merge squash das duas PRs, com os ajustes necessários para a CI e as regras do repositório.
+
+### Ações externas (na ordem)
+1. A PR #885 (AA-007, logout protegido) foi incorporada ao `main` por outra frente (`58e577a`) **com os 2 defeitos confirmados** no registro de 04/12 (saída desativada sem identificação da sessão; sessão expirada não leva ao login e bloqueia nova tentativa) [REPO, GitHub, 05/12/2026].
+2. PR #890: conflito com o `main` em `PageEditor.tsx` resolvido (`159b44c`); correção pedida pela revisão do Codex: o aviso de conflito passa a indicar o `.json` (completo), porque o `.txt` omite imagens decorativas (`d8c53d2`); `main` juntado de novo (`523ac82`); 5 conversas de revisão respondidas e resolvidas; merge squash → `bec61d7` [REPO, GitHub, 05/12/2026].
+3. PR #892 (este registro): `main` juntado; conflito no checkpoint com a #891 resolvido mantendo as duas seções.
+4. Nenhuma ação no Supabase ou no Render nesta sessão.
+
+### Correção do registro de 04/12
+- A migração do AA-008 **já foi aplicada em produção** pela Fundadora (ver seção "Lote AA-008", vinda da #891). A afirmação "Aplicação no Supabase: [UNKNOWN]" do registro de 04/12 está superada.
+
+### Testes realmente executados (local, Node 24, commit `d8c53d2`)
+- `npm run typecheck` ok; `npm run lint` ok; `npm test` 315 arquivos / 2175 testes ok; `npm run test:a11y` 8 arquivos / 19 testes ok. `npm run build` e `npm run test:e2e`: a cargo da CI.
+- CI em `523ac82`: 6 checks obrigatórios passaram. DeepSource: JavaScript vermelho por 3 apontamentos de estilo em linhas que vieram do `main` (não obrigatório).
+
+### Pendências
+- AA-008: nova tentativa de salvar depois de um conflito troca o aviso por "salvando"/"erro" (o aviso some até recarregar). Já existia antes da #890; precisa de lote próprio com teste.
+- AA-008 (deploy): durante a troca de versão no Render, instâncias antigas (sem CAS) ainda podem gravar sem conferir a versão. Drenar as instâncias antigas antes de contar com o CAS.
+- AA-007 (#885, já no `main`): corrigir saída sem identificação da sessão e com sessão expirada (levar ao login).
+- DeepSource: 3 apontamentos de estilo em `PageEditor.tsx` (comentário de documentação em `markEdited`; soma de textos com `+`).
+
+### Próximo passo elegível
+- Escolher o próximo lote: correção da #885 (AA-007) ou do aviso de conflito em nova tentativa (AA-008). Deploy segue sem autorização.
