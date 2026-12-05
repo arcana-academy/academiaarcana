@@ -185,4 +185,26 @@ describe("ProtectedSignOutForm", () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
   });
+  it("offers a way back to login when the session cannot be identified", () => {
+    render(<ProtectedSignOutForm subjectId={null} sessionId={null} />);
+    expect(screen.queryByRole("button", { name: /^Sair$/u })).not.toBeInTheDocument();
+    expect(screen.getByText(/Copie o texto que ainda não foi salvo/u)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Entrar novamente/u }));
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    expect(mocks.replace).toHaveBeenCalledWith("/login");
+    expect(mocks.refresh).toHaveBeenCalled();
+  });
+
+  it("sends an already ended session to login instead of an uncertain dead end", async () => {
+    mocks.signOut.mockImplementation(async (_s: string, _x: string, attemptId: string) => ({
+      status: "not_authenticated", attemptId,
+    }));
+    render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
+    startRoutineReview();
+    confirmRoutineRisk();
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
+    expect(mocks.refresh).toHaveBeenCalled();
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Não foi possível confirmar a saída/u)).not.toBeInTheDocument();
+  });
 });
