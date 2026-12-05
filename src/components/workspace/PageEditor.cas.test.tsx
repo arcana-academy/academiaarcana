@@ -3,7 +3,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Page, PageContent, PageSaveConflict } from "@/domains/learning";
-import { PageEditor } from "./PageEditor";
+import { PageEditor, type WorkspaceDraftState } from "./PageEditor";
 
 type SaveInput = {
   id: string;
@@ -177,6 +177,72 @@ describe("PageEditor concurrency control (AA-008)", () => {
 
     expect(screen.getByText(/Nada foi substituído/)).toBeInTheDocument();
     expect(screen.getByLabelText("Título")).toHaveValue("Continuo escrevendo");
+  });
+
+  test("a retry after a conflict keeps the notice while saving and after a failure", async () => {
+    let rejectRetry!: (error: Error) => void;
+    const onSave = vi.fn()
+      .mockResolvedValueOnce({ status: "conflict", pageId: basePage.id, currentRevision: 9 })
+      .mockImplementationOnce(() => new Promise<Page>((_resolve, reject) => {
+        rejectRetry = reject;
+      }));
+    const snapshots: WorkspaceDraftState[] = [];
+    render(
+      <PageEditor
+        {...noop}
+        page={basePage}
+        onSave={onSave}
+        onDraftStateChange={(snapshot) => snapshots.push(snapshot)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    expect(await screen.findByText(/Nada foi substituído/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    expect(screen.getByText("Salvando página…")).toBeInTheDocument();
+    expect(screen.getByText(/Nada foi substituído/)).toBeInTheDocument();
+
+    await act(() => {
+      rejectRetry(new Error("rede indisponível"));
+      return Promise.resolve();
+    });
+    expect(screen.getByText("Não foi possível salvar a página.")).toBeInTheDocument();
+    expect(screen.getByText(/Nada foi substituído/)).toBeInTheDocument();
+    // A remount restores the conflict, not a plain error.
+    expect(snapshots.at(-1)).toMatchObject({ saveStatus: "conflict", dirty: true });
+  });
+
+  test("a repeated conflict is announced again in the live region", async () => {
+    const onSave = vi.fn((input: SaveInput): Promise<PageSaveConflict> => Promise.resolve({
+      status: "conflict",
+      pageId: input.id,
+      currentRevision: 9,
+    }));
+    render(<PageEditor {...noop} page={basePage} onSave={onSave} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    await screen.findByText(/Nada foi substituído/);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+
+    const live = await screen.findByText(/Nada foi substituído/);
+    expect(live).toHaveAttribute("role", "status");
+    expect(screen.getAllByText(/Nada foi substituído/)).toHaveLength(1);
+  });
+
+  test("a successful save after a conflict clears the notice", async () => {
+    const onSave = vi.fn()
+      .mockResolvedValueOnce({ status: "conflict", pageId: basePage.id, currentRevision: 9 })
+      .mockResolvedValueOnce({ ...basePage, revision: 10 });
+    render(<PageEditor {...noop} page={basePage} onSave={onSave} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    await screen.findByText(/Nada foi substituído/);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+
+    expect(await screen.findByText("Página salva.")).toBeInTheDocument();
+    expect(screen.queryByText(/Nada foi substituído/)).not.toBeInTheDocument();
   });
 
   test("adding a block during a save never enables a second concurrent save", async () => {

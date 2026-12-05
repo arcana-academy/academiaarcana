@@ -293,28 +293,43 @@ type PageSaveState = "idle" | "saving" | "saved" | "error" | "unconfirmed" | "co
 
 type PageSaveStatusProps = {
   status: PageSaveState;
+  /** AA-008: a refused save stays unresolved until a save succeeds or the learner reloads. */
+  conflictOpen: boolean;
 };
 
-/** Render the current page-save result as a live status message. */
-function PageSaveStatus({ status }: PageSaveStatusProps) {
+const PAGE_SAVE_CONFLICT_MESSAGE =
+  "Esta página foi alterada ou removida em outra aba ou dispositivo. " +
+  "Nada foi substituído e seu texto continua aqui, sem salvar. " +
+  "Antes de recarregar, use “Baixar dados estruturados desta página (.json)” " +
+  "para guardar uma cópia completa (o .txt não inclui imagens decorativas); " +
+  "ao recarregar, você verá a versão mais nova.";
+
+/**
+ * Render the current page-save result as a live status message.
+ *
+ * An unresolved conflict stays on screen while a new attempt is saving or has
+ * failed, so the learner never loses the instruction to keep a copy. The
+ * persistent copy is not a live region: the live region already announced it.
+ */
+function PageSaveStatus({ status, conflictOpen }: PageSaveStatusProps) {
   const messages: Record<PageSaveState, string> = {
     idle: "",
     saving: "Salvando página…",
     saved: "Página salva.",
     error: "Não foi possível salvar a página.",
-    conflict:
-      "Esta página foi alterada ou removida em outra aba ou dispositivo. " +
-      "Nada foi substituído e seu texto continua aqui, sem salvar. " +
-      "Antes de recarregar, use “Baixar dados estruturados desta página (.json)” " +
-      "para guardar uma cópia completa (o .txt não inclui imagens decorativas); " +
-      "ao recarregar, você verá a versão mais nova.",
+    conflict: PAGE_SAVE_CONFLICT_MESSAGE,
     unconfirmed: "Salvamento sem confirmação. Seu rascunho continua nesta aba.",
   };
 
   return (
-    <p role="status" aria-live="polite">
-      {messages[status]}
-    </p>
+    <>
+      {conflictOpen && status !== "conflict" ? (
+        <p>{PAGE_SAVE_CONFLICT_MESSAGE}</p>
+      ) : null}
+      <p role="status" aria-live="polite">
+        {messages[status]}
+      </p>
+    </>
   );
 }
 
@@ -404,6 +419,14 @@ export function PageEditor({
   const dirtyValue = useRef(restored?.dirty ?? false);
   const savingValue = useRef(restored?.saving ?? false);
   const saveStatusValue = useRef<PageSaveState>(status);
+  // AA-008: an unresolved conflict survives a retry that is saving or fails.
+  const [conflictOpen, setConflictOpen] = useState(status === "conflict");
+  const conflictOpenValue = useRef(conflictOpen);
+  /** Update the unresolved-conflict flag in both the async-safe ref and the rendered state. */
+  const changeConflictOpen = (next: boolean) => {
+    conflictOpenValue.current = next;
+    setConflictOpen(next);
+  };
   const recoveryCopyRevisionValue = useRef<number | null>(recoveryCopyRevision);
   const changeSaveStatus = (next: PageSaveState) => {
     saveStatusValue.current = next;
@@ -448,7 +471,11 @@ export function PageEditor({
       dirty: dirtyValue.current,
       saving: savingValue.current,
       recoveryCopyRevision: recoveryCopyRevisionValue.current,
-      saveStatus: saveStatusValue.current,
+      // A failed retry must not erase the unresolved conflict from the snapshot.
+      saveStatus: conflictOpenValue.current &&
+        (saveStatusValue.current === "error" || saveStatusValue.current === "idle")
+        ? "conflict"
+        : saveStatusValue.current,
     });
   };
 
@@ -494,6 +521,10 @@ export function PageEditor({
       saveStatusValue.current = nextStatus;
       setStatus(nextStatus);
     }
+    if (nextStatus === "conflict" && !conflictOpenValue.current) {
+      conflictOpenValue.current = true;
+      setConflictOpen(true);
+    }
 
     // The editor, not its parent, acknowledges consumption of a confirmed
     // snapshot. Never consume it when the loaded content differs.
@@ -521,6 +552,7 @@ export function PageEditor({
     setContent(page.content);
     setBlockKeys(page.content.blocks.map((_, index) => page.id + ":loaded:" + index));
     setHasUnsavedChanges(false);
+    changeConflictOpen(false);
     changeSaveStatus("idle");
     publishDraft();
     setDismissedConflictRevision(samePageDraft.revision);
@@ -624,6 +656,7 @@ export function PageEditor({
         // Never overwrite the newer stored version and never discard the draft.
         dirtyValue.current = true;
         setHasUnsavedChanges(true);
+        changeConflictOpen(true);
         changeSaveStatus("conflict");
         publishDraft();
         return;
@@ -631,6 +664,7 @@ export function PageEditor({
 
       // Our own write is now the stored base, even if the learner kept typing.
       baseRevision.current = saved.revision ?? baseRevision.current;
+      changeConflictOpen(false);
 
       if (editRevision.current === revisionAtSave) {
         titleValue.current = saved.title;
@@ -922,7 +956,7 @@ export function PageEditor({
         onDelete={onDelete}
       />
 
-      <PageSaveStatus status={status} />
+      <PageSaveStatus status={status} conflictOpen={conflictOpen} />
     </article>
   );
 }
