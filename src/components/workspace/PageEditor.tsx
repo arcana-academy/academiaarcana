@@ -305,7 +305,9 @@ function PageSaveStatus({ status }: PageSaveStatusProps) {
     conflict:
       "Esta página foi alterada ou removida em outra aba ou dispositivo. " +
       "Nada foi substituído e seu texto continua aqui, sem salvar. " +
-      "Exporte ou copie o que precisar e recarregue para ver a versão mais nova.",
+      "Antes de recarregar, use “Baixar dados estruturados desta página (.json)” " +
+      "para guardar uma cópia completa (o .txt não inclui imagens decorativas); " +
+      "ao recarregar, você verá a versão mais nova.",
     unconfirmed: "Salvamento sem confirmação. Seu rascunho continua nesta aba.",
   };
 
@@ -408,6 +410,16 @@ export function PageEditor({
     setStatus(next);
   };
   const saveIsPending = status === "saving" || status === "unconfirmed";
+  /**
+   * Editing never hides an in-flight save or an unresolved conflict notice
+   * (AA-008): only a successful save, the explicit reload choice or a page
+   * reload clears the conflict.
+   */
+  const markEditedStatus = () => {
+    if (!savingValue.current && saveStatusValue.current !== "conflict") {
+      changeSaveStatus("idle");
+    }
+  };
   const markEdited = () => {
     editRevision.current += 1;
     setRenderedEditRevision(editRevision.current);
@@ -549,7 +561,7 @@ export function PageEditor({
     dirtyValue.current = true;
     setContent(nextContent);
     setHasUnsavedChanges(true);
-    if (!savingValue.current) changeSaveStatus("idle");
+    markEditedStatus();
     publishDraft();
   };
 
@@ -570,7 +582,7 @@ export function PageEditor({
     dirtyValue.current = true;
     setContent(nextContent);
     setHasUnsavedChanges(true);
-    if (!savingValue.current) changeSaveStatus("idle");
+    markEditedStatus();
     publishDraft();
   };
 
@@ -654,7 +666,7 @@ export function PageEditor({
     setContent(nextContent);
     setBlockKeys((current) => [...current, page.id + ":block:" + current.length]);
     setHasUnsavedChanges(true);
-    if (!savingValue.current) changeSaveStatus("idle");
+    markEditedStatus();
     publishDraft();
   };
 
@@ -668,7 +680,7 @@ export function PageEditor({
     setContent(nextContent);
     setHasUnsavedChanges(true);
     setBlockKeys(nextContent.blocks.map((_, index) => page.id + ":template:" + index));
-    if (!savingValue.current) changeSaveStatus("idle");
+    markEditedStatus();
     publishDraft();
   };
 
@@ -744,7 +756,7 @@ export function PageEditor({
           dirtyValue.current = true;
           setHasUnsavedChanges(true);
           setTitle(event.target.value);
-          if (!savingValue.current) changeSaveStatus("idle");
+          markEditedStatus();
           publishDraft();
         }}
       />
