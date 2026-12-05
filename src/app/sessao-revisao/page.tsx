@@ -6,6 +6,9 @@ import { GuidedRecallSession } from "@/components/education/GuidedRecallSession"
 import { SupabaseEducationalPracticeRepository } from "@/infrastructure/supabase/education/practice-repository";
 import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user";
 import { createClient } from "@/lib/supabase/server";
+import { pageMetadata } from "@/lib/seo/site-metadata";
+
+export const metadata = pageMetadata("/sessao-revisao");
 
 /**
  * Guided reflection is navigation-only. It never receives stored answers and

@@ -164,6 +164,38 @@ export const ROUTE_METADATA = {
       "Pratique e recupere o que foi estudado com evidência objetiva de aprendizagem.",
     indexable: false,
   },
+  "/revisoes": {
+    title: "Minhas revisões",
+    description: "Retome atividades conforme suas tentativas registradas, no seu ritmo.",
+    indexable: false,
+  },
+  "/sessao-revisao": {
+    title: "Sessão guiada de revisão",
+    description:
+      "Relembre até cinco questões com revisão disponível no seu histórico, no seu ritmo.",
+    indexable: false,
+  },
+  "/roteiro-estudo": {
+    title: "Roteiro de estudo",
+    description: "Monte uma sequência de estudo com as suas páginas salvas.",
+    indexable: false,
+  },
+  "/comparar-conceitos": {
+    title: "Comparação ativa de conceitos",
+    description:
+      "Compare dois conteúdos que você já salvou e formule relações com suas próprias palavras.",
+    indexable: false,
+  },
+  "/lacunas-estudo": {
+    title: "Prática de lacunas",
+    description: "Reconstrua palavras ocultadas dos textos que você salvou no Workspace.",
+    indexable: false,
+  },
+  "/ordenar-estudo": {
+    title: "Ordenar trechos de estudo",
+    description: "Reorganize trechos que você salvou para recordar a lógica do conteúdo.",
+    indexable: false,
+  },
   "/estatisticas": {
     title: "Estatísticas",
     description:
