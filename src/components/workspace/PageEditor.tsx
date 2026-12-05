@@ -305,8 +305,9 @@ function PageSaveStatus({ status }: PageSaveStatusProps) {
     conflict:
       "Esta página foi alterada ou removida em outra aba ou dispositivo. " +
       "Nada foi substituído e seu texto continua aqui, sem salvar. " +
-      "Antes de recarregar, use “Baixar texto acessível desta página (.txt)” " +
-      "para guardar uma cópia; ao recarregar, você verá a versão mais nova.",
+      "Antes de recarregar, use “Baixar dados estruturados desta página (.json)” " +
+      "para guardar uma cópia completa (o .txt não inclui imagens decorativas); " +
+      "ao recarregar, você verá a versão mais nova.",
     unconfirmed: "Salvamento sem confirmação. Seu rascunho continua nesta aba.",
   };
 

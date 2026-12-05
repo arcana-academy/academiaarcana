@@ -102,6 +102,8 @@ describe("PageEditor concurrency control (AA-008)", () => {
 
     expect(await tabB.findByText(/foi alterada ou removida em outra aba/)).toBeInTheDocument();
     expect(tabB.getByText(/Nada foi substituído/)).toBeInTheDocument();
+    // The lossless .json export keeps decorative images the .txt omits.
+    expect(tabB.getByText(/Nada foi substituído/)).toHaveTextContent(/dados estruturados desta página \(\.json\)/);
     expect(tabB.queryByText("Página salva.")).toBeNull();
     expect(blockOf(regionB)).toHaveValue("Versão antiga da aba B.");
 
@@ -167,7 +169,7 @@ describe("PageEditor concurrency control (AA-008)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
     expect(await screen.findByText(/Nada foi substituído/)).toBeInTheDocument();
-    expect(screen.getByText(/Baixar texto acessível desta página/, { selector: "p" }))
+    expect(screen.getByText(/Baixar dados estruturados desta página \(\.json\)/, { selector: "p" }))
       .toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Continuo escrevendo" } });
