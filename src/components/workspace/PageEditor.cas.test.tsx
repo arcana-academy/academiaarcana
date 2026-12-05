@@ -102,6 +102,8 @@ describe("PageEditor concurrency control (AA-008)", () => {
 
     expect(await tabB.findByText(/foi alterada ou removida em outra aba/)).toBeInTheDocument();
     expect(tabB.getByText(/Nada foi substituído/)).toBeInTheDocument();
+    // The lossless .json export keeps decorative images the .txt omits.
+    expect(tabB.getByText(/Nada foi substituído/)).toHaveTextContent(/dados estruturados desta página \(\.json\)/);
     expect(tabB.queryByText("Página salva.")).toBeNull();
     expect(blockOf(regionB)).toHaveValue("Versão antiga da aba B.");
 
@@ -155,5 +157,47 @@ describe("PageEditor concurrency control (AA-008)", () => {
     expect(onSave).toHaveBeenLastCalledWith(
       expect.objectContaining({ title: "Ainda digitando", expectedRevision: 3 }),
     );
+  });
+
+  test("editing after a conflict keeps the notice until the learner reloads", async () => {
+    const onSave = vi.fn((input: SaveInput): Promise<PageSaveConflict> => Promise.resolve({
+      status: "conflict",
+      pageId: input.id,
+      currentRevision: 9,
+    }));
+    render(<PageEditor {...noop} page={basePage} onSave={onSave} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    expect(await screen.findByText(/Nada foi substituído/)).toBeInTheDocument();
+    expect(screen.getByText(/Baixar dados estruturados desta página \(\.json\)/, { selector: "p" }))
+      .toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Continuo escrevendo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar bloco" }));
+
+    expect(screen.getByText(/Nada foi substituído/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Título")).toHaveValue("Continuo escrevendo");
+  });
+
+  test("adding a block during a save never enables a second concurrent save", async () => {
+    let resolveSave!: (saved: Page) => void;
+    const onSave = vi.fn((_input: SaveInput) => new Promise<Page>((resolve) => {
+      resolveSave = resolve;
+    }));
+    render(<PageEditor {...noop} page={basePage} onSave={onSave} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar bloco" }));
+
+    // The save stays in flight: a second request would reuse the old revision
+    // and be refused as a false conflict.
+    expect(screen.getByRole("button", { name: "Salvando…" })).toBeDisabled();
+    expect(onSave).toHaveBeenCalledTimes(1);
+
+    await act(() => {
+      resolveSave({ ...basePage, revision: 3 });
+      return Promise.resolve();
+    });
+    expect(screen.getByRole("button", { name: "Salvar página" })).toBeEnabled();
   });
 });
