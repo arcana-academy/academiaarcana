@@ -56,6 +56,10 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 
 const FIELD_ORDER: FieldName[] = ["email", "password", "confirmPassword"];
 
+/**
+ * Valida os campos do formulário de acesso no navegador, antes de chamar o Supabase.
+ * Retorna uma mensagem por campo com problema; objeto vazio quando tudo está certo.
+ */
 export function validateAuthFields(
   mode: AuthMode,
   values: { email: string; password: string; confirmPassword: string },
@@ -88,12 +92,17 @@ export function validateAuthFields(
   return errors;
 }
 
+/** Resume quantos campos precisam de revisão, para o aviso geral do formulário. */
 function summarizeFieldErrors(count: number) {
   return count === 1
     ? "Revise o campo destacado abaixo."
     : `Revise os ${count} campos destacados abaixo.`;
 }
 
+/**
+ * Formulário de acesso (entrar, cadastrar, recuperar e redefinir senha) com erros
+ * acessíveis por campo (AA-010): mensagem ligada ao campo e foco no primeiro inválido.
+ */
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const emailId = useId();
@@ -120,6 +129,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     confirmPassword: confirmPasswordRef,
   };
 
+  /** Remove o erro de um campo quando a pessoa volta a editá-lo. */
   function clearFieldError(field: FieldName) {
     setFieldErrors((current) => {
       if (!current[field]) {
@@ -131,16 +141,19 @@ export function AuthForm({ mode }: AuthFormProps) {
     });
   }
 
+  /** Identificador do elemento que mostra o erro do campo. */
   function errorIdFor(field: FieldName) {
     const ids = { email: emailId, password: passwordId, confirmPassword: confirmPasswordId };
     return `${ids[field]}-error`;
   }
 
+  /** Monta o aria-describedby do campo com a dica e, se houver, o erro. */
   function describedBy(field: FieldName, hint?: string) {
     const ids = [hint, fieldErrors[field] ? errorIdFor(field) : undefined].filter(Boolean);
     return ids.length > 0 ? ids.join(" ") : undefined;
   }
 
+  /** Valida, foca o primeiro campo inválido ou envia os dados ao Supabase. */
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
