@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { signOut } from "@/lib/auth/actions";
+import { Suspense } from "react";
+import { VerifiedSignOutBoundary } from "@/components/layout/VerifiedSignOutBoundary";
 import { AccessibilityPanel } from "@/components/accessibility/AccessibilityPanel";
 import { MobileNavigation } from "@/components/layout/MobileNavigation";
 import { SanctuaryMobileDock } from "@/components/layout/SanctuaryMobileDock";
@@ -39,11 +40,9 @@ export function AuthenticatedShell({ currentPath, children }: AuthenticatedShell
             <AccessibilityPanel variant="quick" />
             <Link className="aa-topbar-route" href="/grimorios">Meus grimórios</Link>
             <Link className="aa-topbar-route" href="/perfil">Meu perfil</Link>
-          <form action={signOut}>
-            <button className="aa-button aa-button-ghost aa-button-sm" type="submit">
-              Sair
-            </button>
-          </form>
+            <Suspense fallback={<button className="aa-button aa-button-ghost aa-button-sm" disabled>Verificando sessão…</button>}>
+              <VerifiedSignOutBoundary />
+            </Suspense>
           </div>
         </header>
 
