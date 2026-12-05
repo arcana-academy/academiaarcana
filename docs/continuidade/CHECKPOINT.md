@@ -161,3 +161,29 @@
 ### Pendências
 - QA oficial (NOT_RUN); deploy exige autorização específica.
 - PRs antigas #849 e #850 (CAPTCHA, NO-GO) também alteram `AuthForm.tsx`; se retomadas, precisarão de rebase.
+
+---
+
+## Registro de deploy: 05/12/2026 (produção passa a `b3cf7a6`)
+
+**Autorização:** 05/12/2026, "Aprovado" da Fundadora à proposta de deploy do `main` atual (com #885, #887, #889 e #891) no serviço `academiaarcana` do Render, plano gratuito, custo R$ 0. 05/12/2026, "Sim" para registrar o deploy neste checkpoint e incorporar ao `main`, sem novo deploy.
+
+### Conferências antes do deploy [WEB, conectores Render e Supabase, 05/12/2026]
+- Render: serviço `academiaarcana` no plano `free`, `autoDeploy` desligado, 1 instância. Variáveis configuradas (só nomes): nenhuma chave paga (`OPENAI_API_KEY`, `PARALLEL_API_KEY`, `EXA_API_KEY` ausentes). O código do `main` não exige variáveis novas em relação a `b4f5eb3` [REPO].
+- Render: nenhuma construção na conta em dezembro antes deste deploy; cota grátis de 500 minutos de pipeline do plano Hobby preservada [WEB, render.com/docs/build-pipeline, 05/12/2026].
+- Supabase (projeto principal, `ACTIVE_HEALTHY`): consulta só de leitura confirmou `pages.revision bigint not null default 0`, constraint `pages_revision_non_negative` e gatilho `pages_revision_guard`. Única migração entre `b4f5eb3` e `b3cf7a6` é a do AA-008 [REPO].
+- Node 24.x e npm 11.19.1 iguais aos da versão anterior.
+
+### Ação externa
+1. Render: deploy manual `dep-dca5b8dg1s2s73ak65u0` do `main` em `b3cf7a6`, iniciado 18:19 UTC, no ar às 18:22 UTC (status `live`). Versão anterior `b4f5eb3` (`dep-dbjc9nnb9u1s73dkdk70`) desativada.
+
+### Conferências depois do deploy [WEB, 05/12/2026]
+- `/api/health`: `{"status":"ok","revision":"b3cf7a6…"}` (HTTP 200).
+- `/cadastro`: HTTP 200, mostra a dica nova "Use pelo menos 8 caracteres." (AA-010).
+- Logs do Render desde 18:21 UTC: nenhum erro ou aviso.
+
+### Como voltar atrás
+- Painel do Render → serviço `academiaarcana` → Deploys → "Rollback" para `b4f5eb3`. Compatível com o banco (não usa `revision`, que tem padrão 0).
+
+### Estados
+- DRAFT/NO-GO e QA oficial NOT_RUN mantidos; deploy não equivale a validação. Deploy automático segue desligado.
