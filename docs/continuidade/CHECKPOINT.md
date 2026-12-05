@@ -6,7 +6,7 @@
 
 **`main`:** `436b5ef` (PR #887, merge em 04/12/2026) [REPO, GitHub, verificado em 04/12/2026].
 **Produção (Render, plano Free):** deploy ativo do commit `b4f5eb3` (01/11/2026, manual), 36 commits atrás do `main` (`git rev-list --count b4f5eb3..436b5ef`). Deploy automático desligado. [WEB, conector Render, verificado em 04/12/2026]
-**Supabase:** projeto principal hibernado por inatividade (plano Free); projeto de laboratório inativo. [WEB, conector Supabase, verificado em 04/12/2026]
+**Supabase:** projeto principal retomado pela Fundadora em 04/12/2026 (estava hibernado por inatividade, plano Free) e com a migração AA-008 aplicada (ver lote AA-008 abaixo); projeto de laboratório inativo. Como o plano Free hiberna após inatividade, confira o estado antes de usar. [WEB, conector Supabase, verificado em 04/12/2026]
 
 ### Frentes abertas
 | Frente | Estado | Onde |
@@ -66,3 +66,65 @@
 - Decidir merge da #890 após a CI.
 - Antes de qualquer deploy do `main` atual: aplicar a migração do AA-008 no Supabase (exige autorização própria; projeto principal hibernado) ou o salvamento de páginas falhará.
 - #885: corrigir saída com sessão expirada/sem identificação (levar ao login), adaptar ao AA-008 no `main` e revisar de novo.
+
+---
+
+## Lote AA-008 — versão da página (CAS) · 04/12/2026
+
+**`main`:** `436b5ef` (PR #887, squash, 04/12/2026 23:06 UTC) [REPO, GitHub, verificado em 04/12/2026].
+
+### O que mudou
+- Salvar uma página do Workspace agora envia a versão que o editor abriu (`expectedRevision`). Se outra aba salvou antes, o salvamento é recusado como conflito e o rascunho fica preservado na tela.
+- Arquivos: `src/domains/learning/workspace.ts`, `src/infrastructure/supabase/workspace/page-repository.ts`, `src/app/workspace/actions.ts`, `src/components/workspace/{PageEditor,Workspace,WorkspaceShell}.tsx`, migração `supabase/migrations/20261204210000_workspace_page_revision_cas.sql` e testes (novo `PageEditor.cas.test.tsx`).
+
+### Ações externas (na ordem)
+1. Supabase produção: a Fundadora retomou o projeto hibernado e rodou a migração no SQL Editor ("Success. No rows returned"). Conferido por consulta só de leitura: coluna `pages.revision bigint not null default 0`, constraint `pages_revision_non_negative`, função com `search_path=''` sem EXECUTE para `anon`/`authenticated`, gatilho `pages_revision_guard` ativo; tabela `pages` com 0 linhas [WEB, conector Supabase, 04/12/2026]. A migração não ficou no histórico de migrações do Supabase (aplicada manualmente).
+2. GitHub: PR #887 marcada como pronta; 24 avisos automáticos de bots (DeepSource e Sourcery) resolvidos com autorização da Fundadora; 1 corrigido (teste passa a verificar `select("*")`, commit `113b2c0`); merge por squash.
+3. O cabeçalho "STATUS: DRAFT / NO-GO" dentro do arquivo da migração é o estado do projeto, que continua DRAFT/NO-GO e QA NOT_RUN; ele não diz que a migração deixou de ser aplicada.
+4. Render: **nenhum deploy**. Produção segue no commit `b4f5eb3`, que não usa `revision` e continua salvando normalmente.
+
+### Autorizações registradas
+- 04/12/2026: cartão "Aplicar migração e depois o merge".
+- 04/12/2026: cartões "Sim, resolver avisos e fazer merge" (19 avisos DeepSource) e "Sim, resolver e fazer merge" (5 comentários Sourcery).
+- 04/12/2026: cartão "Sim, abrir PR do checkpoint" — PR em rascunho só com este registro.
+
+### Testes realmente executados
+- Local: Vitest das partes alteradas (incluindo 44 testes de `workspace-repositories.test.ts` após o ajuste final) — passou. Gatilho testado em Postgres 16 local (salvamento desatualizado afeta 0 linhas; revisão enviada pelo cliente é ignorada) — passou.
+- CI: os 6 checks obrigatórios passaram no commit `113b2c0` [REPO, GitHub, 04/12/2026]. DeepSource: JavaScript segue vermelho por problemas antigos fora do diff (não obrigatório).
+- QA oficial: NOT_RUN. Nenhum teste em produção.
+
+### Pendências
+- PR #885 (AA-007) vai conflitar com a `main` em `PageEditor.tsx`; resolução pronta em `aa-008/AA-008-RESOLUCAO-CONFLITO-PR885-PageEditor.patch` (pasta de arquivos do projeto Claude).
+- `WorkspaceService.renamePage` ainda grava sem verificar versão; hoje não tem chamador na interface.
+- O próximo deploy no Render levará a CAS para produção; o banco já está pronto.
+
+---
+
+## Registro de lote: 05/12/2026 (merge das PRs #890 e #892)
+
+**`main` antes deste registro:** `bec61d7` (PR #890, squash, 05/12/2026 ~17:2x UTC) [REPO, GitHub, verificado em 05/12/2026].
+
+### Autorização
+- 05/12/2026: "Merge da #890 e #892" — merge squash das duas PRs, com os ajustes necessários para a CI e as regras do repositório.
+
+### Ações externas (na ordem)
+1. A PR #885 (AA-007, logout protegido) foi incorporada ao `main` por outra frente (`58e577a`) **com os 2 defeitos confirmados** no registro de 04/12 (saída desativada sem identificação da sessão; sessão expirada não leva ao login e bloqueia nova tentativa) [REPO, GitHub, 05/12/2026].
+2. PR #890: conflito com o `main` em `PageEditor.tsx` resolvido (`159b44c`); correção pedida pela revisão do Codex: o aviso de conflito passa a indicar o `.json` (completo), porque o `.txt` omite imagens decorativas (`d8c53d2`); `main` juntado de novo (`523ac82`); 5 conversas de revisão respondidas e resolvidas; merge squash → `bec61d7` [REPO, GitHub, 05/12/2026].
+3. PR #892 (este registro): `main` juntado; conflito no checkpoint com a #891 resolvido mantendo as duas seções.
+4. Nenhuma ação no Supabase ou no Render nesta sessão.
+
+### Correção do registro de 04/12
+- A migração do AA-008 **já foi aplicada em produção** pela Fundadora (ver seção "Lote AA-008", vinda da #891). A afirmação "Aplicação no Supabase: [UNKNOWN]" do registro de 04/12 está superada.
+
+### Testes realmente executados (local, Node 24, commit `d8c53d2`)
+- `npm run typecheck` ok; `npm run lint` ok; `npm test` 315 arquivos / 2175 testes ok; `npm run test:a11y` 8 arquivos / 19 testes ok. `npm run build` e `npm run test:e2e`: a cargo da CI.
+- CI em `523ac82`: 6 checks obrigatórios passaram. DeepSource: JavaScript vermelho por 3 apontamentos de estilo em linhas que vieram do `main` (não obrigatório).
+
+### Pendências
+- AA-008: nova tentativa de salvar depois de um conflito troca o aviso por "salvando"/"erro" (o aviso some até recarregar). Já existia antes da #890; precisa de lote próprio com teste.
+- AA-008 (deploy): durante a troca de versão no Render, instâncias antigas (sem CAS) ainda podem gravar sem conferir a versão. Drenar as instâncias antigas antes de contar com o CAS.
+- AA-007 (#885, já no `main`): corrigir saída sem identificação da sessão e com sessão expirada (levar ao login).
+- DeepSource: 3 apontamentos de estilo em `PageEditor.tsx` (comentário de documentação em `markEdited`; soma de textos com `+`).
+
+### Próximo passo elegível
+- Escolher o próximo lote: correção da #885 (AA-007) ou do aviso de conflito em nova tentativa (AA-008). Deploy segue sem autorização.
