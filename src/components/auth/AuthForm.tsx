@@ -125,9 +125,9 @@ export function AuthForm({ mode }: AuthFormProps) {
       if (!current[field]) {
         return current;
       }
-      const next = { ...current };
-      delete next[field];
-      return next;
+      return Object.fromEntries(
+        Object.entries(current).filter(([name]) => name !== field),
+      ) as FieldErrors;
     });
   }
 
