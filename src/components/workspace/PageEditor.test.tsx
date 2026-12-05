@@ -31,6 +31,250 @@ type SaveInput = {
 };
 
 describe("PageEditor", () => {
+  test("NAV-02 confirms a manual export for the exact pending revision", () => {
+    const onSave = vi.fn(() => new Promise<Page>(() => undefined));
+    const onDraftStateChange = vi.fn();
+    render(<PageEditor {...movementProps} page={page}
+      onDelete={vi.fn(async () => undefined)} onSave={onSave}
+      onDraftStateChange={onDraftStateChange} />);
+    fireEvent.change(screen.getByLabelText("Título"), {
+      target: { value: "Revisão exportada" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    expect(screen.getByRole("button", { name: "Confirmo que já baixei uma cópia TXT ou JSON desta revisão" }))
+      .toBeEnabled();
+    fireEvent.click(screen.getByRole("button", {
+      name: "Confirmo que já baixei uma cópia TXT ou JSON desta revisão",
+    }));
+    expect(onDraftStateChange).toHaveBeenLastCalledWith(expect.objectContaining({
+      pageId: page.id,
+      revision: 1,
+      recoveryCopyRevision: 1,
+      saving: true,
+      saveStatus: "saving",
+    }));
+    expect(screen.getByText(/Uma segunda confirmação será solicitada/)).toBeInTheDocument();
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  test("NAV-04 invalidates the export acknowledgement after any later edit", () => {
+    const onSave = vi.fn(() => new Promise<Page>(() => undefined));
+    const onDraftStateChange = vi.fn();
+    render(<PageEditor {...movementProps} page={page}
+      onDelete={vi.fn(async () => undefined)} onSave={onSave}
+      onDraftStateChange={onDraftStateChange} />);
+    fireEvent.change(screen.getByLabelText("Título"), {
+      target: { value: "Primeira revisão" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    fireEvent.click(screen.getByRole("button", {
+      name: "Confirmo que já baixei uma cópia TXT ou JSON desta revisão",
+    }));
+    expect(onDraftStateChange).toHaveBeenLastCalledWith(expect.objectContaining({
+      revision: 1, recoveryCopyRevision: 1, saving: true,
+    }));
+
+    fireEvent.change(screen.getByLabelText("Título"), {
+      target: { value: "Edição posterior" },
+    });
+    expect(onDraftStateChange).toHaveBeenLastCalledWith(expect.objectContaining({
+      revision: 2, recoveryCopyRevision: null, saving: true,
+    }));
+    expect(screen.getByRole("button", {
+      name: "Confirmo que já baixei uma cópia TXT ou JSON desta revisão",
+    })).toBeEnabled();
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  test("acknowledges a matching confirmed snapshot only after the editor sees it", () => {
+    const confirmed = {
+      pageId: page.id, title: page.title, content: page.content,
+      revision: 12, recoveryCopyRevision: null, dirty: false, saving: false, saveStatus: "saved" as const,
+    };
+    const onDraftStateChange = vi.fn();
+    const onSave = vi.fn(async () => page);
+    render(<PageEditor {...movementProps} page={page} initialDraft={confirmed}
+      onDraftStateChange={onDraftStateChange}
+      onDelete={vi.fn(async () => undefined)} onSave={onSave} />);
+    expect(screen.getByText("Página salva.")).toBeInTheDocument();
+    expect(onDraftStateChange).toHaveBeenCalledWith({
+      ...confirmed, saveStatus: "idle",
+    });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  test("offers manual export while a save never responds, without retrying", () => {
+    const pendingSave = vi.fn(() => new Promise<Page>(() => undefined));
+    render(<PageEditor {...movementProps} page={page}
+      onDelete={vi.fn(async () => undefined)} onSave={pendingSave} />);
+    fireEvent.change(screen.getByLabelText("Título"), {
+      target: { value: "Rascunho que precisa de cópia" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    expect(screen.getByRole("button", { name: "Salvando…" })).toBeDisabled();
+    expect(screen.getByText(/nenhum novo salvamento será iniciado/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Baixar texto acessível/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Baixar dados estruturados/ })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Título"), {
+      target: { value: "Outra edição enquanto aguarda" },
+    });
+    expect(screen.getByLabelText("Título")).toHaveValue("Outra edição enquanto aguarda");
+    expect(pendingSave).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
+  });
+
+  test("keeps divergent confirmed content separate from the loaded page", () => {
+    const savedCopy = {
+      pageId: page.id,
+      title: "Cópia anterior que diverge",
+      content: { type: "document" as const, blocks: [{ type: "paragraph" as const, content: "Conteúdo antigo." }] },
+      revision: 8, recoveryCopyRevision: null, dirty: false, saving: false, saveStatus: "saved" as const,
+    };
+    const onDraftStateChange = vi.fn();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<PageEditor {...movementProps} page={page} initialDraft={savedCopy}
+      onDraftStateChange={onDraftStateChange}
+      onDelete={vi.fn(async () => undefined)} onSave={vi.fn(async () => page)} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Nenhuma versão foi substituída");
+    expect(screen.getByText("Versão carregada: Dor lombar")).toBeInTheDocument();
+    expect(screen.getByText("Cópia local anterior: Cópia anterior que diverge")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Baixar texto acessível/ })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /Baixar dados estruturados/ })).toHaveLength(2);
+    expect(screen.queryByLabelText("Título")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", {
+      name: "Descartar cópia local anterior e usar versão carregada",
+    }));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(onDraftStateChange).not.toHaveBeenCalled();
+    expect(screen.getByText("Cópia local anterior: Cópia anterior que diverge")).toBeInTheDocument();
+  });
+
+  test("discards an old copy only after explicit acceptance, without server writes", () => {
+    const oldCopy = {
+      pageId: page.id,
+      title: "Anterior",
+      content: page.content,
+      revision: 9, recoveryCopyRevision: null, dirty: false, saving: false, saveStatus: "saved" as const,
+    };
+    const onDraftStateChange = vi.fn();
+    const onSave = vi.fn(async () => page);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<PageEditor {...movementProps} page={page} initialDraft={oldCopy}
+      onDraftStateChange={onDraftStateChange}
+      onDelete={vi.fn(async () => undefined)} onSave={onSave} />);
+    fireEvent.click(screen.getByRole("button", {
+      name: "Descartar cópia local anterior e usar versão carregada",
+    }));
+    expect(onDraftStateChange).toHaveBeenLastCalledWith(expect.objectContaining({
+      pageId: page.id, title: page.title, revision: 10,
+      recoveryCopyRevision: null,
+      dirty: false, saving: false, saveStatus: "idle",
+    }));
+    expect(screen.getByLabelText("Título")).toHaveValue(page.title);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  test("does not mark an in-flight save complete when its draft snapshot disappears", () => {
+    const pendingDraft = {
+      pageId: page.id,
+      title: "Rascunho aguardando confirmação",
+      content: page.content,
+      revision: 3,
+      recoveryCopyRevision: null,
+      dirty: true,
+      saving: true,
+      saveStatus: "saving" as const,
+    };
+    const props = {
+      ...movementProps,
+      page,
+      onDelete: vi.fn(async () => undefined),
+      onSave: vi.fn(async () => page),
+    };
+    const { rerender } = render(<PageEditor {...props} initialDraft={pendingDraft} />);
+    expect(screen.getByText("Salvamento sem confirmação. Seu rascunho continua nesta aba."))
+      .toBeInTheDocument();
+    rerender(<PageEditor {...props} initialDraft={null} />);
+    expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aguardando confirmação…" })).toBeDisabled();
+    expect(screen.getByLabelText("Título")).toHaveValue(pendingDraft.title);
+  });
+
+  test("recognizes only an explicit confirmed response for the same draft revision", () => {
+    const pendingDraft = {
+      pageId: page.id, title: "Anotação preservada", content: page.content,
+      revision: 4, recoveryCopyRevision: null, dirty: true, saving: true, saveStatus: "saving" as const,
+    };
+    const props = {
+      ...movementProps,
+      page,
+      onDelete: vi.fn(async () => undefined),
+      onSave: vi.fn(async () => page),
+    };
+    const { rerender } = render(<PageEditor {...props} initialDraft={pendingDraft} />);
+    expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
+    // A confirmed save is only shown as saved when the loaded page matches it;
+    // a divergent confirmed snapshot is held for review instead (ae7df20).
+    rerender(<PageEditor {...props} page={{ ...page, title: pendingDraft.title }} initialDraft={{
+      ...pendingDraft, dirty: false, saving: false, saveStatus: "saved",
+    }} />);
+    expect(screen.getByText("Página salva.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Título")).toHaveValue(pendingDraft.title);
+  });
+
+  test("keeps an unconfirmed draft when the prior server action fails", () => {
+    const pendingDraft = {
+      pageId: page.id, title: "Rascunho retido", content: page.content,
+      revision: 5, recoveryCopyRevision: null, dirty: true, saving: true, saveStatus: "saving" as const,
+    };
+    const props = {
+      ...movementProps,
+      page,
+      onDelete: vi.fn(async () => undefined),
+      onSave: vi.fn(async () => page),
+    };
+    const { rerender } = render(<PageEditor {...props} initialDraft={pendingDraft} />);
+    rerender(<PageEditor {...props} initialDraft={{
+      ...pendingDraft, dirty: true, saving: false, saveStatus: "error",
+    }} />);
+    expect(screen.getByText("Não foi possível salvar a página.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Título")).toHaveValue(pendingDraft.title);
+    expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salvar página" })).toBeEnabled();
+  });
+
+  test("publishes a draft revision and clears it only after confirmed persistence", async () => {
+    const onDraftStateChange = vi.fn();
+    const onSave = vi.fn(async (input: SaveInput) => ({ ...page, ...input }));
+    render(<PageEditor {...movementProps} page={page}
+      onDelete={vi.fn(async () => undefined)} onSave={onSave}
+      onDraftStateChange={onDraftStateChange} />);
+    fireEvent.change(screen.getByLabelText("Título"), {
+      target: { value: "Rascunho protegido" },
+    });
+    expect(onDraftStateChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageId: "p1", title: "Rascunho protegido", dirty: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    await screen.findByText("Página salva.");
+    expect(onDraftStateChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageId: "p1", dirty: false, saving: false }));
+  });
+
+  test("refuses a duplicate save while the first action is still pending", async () => {
+    let resolveSave = (_page: Page) => {};
+    const onSave = vi.fn(() => new Promise<Page>((resolve) => {
+      resolveSave = resolve;
+    }));
+    render(<PageEditor {...movementProps} page={page}
+      onDelete={vi.fn(async () => undefined)} onSave={onSave} />);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    expect(screen.getByRole("button", { name: "Salvando…" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Salvando…" }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    await act(async () => resolveSave(page));
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
   afterEach(() => vi.restoreAllMocks());
 
   test("renders the selected page and saves title and content", async () => {

@@ -201,12 +201,23 @@ export default async function WorkspacePage({
     },
   );
 
+  // A sessionless render is not permitted to mount a writeable editor.
+  if (typeof claims.session_id !== "string" || !claims.session_id) {
+    return (
+      <AuthenticatedShell currentPath="/workspace">
+        <main className="aa-page"><p role="alert">Não foi possível verificar a sessão para editar os materiais.</p></main>
+      </AuthenticatedShell>
+    );
+  }
+
   return (
     <AuthenticatedShell currentPath="/workspace">
       <main className="aa-page aa-workspace-page" aria-label="Workspace">
         <WorkspaceShell
         tree={{ grimoires: tree }}
         initialState={initialState}
+        subjectId={claims.sub}
+        sessionId={claims.session_id}
         onCreateGrimoire={createWorkspaceGrimoire}
         onCreateNotebook={createWorkspaceNotebook}
         onRenameGrimoire={renameWorkspaceGrimoire}
