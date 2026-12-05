@@ -10,6 +10,9 @@ import {
   type ReviewQueueEntry,
   type LearnerReviewQueue,
 } from "@/application/education/review-queue";
+import { pageMetadata } from "@/lib/seo/site-metadata";
+
+export const metadata = pageMetadata("/revisoes");
 
 function formatReviewDate(isoDate: string): string {
   return new Intl.DateTimeFormat("pt-BR", {

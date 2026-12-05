@@ -12,6 +12,9 @@ import { SupabaseEducationalPracticeRepository } from "@/infrastructure/supabase
 import { createPageRepository } from "@/infrastructure/supabase/workspace/page-repository";
 import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user";
 import { createClient } from "@/lib/supabase/server";
+import { pageMetadata } from "@/lib/seo/site-metadata";
+
+export const metadata = pageMetadata("/ordenar-estudo");
 
 type Query = { page?: string | string[] };
 

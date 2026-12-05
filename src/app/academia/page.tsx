@@ -6,6 +6,9 @@ import { AuthenticatedShell } from "@/components/layout/AuthenticatedShell";
 import { SupabaseSanctuaryRepository } from "@/infrastructure/sanctuary/supabase-sanctuary-repository";
 import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user";
 import { createClient } from "@/lib/supabase/server";
+import { pageMetadata } from "@/lib/seo/site-metadata";
+
+export const metadata = pageMetadata("/academia");
 
 const learningPaths = [
   {
