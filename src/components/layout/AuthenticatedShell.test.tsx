@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AuthenticatedShell } from "./AuthenticatedShell";
 
-vi.mock("@/lib/auth/actions", () => ({
-  signOut: vi.fn(),
+vi.mock("./VerifiedSignOutBoundary", () => ({
+  VerifiedSignOutBoundary: () => <button type="button">Sair</button>,
 }));
 
 describe("AuthenticatedShell", () => {

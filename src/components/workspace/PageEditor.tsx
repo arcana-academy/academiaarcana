@@ -289,7 +289,7 @@ function PageMoveControls({
   );
 }
 
-type PageSaveState = "idle" | "saving" | "saved" | "error" | "conflict";
+type PageSaveState = "idle" | "saving" | "saved" | "error" | "unconfirmed" | "conflict";
 
 type PageSaveStatusProps = {
   status: PageSaveState;
@@ -307,6 +307,7 @@ function PageSaveStatus({ status }: PageSaveStatusProps) {
       "Nada foi substituído e seu texto continua aqui, sem salvar. " +
       "Antes de recarregar, use “Baixar texto acessível desta página (.txt)” " +
       "para guardar uma cópia; ao recarregar, você verá a versão mais nova.",
+    unconfirmed: "Salvamento sem confirmação. Seu rascunho continua nesta aba.",
   };
 
   return (
@@ -316,20 +317,33 @@ function PageSaveStatus({ status }: PageSaveStatusProps) {
   );
 }
 
-/**
- * Editing never hides an in-flight save or an unresolved conflict notice
- * (AA-008): only a successful save or a reload clears the conflict.
- */
-function keepPendingOrConflict(current: PageSaveState): PageSaveState {
-  return current === "saving" || current === "conflict" ? current : "idle";
-}
-
 /** Return the save button label for the current save state. */
 function getSaveLabel(status: PageSaveState): string {
-  return status === "saving" ? "Salvando…" : "Salvar página";
+  return status === "saving" ? "Salvando…" : status === "unconfirmed" ? "Aguardando confirmação…" : "Salvar página";
+}
+
+export type WorkspaceDraftState = {
+  pageId: string;
+  title: string;
+  content: PageContent;
+  revision: number;
+  dirty: boolean;
+  saving: boolean;
+  /** A learner's manual export acknowledgement, bound to this exact edit revision. */
+  recoveryCopyRevision: number | null;
+  /** A matched server response is the only evidence of confirmed persistence. */
+  saveStatus: PageSaveState;
+};
+
+/** Compare the displayed document content, not the server's version or commit order. */
+export function matchesConfirmedDraftContent(page: Page, draft: WorkspaceDraftState): boolean {
+  return page.id === draft.pageId && page.title === draft.title &&
+    JSON.stringify(page.content) === JSON.stringify(draft.content);
 }
 
 type PageEditorProps = {
+  initialDraft?: WorkspaceDraftState | null;
+  onDraftStateChange?: (snapshot: WorkspaceDraftState) => void;
   page: Page;
   canMoveUp: boolean;
   canMoveDown: boolean;
@@ -348,6 +362,8 @@ type PageEditorProps = {
 /** Edit and persist the currently selected learning page. */
 export function PageEditor({
   page,
+  initialDraft,
+  onDraftStateChange,
   canMoveUp,
   canMoveDown,
   onMove,
@@ -356,16 +372,61 @@ export function PageEditor({
   progressStatus = "not-started",
   onSetProgress = async () => undefined,
 }: PageEditorProps) {
-  const [title, setTitle] = useState(page.title);
-  const [content, setContent] = useState(page.content);
-  const [status, setStatus] = useState<PageSaveState>("idle");
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const samePageDraft = initialDraft?.pageId === page.id ? initialDraft : null;
+  const [dismissedConflictRevision, setDismissedConflictRevision] = useState<number | null>(null);
+  const savedSnapshotDiverges = Boolean(
+    samePageDraft && samePageDraft.saveStatus === "saved" &&
+    !samePageDraft.dirty && !samePageDraft.saving &&
+    dismissedConflictRevision !== samePageDraft.revision &&
+    !matchesConfirmedDraftContent(page, samePageDraft),
+  );
+  // Never install an older confirmed snapshot over a different server document.
+  const restored = savedSnapshotDiverges ? null : samePageDraft;
+  const [title, setTitle] = useState(restored?.title ?? page.title);
+  const [content, setContent] = useState(restored?.content ?? page.content);
+  const [status, setStatus] = useState<PageSaveState>(
+    restored?.saving ? "unconfirmed" : restored?.saveStatus ?? "idle",
+  );
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(restored?.dirty ?? false);
+  const [recoveryCopyRevision, setRecoveryCopyRevision] = useState<number | null>(
+    restored?.recoveryCopyRevision ?? null,
+  );
   const [starter, setStarter] = useState<PageStarterTemplate>("blank");
-  const editRevision = useRef(0);
   // AA-008: database revision this editor's next save expects to replace.
   const baseRevision = useRef(page.revision ?? 0);
+  // Preserve monotonic revisions even when a confirmed snapshot is held for review.
+  const editRevision = useRef(samePageDraft?.revision ?? 0);
+  // Render-safe mirror of editRevision; the ref stays the source of truth for async checks.
+  const [renderedEditRevision, setRenderedEditRevision] = useState(samePageDraft?.revision ?? 0);
+  const titleValue = useRef(title);
+  const contentValue = useRef(content);
+  const dirtyValue = useRef(restored?.dirty ?? false);
+  const savingValue = useRef(restored?.saving ?? false);
+  const saveStatusValue = useRef<PageSaveState>(status);
+  const recoveryCopyRevisionValue = useRef<number | null>(recoveryCopyRevision);
+  const changeSaveStatus = (next: PageSaveState) => {
+    saveStatusValue.current = next;
+    setStatus(next);
+  };
+  const saveIsPending = status === "saving" || status === "unconfirmed";
+  /**
+   * Editing never hides an in-flight save or an unresolved conflict notice
+   * (AA-008): only a successful save, the explicit reload choice or a page
+   * reload clears the conflict.
+   */
+  const markEditedStatus = () => {
+    if (!savingValue.current && saveStatusValue.current !== "conflict") {
+      changeSaveStatus("idle");
+    }
+  };
+  const markEdited = () => {
+    editRevision.current += 1;
+    setRenderedEditRevision(editRevision.current);
+    recoveryCopyRevisionValue.current = null;
+    setRecoveryCopyRevision(null);
+  };
   const [blockKeys, setBlockKeys] = useState(() =>
-    page.content.blocks.map((_, index) => `${page.id}:block:${index}`),
+    (restored?.content ?? page.content).blocks.map((_, index) => page.id + ":block:" + index),
   );
   const [isMoving, setIsMoving] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
@@ -375,6 +436,94 @@ export function PageEditor({
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
   const [areStrategiesOpen, setAreStrategiesOpen] = useState(false);
+
+  /** Publish draft revisions before navigation can unmount the editor. */
+  const publishDraft = () => {
+    onDraftStateChange?.({
+      pageId: page.id,
+      title: titleValue.current,
+      content: contentValue.current,
+      revision: editRevision.current,
+      dirty: dirtyValue.current,
+      saving: savingValue.current,
+      recoveryCopyRevision: recoveryCopyRevisionValue.current,
+      saveStatus: saveStatusValue.current,
+    });
+  };
+
+  /** Record the learner's explicit declaration for the exact current revision. */
+  const confirmRecoveryCopy = () => {
+    if (!saveIsPending) return;
+    recoveryCopyRevisionValue.current = editRevision.current;
+    setRecoveryCopyRevision(editRevision.current);
+    publishDraft();
+  };
+
+  /** Never infer persistence from a missing snapshot or a remount. */
+  useEffect(() => {
+    if (!initialDraft || initialDraft.pageId !== page.id || savedSnapshotDiverges) return;
+    if (initialDraft.saveStatus === "saved" &&
+        dismissedConflictRevision === initialDraft.revision) return;
+    if (initialDraft.revision < editRevision.current) return;
+
+    const newerRevision = initialDraft.revision > editRevision.current;
+    const confirmedRevision = !initialDraft.saving && !initialDraft.dirty &&
+      initialDraft.saveStatus === "saved";
+    if (newerRevision || confirmedRevision) {
+      editRevision.current = initialDraft.revision;
+      setRenderedEditRevision(initialDraft.revision);
+      titleValue.current = initialDraft.title;
+      contentValue.current = initialDraft.content;
+      dirtyValue.current = initialDraft.dirty;
+      recoveryCopyRevisionValue.current = initialDraft.recoveryCopyRevision;
+      setRecoveryCopyRevision(initialDraft.recoveryCopyRevision);
+      setTitle(initialDraft.title);
+      setContent(initialDraft.content);
+      setBlockKeys(initialDraft.content.blocks.map((_, index) => page.id + ":restored:" + index));
+      setHasUnsavedChanges(initialDraft.dirty);
+    }
+
+    // When remounted, a pending request has no confirmed result in this editor.
+    const nextStatus: PageSaveState = initialDraft.saving
+      ? saveStatusValue.current === "saving" ? "saving" : "unconfirmed"
+      : initialDraft.saveStatus;
+    if (savingValue.current !== initialDraft.saving ||
+        saveStatusValue.current !== nextStatus) {
+      savingValue.current = initialDraft.saving;
+      saveStatusValue.current = nextStatus;
+      setStatus(nextStatus);
+    }
+
+    // The editor, not its parent, acknowledges consumption of a confirmed
+    // snapshot. Never consume it when the loaded content differs.
+    if (confirmedRevision && matchesConfirmedDraftContent(page, initialDraft)) {
+      onDraftStateChange?.({ ...initialDraft, saveStatus: "idle" });
+    }
+  }, [initialDraft, page, savedSnapshotDiverges, dismissedConflictRevision, onDraftStateChange]);
+
+  /** Explicitly discard the old local copy only after a learner decision. */
+  const acceptLoadedVersion = () => {
+    if (!samePageDraft || !savedSnapshotDiverges) return;
+    if (!window.confirm(
+      "A cópia local anterior é diferente da página carregada. Exporte-a antes, se necessário. Descartar essa cópia e continuar com a página carregada?",
+    )) return;
+
+    editRevision.current = Math.max(editRevision.current, samePageDraft.revision) + 1;
+    setRenderedEditRevision(editRevision.current);
+    recoveryCopyRevisionValue.current = null;
+    setRecoveryCopyRevision(null);
+    titleValue.current = page.title;
+    contentValue.current = page.content;
+    dirtyValue.current = false;
+    savingValue.current = false;
+    setTitle(page.title);
+    setContent(page.content);
+    setBlockKeys(page.content.blocks.map((_, index) => page.id + ":loaded:" + index));
+    setHasUnsavedChanges(false);
+    changeSaveStatus("idle");
+    publishDraft();
+    setDismissedConflictRevision(samePageDraft.revision);
+  };
 
   /** Move the selected page and surface recoverable failures. */
   const move = async (direction: MovePageDirection) => {
@@ -396,41 +545,49 @@ export function PageEditor({
 
   /** Keep block edits local until the authenticated save confirms persistence. */
   const updateBlock = (index: number, changes: Partial<PageBlock>) => {
-    editRevision.current += 1;
-    setHasUnsavedChanges(true);
-    setContent((current) => ({
-      ...current,
-      blocks: current.blocks.map((block, position) =>
+    markEdited();
+    const nextContent = {
+      ...contentValue.current,
+      blocks: contentValue.current.blocks.map((block, position) =>
         position === index
           ? changes.type && changes.type !== block.type
             ? { ...retagBlockPreservingAuthoredDescription(block, changes.type), ...changes }
             : { ...block, ...changes }
           : block,
       ),
-    }));
-    setStatus(keepPendingOrConflict);
+    };
+    contentValue.current = nextContent;
+    dirtyValue.current = true;
+    setContent(nextContent);
+    setHasUnsavedChanges(true);
+    markEditedStatus();
+    publishDraft();
   };
 
   const updateAccessibility = (
     index: number,
     changes: NonNullable<PageBlock["accessibility"]>,
   ) => {
-    editRevision.current += 1;
-    setHasUnsavedChanges(true);
-    setContent((current) => ({
-      ...current,
-      blocks: current.blocks.map((block, position) =>
+    markEdited();
+    const nextContent = {
+      ...contentValue.current,
+      blocks: contentValue.current.blocks.map((block, position) =>
         position === index
           ? { ...block, accessibility: { ...block.accessibility, ...changes } }
           : block,
       ),
-    }));
-    setStatus(keepPendingOrConflict);
+    };
+    contentValue.current = nextContent;
+    dirtyValue.current = true;
+    setContent(nextContent);
+    setHasUnsavedChanges(true);
+    markEditedStatus();
+    publishDraft();
   };
 
   /** Only persist progress for saved page content, never for an uncommitted draft. */
   const updateProgress = async () => {
-    if (hasUnsavedChanges || status === "saving" || isUpdatingProgress) return;
+    if (hasUnsavedChanges || saveIsPending || isUpdatingProgress) return;
     setIsUpdatingProgress(true);
     setProgressError(null);
 
@@ -447,21 +604,27 @@ export function PageEditor({
 
   /** Save the current editor state through the authenticated server action. */
   const save = async () => {
-    setStatus("saving");
+    if (savingValue.current) return;
+    savingValue.current = true;
+    changeSaveStatus("saving");
+    publishDraft();
     const revisionAtSave = editRevision.current;
 
     try {
       const saved = await onSave({
         id: page.id,
-        title,
-        content,
+        title: titleValue.current,
+        content: contentValue.current,
         expectedRevision: baseRevision.current,
       });
+      savingValue.current = false;
 
       if (isPageSaveConflict(saved)) {
         // Never overwrite the newer stored version and never discard the draft.
+        dirtyValue.current = true;
         setHasUnsavedChanges(true);
-        setStatus("conflict");
+        changeSaveStatus("conflict");
+        publishDraft();
         return;
       }
 
@@ -469,44 +632,55 @@ export function PageEditor({
       baseRevision.current = saved.revision ?? baseRevision.current;
 
       if (editRevision.current === revisionAtSave) {
+        titleValue.current = saved.title;
+        contentValue.current = saved.content;
+        dirtyValue.current = false;
         setTitle(saved.title);
         setContent(saved.content);
         setHasUnsavedChanges(false);
-        setStatus("saved");
+        changeSaveStatus("saved");
       } else {
-        // The user continued editing: never replace newer local text with an
-        // older server response or falsely mark the new draft as saved.
-        setStatus("idle");
+        dirtyValue.current = true;
+        changeSaveStatus("idle");
       }
+      publishDraft();
     } catch {
-      setStatus("error");
+      savingValue.current = false;
+      dirtyValue.current = true;
+      setHasUnsavedChanges(true);
+      changeSaveStatus("error");
+      publishDraft();
     }
   };
 
   /** Add a new paragraph block and generate its stable local key. */
   const addBlock = () => {
-    editRevision.current += 1;
-    setStatus(keepPendingOrConflict);
-    setContent({
-      ...content,
-      blocks: [...content.blocks, { type: "paragraph", content: "" }],
-    });
-    setBlockKeys((current) => [
-      ...current,
-      `${page.id}:block:${current.length}`,
-    ]);
+    markEdited();
+    const nextContent = {
+      ...contentValue.current,
+      blocks: [...contentValue.current.blocks, { type: "paragraph", content: "" }],
+    };
+    contentValue.current = nextContent;
+    dirtyValue.current = true;
+    setContent(nextContent);
+    setBlockKeys((current) => [...current, page.id + ":block:" + current.length]);
     setHasUnsavedChanges(true);
+    markEditedStatus();
+    publishDraft();
   };
 
   /** Templates never overwrite authored blocks or save without confirmation. */
   const applyStarter = () => {
-    if (status === "saving" || !canApplyStarterTemplate(content)) return;
-    editRevision.current += 1;
-    setHasUnsavedChanges(true);
+    if (saveIsPending || !canApplyStarterTemplate(content)) return;
+    markEdited();
     const nextContent = buildStarterTemplate(starter);
+    contentValue.current = nextContent;
+    dirtyValue.current = true;
     setContent(nextContent);
+    setHasUnsavedChanges(true);
     setBlockKeys(nextContent.blocks.map((_, index) => page.id + ":template:" + index));
-    setStatus(keepPendingOrConflict);
+    markEditedStatus();
+    publishDraft();
   };
 
   if (areStrategiesOpen) {
@@ -542,6 +716,33 @@ export function PageEditor({
     );
   }
 
+  if (savedSnapshotDiverges && samePageDraft) {
+    return (
+      <article aria-label="Editor da página">
+        <h2>Revisar versões da página</h2>
+        <p role="alert">
+          A cópia local de um salvamento anterior difere da página carregada.
+          Nenhuma versão foi substituída. Compare e exporte as duas cópias antes
+          de escolher qual conservar. O estado da gravação remota não pode ser
+          deduzido apenas desta comparação.
+        </p>
+        <section aria-label="Versão carregada">
+          <h3>Versão carregada: {page.title}</h3>
+          <AccessiblePageTextExport title={page.title} content={page.content} />
+          <AccessiblePageStructuredExport title={page.title} content={page.content} />
+        </section>
+        <section aria-label="Cópia local anterior">
+          <h3>Cópia local anterior: {samePageDraft.title}</h3>
+          <AccessiblePageTextExport title={samePageDraft.title} content={samePageDraft.content} />
+          <AccessiblePageStructuredExport title={samePageDraft.title} content={samePageDraft.content} />
+        </section>
+        <button type="button" onClick={acceptLoadedVersion}>
+          Descartar cópia local anterior e usar versão carregada
+        </button>
+      </article>
+    );
+  }
+
   return (
     <article aria-label="Editor da página">
       <label htmlFor="workspace-page-title">Título</label>
@@ -549,10 +750,13 @@ export function PageEditor({
         id="workspace-page-title"
         value={title}
         onChange={(event) => {
-          editRevision.current += 1;
+          markEdited();
+          titleValue.current = event.target.value;
+          dirtyValue.current = true;
           setHasUnsavedChanges(true);
           setTitle(event.target.value);
-          setStatus(keepPendingOrConflict);
+          markEditedStatus();
+          publishDraft();
         }}
       />
 
@@ -564,7 +768,7 @@ export function PageEditor({
           id="workspace-page-starter"
           className="aa-input"
           value={starter}
-          disabled={!canApplyStarterTemplate(content) || status === "saving"}
+          disabled={!canApplyStarterTemplate(content) || saveIsPending}
           onChange={(event) => setStarter(event.target.value as PageStarterTemplate)}
         >
           {PAGE_STARTER_TEMPLATES.map((choice) => (
@@ -573,7 +777,7 @@ export function PageEditor({
         </select>
         <button
           type="button"
-          disabled={!canApplyStarterTemplate(content) || status === "saving"}
+          disabled={!canApplyStarterTemplate(content) || saveIsPending}
           onClick={applyStarter}
         >Aplicar modelo</button>
         <p className="aa-field-description">
@@ -596,18 +800,38 @@ export function PageEditor({
       </details>
       <AccessiblePageTextExport title={title} content={content} />
       <AccessiblePageStructuredExport title={title} content={content} />
+      {saveIsPending ? (
+        <section aria-label="Recuperação manual do rascunho">
+          <p role="status" className="aa-state-copy">
+            O resultado do salvamento ainda não foi confirmado. Baixe uma cópia
+            .txt ou .json acima antes de autorizar uma troca de página dentro do
+            Workspace. Não feche esta aba: a operação original continua pendente
+            e nenhum novo salvamento será iniciado.
+          </p>
+          {recoveryCopyRevision === renderedEditRevision ? (
+            <p role="status">
+              Você confirmou a cópia manual da revisão {recoveryCopyRevision}.
+              Uma segunda confirmação será solicitada antes de trocar de página.
+            </p>
+          ) : (
+            <button type="button" onClick={confirmRecoveryCopy}>
+              Confirmo que já baixei uma cópia TXT ou JSON desta revisão
+            </button>
+          )}
+        </section>
+      ) : null}
 
       <button type="button" onClick={addBlock}>
         Adicionar bloco
       </button>
 
-      <button type="button" disabled={status === "saving"} onClick={save}>
+      <button type="button" disabled={saveIsPending} onClick={save}>
         {getSaveLabel(status)}
       </button>
       <button
         type="button"
         className="aa-button aa-button-secondary"
-        disabled={hasUnsavedChanges || status === "saving" || !content.blocks.some((block) => block.content.trim())}
+        disabled={hasUnsavedChanges || saveIsPending || !content.blocks.some((block) => block.content.trim())}
         onClick={() => setIsReading(true)}
       >
         Iniciar leitura guiada
@@ -615,7 +839,7 @@ export function PageEditor({
       <button
         type="button"
         className="aa-button aa-button-secondary"
-        disabled={hasUnsavedChanges || status === "saving" || !content.blocks.some((block) => block.content.trim())}
+        disabled={hasUnsavedChanges || saveIsPending || !content.blocks.some((block) => block.content.trim())}
         onClick={() => setIsChecklistOpen(true)}
       >
         Organizar estudo por trechos
@@ -623,7 +847,7 @@ export function PageEditor({
       <button
         type="button"
         className="aa-button aa-button-secondary"
-        disabled={hasUnsavedChanges || status === "saving" || !content.blocks.some((block) => block.content.trim())}
+        disabled={hasUnsavedChanges || saveIsPending || !content.blocks.some((block) => block.content.trim())}
         onClick={() => setIsGlossaryOpen(true)}
       >
         Criar glossário temporário
@@ -637,7 +861,7 @@ export function PageEditor({
 
       <button
         type="button"
-        disabled={isUpdatingProgress || hasUnsavedChanges || status === "saving"}
+        disabled={isUpdatingProgress || hasUnsavedChanges || saveIsPending}
         onClick={updateProgress}
       >
         {isUpdatingProgress
@@ -653,7 +877,7 @@ export function PageEditor({
             ? "Página em andamento."
             : "Página ainda não iniciada."}
       </p>
-      {hasUnsavedChanges || status === "saving" ? (
+      {hasUnsavedChanges || saveIsPending ? (
         <p role="status">
           Salve as alterações desta página antes de abrir a Prática ou planejar uma missão.
         </p>
@@ -678,7 +902,7 @@ export function PageEditor({
           </p>
         </nav>
       )}
-      {hasUnsavedChanges || status === "saving" ? (
+      {hasUnsavedChanges || saveIsPending ? (
         <p className="aa-state-copy">Salve a página antes de atualizar o progresso de estudo.</p>
       ) : null}
       {progressError ? <p role="alert">{progressError}</p> : null}

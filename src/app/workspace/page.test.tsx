@@ -50,15 +50,21 @@ vi.mock("@/components/workspace/WorkspaceShell", () => ({
     tree,
     initialState,
     initialPageProgress,
+    subjectId,
+    sessionId,
   }: {
     tree: { grimoires: Array<{ title: string }> };
     initialState: { pageId: string | null };
     initialPageProgress: Record<string, string>;
+    subjectId: string;
+    sessionId: string;
   }) => (
     <div
       data-testid="workspace-loaded"
       data-selected-page={initialState.pageId ?? ""}
       data-progress={JSON.stringify(initialPageProgress)}
+      data-subject-id={subjectId}
+      data-session-id={sessionId}
     >
       {tree.grimoires.map((grimoire) => grimoire.title).join(",")}
     </div>
@@ -88,7 +94,7 @@ const params = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.auth.mockResolvedValue({ sub: "user-1" });
+  mocks.auth.mockResolvedValue({ sub: "user-1", session_id: "session-test" });
   mocks.client.mockResolvedValue({});
   mocks.listByOwner.mockResolvedValue([
     { id: "grimoire-1", ownerId: "user-1", title: "Grimório de Fisiologia" },
@@ -112,6 +118,8 @@ describe("WorkspacePage read recovery", () => {
     const loaded = screen.getByTestId("workspace-loaded");
     expect(loaded).toHaveTextContent("Grimório de Fisiologia");
     expect(loaded).toHaveAttribute("data-selected-page", "page-1");
+    expect(loaded).toHaveAttribute("data-subject-id", "user-1");
+    expect(loaded).toHaveAttribute("data-session-id", "session-test");
     expect(loaded).toHaveAttribute("data-progress", '{"page-1":"completed"}');
     expect(mocks.listByOwner).toHaveBeenCalledWith("user-1");
     expect(mocks.listByPages).toHaveBeenCalledWith("user-1", ["page-1"]);
@@ -127,6 +135,13 @@ describe("WorkspacePage read recovery", () => {
     expect(screen.getByTestId("workspace-loaded")).toBeInTheDocument();
     expect(mocks.listByPages).toHaveBeenCalledWith("user-1", []);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("prevents editing when session id is missing, with an accessible warning", async () => {
+    mocks.auth.mockResolvedValueOnce({ sub: "user-1" });
+    render(await WorkspacePage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByTestId("workspace-loaded")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível verificar a sessão");
   });
 
   it.each([
