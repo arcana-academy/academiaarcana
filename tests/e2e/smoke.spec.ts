@@ -8,16 +8,16 @@ test("application root serves the public entrypoint for unauthenticated users", 
   await expect(page).toHaveTitle(/Academia Arcana/i);
   await expect(
     page.getByRole("heading", {
-      name: "Transforme seu estudo em uma jornada.",
+      name: "Academia Arcana", level: 1,
     }),
   ).toBeVisible();
 
   await expect(
-    page.getByRole("link", { name: "Descobrir a Academia" }),
+    page.getByRole("link", { name: "Criar minha conta", exact: true }).first(),
   ).toHaveAttribute("href", "/cadastro");
 
   await expect(
-    page.getByRole("link", { name: "Explorar recursos" }),
+    page.getByRole("link", { name: "Explorar a Academia" }),
   ).toHaveAttribute("href", "#recursos");
 
   await expect(
