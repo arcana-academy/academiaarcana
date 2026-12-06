@@ -54,6 +54,10 @@
   background: linear-gradient(0deg, #110B1B 0%, transparent 45%),
     linear-gradient(110deg, rgb(17 10 24 / .12), rgb(17 10 24 / .42)),
     url('/assets/visual/aa-login-ambiente-approved.webp') center / cover no-repeat, #161020;
+  /* C108: .aa-auth-screen centres grid items; without stretch the panel shrank to its
+     content (a 48px strip on phones, where the text is hidden). */
+  justify-self: stretch;
+  align-self: stretch;
 }
 .aa-auth-story::after {
   content: '';
