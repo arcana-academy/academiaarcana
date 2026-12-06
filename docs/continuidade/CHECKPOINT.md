@@ -430,3 +430,23 @@
 - Observação [EXEC]: as migrações do repositório de `20261021201427` a `20261204210000` não aparecem no histórico remoto (último registro anterior: `20261007230750`); não verifiquei se foram aplicadas por fora do histórico. Ficam fora deste lote.
 - Deploy: nenhum. O site no ar ainda não usa as tabelas (as telas vêm no lote 2). Estados mantidos: DRAFT/NO-GO, QA oficial NOT_RUN, AA-011 HOLD.
 - Reversão da migração [HIP]: `drop` das 8 funções públicas, 11 privadas e das 3 tabelas (sem dados de usuários até o lote 2 ir ao ar).
+
+## Lote 2 "Acessos por vínculo": telas de Turmas + limite de tentativas do código (06/12/2026)
+
+**Base:** `main` em `4049fa6` [REPO, 06/12/2026]. **Estado:** código candidato no PR #910 (rascunho), junto com o registro acima. DRAFT/NO-GO e QA oficial NOT_RUN mantidos.
+**Autorização [DOC]:** "Tudo" da Fundadora (06/12/2026 17:28 UTC), que inclui "começar o lote 2: telas de Turmas e limite de tentativas no código de entrada". Merge, aplicação desta nova migração no Supabase e deploy precisam de autorização própria.
+
+### O que mudou
+- `supabase/migrations/20261206180000_classroom_join_rate_limit.sql`: tabela `private.classroom_join_attempts` (fora da API) e nova versão de `private.join_classroom`: no máximo 10 tentativas por conta a cada 15 minutos (acertos contam); código inexistente ou de turma arquivada passa a devolver NULL (antes: erro P0002), para a tentativa não ser desfeita; acima do limite, erro `AA429`. Não depende de `consume_api_rate_limit`, que não está no banco de produção [EXEC, 06/12/2026].
+- `supabase/tests/database/classroom_join_rate_limit.test.sql` (9 asserções) + passo no `.github/workflows/database-tests.yml`; 2 asserções do teste do lote 1 ajustadas ao NULL.
+- Telas: `src/app/turmas/page.tsx` (minhas turmas, entrar com código, criar turma), `src/app/turmas/[id]/page.tsx` (professor: código, alunos como "Aluno 1, 2…" sem nome/e-mail, remover/readmitir, arquivar; aluno: sair, sem ver colegas), `actions.ts`, `notices.ts` (só avisos de uma lista fixa), `join-code.ts`, `TurmasNotice.tsx`; repositório `src/infrastructure/supabase/classrooms/classroom-repository.ts`.
+- Menu: "Turmas" na seção Conta (`src/config/navigation.ts`); rota privada (`src/lib/security/private-routes.ts`), metadados sem indexação (`src/lib/seo/site-metadata.ts`); estilos `.aa-turmas-*` em `src/app/arcana-visual-approved.css`.
+
+### Testes realmente executados [EXEC, 06/12/2026]
+- PostgreSQL 16 local descartável + pgTAP, com as migrações dos lotes 1 e 2: lote 1 41/41; lote 2 9/9.
+- `vitest run` completo: 320 arquivos, 2237 testes passaram (novos: ações, repositório e páginas de Turmas; contagem do menu 15 → 16). `tsc --noEmit` e `eslint` nas pastas alteradas: sem erros. Node 22 local (projeto pede 24).
+- Não executados aqui: `npm run build`, e2e, captura de tela com sessão real (as telas exigem login no Supabase); ficam com a CI do PR.
+
+### Pendências
+- Autorizar: merge do #910; aplicar `20261206180000_classroom_join_rate_limit.sql` no Supabase; deploy único.
+- Nomes dos alunos para o professor: depende da revisão AA-011 (HOLD).

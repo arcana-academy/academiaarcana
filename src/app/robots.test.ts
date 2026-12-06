@@ -14,6 +14,7 @@ const authenticatedRoutes = [
   "/estatisticas",
   "/conquistas",
   "/amigos",
+  "/turmas",
   "/perfil",
   "/personalizar",
   "/configuracoes",

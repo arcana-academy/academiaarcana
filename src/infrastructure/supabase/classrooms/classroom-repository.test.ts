@@ -1,0 +1,112 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { describe, expect, it, vi } from "vitest";
+
+import { SupabaseClassroomRepository } from "./classroom-repository";
+
+type Result = { data: unknown; error: { code?: string; message: string } | null };
+
+/** Encadeamento mínimo do construtor de consultas do Supabase. */
+function queryReturning(results: Result[]) {
+  const calls: Array<[string, unknown[]]> = [];
+  const make = () => {
+    const result = results.shift() ?? { data: null, error: null };
+    const builder: Record<string, unknown> = {};
+    for (const method of ["select", "eq", "order"]) {
+      builder[method] = (...args: unknown[]) => {
+        calls.push([method, args]);
+        return builder;
+      };
+    }
+    builder.maybeSingle = async () => result;
+    builder.then = (resolve: (value: Result) => unknown) => resolve(result);
+    return builder;
+  };
+  return { from: vi.fn(() => make()), calls };
+}
+
+const room = {
+  id: "room-1",
+  title: "Matemática",
+  join_code: "ABCD2345",
+  archived_at: null,
+  owner_id: "teacher-1",
+};
+
+describe("SupabaseClassroomRepository", () => {
+  it("lista turmas ativas e esconde o código de quem estuda", async () => {
+    const query = queryReturning([
+      {
+        data: [
+          { membership_role: "teacher", status: "active", joined_at: "2026-12-06T10:00:00Z", classrooms: room },
+          { membership_role: "student", status: "active", joined_at: "2026-12-06T11:00:00Z", classrooms: [{ ...room, id: "room-2" }] },
+          { membership_role: "student", status: "active", joined_at: "2026-12-06T12:00:00Z", classrooms: null },
+        ],
+        error: null,
+      },
+    ]);
+    const repository = new SupabaseClassroomRepository(query as unknown as SupabaseClient);
+
+    const rooms = await repository.listMyClassrooms("teacher-1");
+
+    expect(rooms).toEqual([
+      expect.objectContaining({ id: "room-1", role: "teacher", joinCode: "ABCD2345" }),
+      expect.objectContaining({ id: "room-2", role: "student", joinCode: null }),
+    ]);
+    expect(query.calls).toContainEqual(["eq", ["status", "active"]]);
+  });
+
+  it("detalhe: professor recebe a lista de alunos; aluno não", async () => {
+    const teacherQuery = queryReturning([
+      { data: { membership_role: "teacher", status: "active", joined_at: "2026-12-06T10:00:00Z", classrooms: room }, error: null },
+      { data: [{ member_id: "s-1", membership_role: "student", status: "active", joined_at: "2026-12-06T11:00:00Z" }], error: null },
+    ]);
+    const asTeacher = await new SupabaseClassroomRepository(
+      teacherQuery as unknown as SupabaseClient,
+    ).getClassroom("room-1", "teacher-1");
+    expect(asTeacher).toMatchObject({ isOwner: true, students: [{ memberId: "s-1", status: "active" }] });
+
+    const studentQuery = queryReturning([
+      { data: { membership_role: "student", status: "active", joined_at: "2026-12-06T11:00:00Z", classrooms: room }, error: null },
+    ]);
+    const asStudent = await new SupabaseClassroomRepository(
+      studentQuery as unknown as SupabaseClient,
+    ).getClassroom("room-1", "s-1");
+    expect(asStudent).toMatchObject({ isOwner: false, joinCode: null, students: [] });
+    expect(studentQuery.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("detalhe devolve null quando a pessoa não está ativa na turma", async () => {
+    const query = queryReturning([{ data: null, error: null }]);
+    expect(
+      await new SupabaseClassroomRepository(query as unknown as SupabaseClient).getClassroom("room-1", "x"),
+    ).toBeNull();
+  });
+
+  it.each([
+    [{ data: "room-1", error: null }, { status: "joined", classroomId: "room-1" }],
+    [{ data: null, error: null }, { status: "not_found" }],
+    [{ data: null, error: { code: "AA429", message: "Muitas tentativas" } }, { status: "rate_limited" }],
+    [{ data: null, error: { code: "42501", message: "negado" } }, { status: "removed" }],
+    [{ data: null, error: { code: "22023", message: "já professor" } }, { status: "already_teacher" }],
+  ])("entrar com código traduz a resposta do banco %#", async (response, expected) => {
+    const rpc = vi.fn(async () => response);
+    const repository = new SupabaseClassroomRepository({ rpc } as unknown as SupabaseClient);
+
+    expect(await repository.joinClassroom("ABCD2345")).toEqual(expected);
+    expect(rpc).toHaveBeenCalledWith("join_classroom", { p_join_code: "ABCD2345" });
+  });
+
+  it("propaga erros inesperados do banco", async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: { code: "XX000", message: "falha" } }));
+    const repository = new SupabaseClassroomRepository({ rpc } as unknown as SupabaseClient);
+    await expect(repository.joinClassroom("ABCD2345")).rejects.toThrow("falha");
+    await expect(repository.leaveClassroom("room-1")).rejects.toThrow("falha");
+  });
+
+  it("criar turma devolve o identificador da sala criada", async () => {
+    const rpc = vi.fn(async () => ({ data: { id: "room-9" }, error: null }));
+    const repository = new SupabaseClassroomRepository({ rpc } as unknown as SupabaseClient);
+    expect(await repository.createClassroom("Física")).toBe("room-9");
+    expect(rpc).toHaveBeenCalledWith("create_classroom", { p_title: "Física" });
+  });
+});

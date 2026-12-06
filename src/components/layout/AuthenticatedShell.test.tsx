@@ -53,9 +53,9 @@ describe("AuthenticatedShell", () => {
     const sidebar = container.querySelector(".aa-sidebar");
     expect(sidebar?.querySelector(".aa-sidebar-nav")).toBeInTheDocument();
     const sidebarLinks = sidebar?.querySelectorAll(".aa-sidebar-link");
-    expect(sidebarLinks).toHaveLength(15);
-    expect(sidebar?.querySelectorAll(".aa-sidebar-icon svg")).toHaveLength(15);
-    expect(sidebar?.querySelectorAll(".aa-sidebar-link-copy")).toHaveLength(15);
+    expect(sidebarLinks).toHaveLength(16);
+    expect(sidebar?.querySelectorAll(".aa-sidebar-icon svg")).toHaveLength(16);
+    expect(sidebar?.querySelectorAll(".aa-sidebar-link-copy")).toHaveLength(16);
 
     const sidebarNavigation = within(sidebar as HTMLElement);
     const settingsLink = sidebarNavigation.getByRole("link", { name: "Configurações" });
