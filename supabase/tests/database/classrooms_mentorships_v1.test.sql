@@ -160,9 +160,10 @@ select extensions.lives_ok(
   ),
   'entrar de novo não duplica nem dá erro'
 );
-select extensions.throws_ok(
-  $$ select public.join_classroom('ZZZZZZZZ') $$,
-  'P0002', null, 'código inexistente é recusado'
+select extensions.is(
+  public.join_classroom('ZZZZZZZZ'),
+  null,
+  'código inexistente não acha sala (lote 2: devolve NULL)'
 );
 select extensions.throws_ok(
   format(
@@ -264,12 +265,10 @@ reset role;
 
 select pg_temp.act('4');
 set local role authenticated;
-select extensions.throws_ok(
-  format(
-    'select public.join_classroom(%L)',
-    (select r.join_code from _room as r)
-  ),
-  'P0002', null, 'sala arquivada não aceita novos alunos'
+select extensions.is(
+  public.join_classroom((select r.join_code from _room as r)),
+  null,
+  'sala arquivada não aceita novos alunos'
 );
 
 -- -------------------------------------------------------------- mentoria

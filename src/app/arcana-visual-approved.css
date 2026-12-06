@@ -471,6 +471,16 @@
 .aa-auth-checkbox input:focus-visible { outline: 3px solid #EBD3A3; outline-offset: 2px; }
 .aa-auth-checkbox input[aria-invalid="true"] { outline: 2px solid #FF9E8F; outline-offset: 2px; }
 .aa-auth-checkbox label { cursor: pointer; }
+/* Turmas (lote 2, 06/12/2026) */
+.aa-turmas-notice { margin: 0 0 1rem; padding: .7rem .9rem; border-left: 3px solid #86B89A; }
+.aa-turmas-notice[data-tone="error"] { border-left-color: #FF9E8F; color: #FFD6CF; }
+.aa-turmas-list { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.aa-turmas-link { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; min-height: 2.75rem; padding: .6rem .8rem; border: 1px solid rgb(235 211 163 / .25); border-radius: .55rem; color: inherit; text-decoration: none; }
+.aa-turmas-link:hover { border-color: #EBD3A3; }
+.aa-turmas-link:focus-visible { outline: 3px solid #EBD3A3; outline-offset: 2px; }
+.aa-turmas-title { font-weight: 600; overflow-wrap: anywhere; }
+.aa-turmas-student { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .6rem 0; border-bottom: 1px solid rgb(235 211 163 / .15); }
+.aa-turmas-code { margin: .25rem 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.75rem; letter-spacing: .2em; color: #EBD3A3; overflow-wrap: anywhere; }
 .aa-auth-message { margin: 0; color: var(--aa-text-primary); line-height: 1.6; }
 .aa-auth-message-error { padding: .6rem .8rem; border: 1px solid #FF9E8F; border-radius: .55rem; background: rgb(255 158 143 / .08); color: #FFD6CF; }
 

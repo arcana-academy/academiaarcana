@@ -72,6 +72,10 @@ jobs:
         id: classrooms_mentorships_tests
         run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/classrooms_mentorships_v1.test.sql
 
+      - name: Run classroom join rate limit (lote 2) database tests
+        id: classroom_join_rate_limit_tests
+        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/classroom_join_rate_limit.test.sql
+
       - name: Run Feedback Hub database privilege tests
         id: feedback_privileges_tests
         run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/feedback_hub_privileges.test.sql
