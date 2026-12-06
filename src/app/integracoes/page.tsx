@@ -62,6 +62,7 @@ export default async function IntegracoesPage() {
 
   return (
     <main
+      className="aa-dark-page"
       aria-labelledby="integrations-title"
       style={{
         maxWidth: "var(--aa-sizing-content-max)",

@@ -49,7 +49,7 @@ export default function FeedbackPage() {
   }
 
   return (
-    <main className="aa-public-page aa-feedback-page">
+    <main className="aa-dark-page aa-public-page aa-feedback-page">
       <div className="aa-feedback-grid">
         <section className="aa-card aa-card-elevated aa-feedback-card">
           <div className="aa-feedback-header">

@@ -581,3 +581,19 @@ main.aa-dark-page h1, main.aa-dark-page h2, main.aa-dark-page h3 {
 }
 main.aa-dark-page h1 { letter-spacing: 0; }
 
+
+/* C110 — páginas internas com o mesmo título do Santuário (Cormorant dourado), para que as 23 telas
+   do shell tenham uma única família tipográfica de título. Somente apresentação. */
+.aa-shell main.aa-page h1,
+.aa-shell .workspace-header h1 {
+  font-family: var(--font-arcana-cormorant), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 1.08;
+  color: #F1D9AE;
+}
+.aa-shell main.aa-page .aa-page-header h1 { font-size: clamp(2.1rem, 4vw, 3.3rem); }
+/* Textos longos (ex.: e-mail no Perfil) quebravam a largura da tela no celular. */
+.aa-shell .aa-feature-card { min-width: 0; overflow-wrap: anywhere; }
+/* Fundo escuro também atrás das margens das páginas fora do shell (Feedback, Integrações). */
+body:has(main.aa-dark-page) { background: #100D17; }
