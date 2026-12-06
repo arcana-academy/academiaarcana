@@ -10,6 +10,30 @@ type WorkspaceJourneyGuideProps = {
   hasGrimoires?: boolean;
 };
 
+const JOURNEY_STEPS = ["Grimório", "Caderno", "Capítulo", "Página"] as const;
+
+const JOURNEY_INSTRUCTIONS = [
+  "Selecione um grimório da biblioteca ou crie um novo.",
+  "Crie um caderno dentro do grimório selecionado ou escolha um existente.",
+  "Crie um capítulo dentro do caderno ou abra um capítulo existente.",
+  "Crie ou selecione uma página. Depois, escreva, salve e avance para a Prática.",
+] as const;
+
+/** Status text after a step's name: already chosen, current, or still ahead. */
+function stepSuffix(index: number, selectedStep: number): string {
+  if (index < selectedStep) return " · escolhido";
+  return index === selectedStep ? " · etapa atual" : "";
+}
+
+/**
+ * Instruction for the current step. With an empty library the Workspace empty
+ * card already asks for the first grimório, so the guide stays quiet.
+ */
+function journeyInstruction(selectedStep: number, hasGrimoires: boolean): string | null {
+  if (selectedStep === 0 && !hasGrimoires) return null;
+  return JOURNEY_INSTRUCTIONS[selectedStep];
+}
+
 /** Index of the first hierarchy level not chosen yet (grimório, caderno, capítulo, página). */
 function currentJourneyStep(state: WorkspaceState): number {
   const chosen = [state.grimoireId, state.notebookId, state.chapterId];
@@ -24,20 +48,11 @@ function currentJourneyStep(state: WorkspaceState): number {
 export function WorkspaceJourneyGuide({ state, hasGrimoires = true }: WorkspaceJourneyGuideProps) {
   const selectedStep = currentJourneyStep(state);
 
-  const instructions = [
-    "Selecione um grimório da biblioteca ou crie um novo.",
-    "Crie um caderno dentro do grimório selecionado ou escolha um existente.",
-    "Crie um capítulo dentro do caderno ou abra um capítulo existente.",
-    "Crie ou selecione uma página. Depois, escreva, salve e avance para a Prática.",
-  ] as const;
-
-  const steps = ["Grimório", "Caderno", "Capítulo", "Página"] as const;
-
   return (
     <section
       className="aa-surface academy-path-group"
       aria-labelledby="workspace-journey-heading"
-      data-journey-step={steps[selectedStep]}
+      data-journey-step={JOURNEY_STEPS[selectedStep]}
     >
       <div className="academy-path-group-header">
         <p className="aa-eyebrow">Jornada de aprendizagem</p>
@@ -48,7 +63,7 @@ export function WorkspaceJourneyGuide({ state, hasGrimoires = true }: WorkspaceJ
         </p>
       </div>
       <ol className="aa-list" aria-label="Etapas da criação do conteúdo">
-        {steps.map((step, index) => (
+        {JOURNEY_STEPS.map((step, index) => (
           <li
             className="aa-list-item"
             key={step}
@@ -56,13 +71,13 @@ export function WorkspaceJourneyGuide({ state, hasGrimoires = true }: WorkspaceJ
           >
             <span>
               {index + 1}. {step}
-              {index < selectedStep ? " · escolhido" : index === selectedStep ? " · etapa atual" : ""}
+              {stepSuffix(index, selectedStep)}
             </span>
           </li>
         ))}
       </ol>
       <p role="status" aria-live="polite">
-        {hasGrimoires || selectedStep > 0 ? instructions[selectedStep] : null}
+        {journeyInstruction(selectedStep, hasGrimoires)}
       </p>
       {state.pageId ? (
         <p className="aa-state-copy">
