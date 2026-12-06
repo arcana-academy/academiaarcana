@@ -346,6 +346,34 @@
 
 ---
 
+## Lote itens 5 a 7 da revisão: menu lateral, Workspace vazio e título de /ordenar-estudo (06/12/2026)
+
+**Base:** `main` em `8d3fe13` [REPO, verificado em 06/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos.
+**Orientação:** mensagem da Fundadora (06/12/2026): "Eu acho melhor a gente corrigir tudo e deixar tudo pronto e depois fazer o deploy." Lote preparado para um deploy único no fim; merge e deploy não feitos.
+**Divisão com a frente do redesenho:** o visual (cores, molduras, tipografia, `arcana-visual-approved.css`, CSS Modules) fica com ela; este lote não altera esses arquivos. Sem banco, sem migração, sem dependência nova, custo R$ 0.
+
+### O que mudou
+- **Item 7:** `src/app/ordenar-estudo/page.tsx` e o atalho em `src/app/academia/page.tsx` passam a dizer "Ordenar trechos de estudo", igual ao título da aba (antes repetiam "Sequência de estudo", nome da página `/streak`). Teste novo garante que o título visível e o da aba coincidem.
+- **Item 6:** Workspace vazio pedia "crie seu primeiro grimório" em vários painéis. Agora o pedido aparece só no cartão vazio (com o botão "Criar um grimório"): a árvore diz "Nenhum grimório ainda" e o guia da jornada não repete a instrução enquanto não houver grimório (`WorkspaceJourneyGuide` ganhou `hasGrimoires`). Testes atualizados e teste novo de contagem.
+- **Item 5:** o menu lateral tinha os 15 destinos, mas os últimos ficavam escondidos numa rolagem interna. Agora há três seções (`src/config/navigation.ts`): "Estudo" (8 áreas, sempre visível), "Progresso" (3) e "Conta" (4), estas recolhíveis com `<details>` e abertas automaticamente quando contêm a página atual. Um componente cliente pequeno (`SidebarActiveLinkIntoView`) rola o menu até o item atual quando ele estiver fora da vista, sem mover o foco. Estilos em `src/app/globals.css` (tokens, foco visível, área mínima de 2,75 rem, sem animação com movimento reduzido, versão compacta no tablet).
+
+### Testes realmente executados (local, Node 24.23.0) [EXEC, 06/12/2026]
+- `npm run typecheck` e `npm run lint`: sem erros. `npm test`: 317 arquivos, 2202 testes, todos passaram. `npm run test:a11y`: 10 arquivos, 49 testes, todos passaram.
+- `npm run build`: sucesso (ambiente mínimo, sem variáveis de credencial).
+- Conferência visual com a conta de teste em build local (1366×900 e 1000×800): `/santuario`, `/configuracoes`, `/ordenar-estudo`. Fotos: `/mnt/project-files/revisao-site/fotos/07` a `09`.
+- `npm run test:e2e`: a cargo da CI da PR.
+
+### Pendências
+- QA oficial (NOT_RUN); merge e deploy exigem autorização específica, e a Fundadora prefere um deploy único quando tudo estiver pronto.
+
+### Atualização antes do merge (06/12/2026)
+- **Autorização:** a Fundadora respondeu "Autorizado" ao pedido "Autorizo o merge dos PRs 902, 903, 904 e 905" (06/12/2026, 07:57 UTC), sem deploy [DOC: chat do projeto]. 902, 903 e 905 foram mesclados pela frente do redesenho; base atualizada com a `main` em `759408d` [REPO].
+- **Revisão automática:** a análise estática pediu redução de complexidade (feito em `5a4edc6` e `345df69`, só reorganização). A revisão do Sourcery apontou 3 itens, corrigidos em `b42f99d`: o menu volta a rolar até a página atual a cada navegação (`currentPath` nas dependências), o teste confere os destinos de cada seção e o teste da árvore vazia confere que não há convite para criar. O 4º apontamento (rótulo na seção Estudo) ficou de fora de propósito, com justificativa no PR.
+- **Testes executados na base atualizada [EXEC, 06/12/2026]:** typecheck e lint sem erros; `npm test` 317 arquivos e 2203 testes passaram; `npm run test:a11y` 49 testes passaram; `npm run build` com sucesso. Verificações obrigatórias do GitHub verdes. DeepSource (não obrigatório) segue vermelho por item fora do diff visível só no painel [UNKNOWN].
+- **Deploy:** não feito; segue aguardando autorização separada.
+
+---
+
 ## Lote 1 "Acessos por vínculo": salas e mentoria (banco) + revisão AA-011 (06/12/2026)
 
 **Base:** `main` em `759408d` [REPO, 06/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos. Migração **não aplicada** em nenhum banco remoto.
