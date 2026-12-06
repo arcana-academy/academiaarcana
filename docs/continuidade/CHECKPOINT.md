@@ -392,3 +392,24 @@
 - Deploy único do conjunto: exige autorização específica da Fundadora; confirmar o SHA exato da `main` antes.
 - Registro deste lote autorizado pela Fundadora em 06/12/2026 16:40 UTC ("Autorizo o PR de registro do CHECKPOINT").
 - Estados mantidos: DRAFT/NO-GO e QA oficial NOT_RUN.
+
+---
+
+## Registro de lote: 04–06/12/2026 (merge da PR #888 e conferência das variáveis do Render)
+
+**Autorizações:** 04/12/2026, "Ok pode fazer": merge da PR #888 (decisão de hospedagem). 06/12/2026, "Aprovado": PR em rascunho registrando este lote neste checkpoint [DOC: thread do projeto].
+
+### Ações externas feitas
+- PR #888 incorporada ao `main` por squash em 04/12/2026: `main` → `9a63485`, depois de atualizar a branch com o `main` e de os 6 checks obrigatórios passarem no commit `f5054ff` [REPO, GitHub, 04/12/2026]. Arquivo: `docs/continuidade/CHECKPOINT.md`. Antes do merge, 2 apontamentos da revisão automática foram corrigidos: SHA do `main` desatualizado e a dado.cloud, que tem plano grátis e faltava na comparação de hospedagem.
+
+### Conferência das variáveis do Render (só pelos nomes)
+- 04/12/2026: a Fundadora enviou a lista do serviço `academiaarcana`: `NEXT_PUBLIC_AUTH_CAPTCHA_PROVIDER`, `NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NPM_CONFIG_IGNORE_SCRIPTS`, `PORT`, `SKIP_INSTALL_DEPS` [DOC]. Os valores enviados junto são públicos (aparecem no navegador) e não são copiados aqui.
+- Nenhum desses nomes é tratado como credencial por `scripts/security/assert-build-secret-isolation-536.cjs`: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` é exceção prevista e os outros não batem com o padrão [REPO]. As 3 chaves pagas estão ausentes, o que confirma a conferência de 05/12 registrada acima.
+- Portanto, acrescentar `node scripts/security/assert-build-secret-isolation-536.cjs && ` ao início do Build Command não deve interromper o próximo deploy.
+- 06/12/2026: o Build Command do painel ainda **não** tem essa trava (começa em `node scripts/verify-dependency-lifecycle-scripts.cjs`) [WEB, conector Render, 06/12/2026]. A alteração no painel cabe à Fundadora; nenhuma ação foi feita no Render.
+
+### Testes realmente executados
+- Nenhum teste local; mudança só de documentação. Checks do GitHub a cargo da CI desta PR.
+
+### Estados
+- DRAFT/NO-GO e QA oficial NOT_RUN mantidos. Custo incremental: R$ 0.
