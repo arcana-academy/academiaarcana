@@ -70,7 +70,8 @@
     url("/assets/visual/aa-home-biblioteca-gotica.webp") right center / cover no-repeat,
     var(--aa-home-hero-shade);
 }
-.heroCopy { max-width: 35rem; padding-block: 7rem 4rem; }
+.heroCopy { padding-block: 7rem 4rem; }
+.heroCopy > * { max-width: 35rem; }
 .heroTitle {
   margin: 0;
   font: 600 clamp(3rem, 7vw, 5.6rem)/0.95 var(--aa-home-title);
@@ -239,7 +240,8 @@
       url("/assets/visual/aa-home-biblioteca-gotica-mobile.webp") 70% center / cover no-repeat,
       var(--aa-home-hero-shade);
   }
-  .heroCopy { text-align: center; margin-inline: auto; padding-block: 6rem 3.5rem; }
+  .heroCopy { text-align: center; padding-block: 6rem 3.5rem; }
+  .heroCopy > * { margin-inline: auto; }
   .lead { margin-inline: auto; }
   .actions { justify-content: center; }
   .atrio { grid-template-columns: 1fr; }
