@@ -2,11 +2,11 @@
 
 > DRAFT/NO-GO · QA NOT_RUN. Atualize ao fim de cada lote. Registre só o que foi comprovado.
 
-## Último checkpoint: 05/12/2026
+## Último checkpoint: 06/12/2026
 
-**`main`:** `bec61d7` (PR #890, squash, 05/12/2026) [REPO, GitHub, verificado em 05/12/2026]. Detalhes no registro de 05/12 mais abaixo.
+**`main`:** `be992b6` (PR #908, squash, 06/12/2026) antes do merge desta atualização [REPO, GitHub, verificado em 06/12/2026]. Os registros de cada lote ficam mais abaixo, em ordem.
 **Atenção:** a PR #885 (AA-007) está no `main` (`58e577a`) com os 2 defeitos confirmados na revisão de 04/12; correção pendente de autorização.
-**Produção e Supabase:** sem ações em 05/12; vale o estado registrado em 04/12 (abaixo).
+**Produção:** Render no commit `a3ec09e` desde o deploy de 06/12/2026 17:17 UTC (ver "Atualização 06/12/2026 (deploy único do lote, autorizado)"); o PR #906 não está em produção; deploy automático desligado [REPO, registro de 06/12/2026].
 
 ## Estado em 04/12/2026
 
@@ -433,3 +433,24 @@
 - Reversão, se necessário: reimplantar `fbb88cf` (deploy anterior `dep-dcadtq97lnhs73b6q44g`).
 - Estados mantidos: DRAFT/NO-GO e QA oficial NOT_RUN (deploy não é homologação).
 - Observação [REPO, 06/12/2026 ~17:30 UTC]: o PR #906 (salas e mentoria, com migração) entrou na `main` depois deste deploy (`4049fa6`); ele **não** está em produção e sua migração não foi aplicada.
+
+---
+
+## Registro de lote: 04–06/12/2026 (merge da PR #888 e conferência das variáveis do Render)
+
+**Autorizações:** 04/12/2026, "Ok pode fazer": merge da PR #888 (decisão de hospedagem). 06/12/2026, "Aprovado": PR em rascunho registrando este lote neste checkpoint; 06/12/2026, cartão "Sim, merge do PR 909": merge desta PR após os checks obrigatórios, sem deploy [DOC: thread do projeto].
+
+### Ações externas feitas
+- PR #888 incorporada ao `main` por squash em 04/12/2026: `main` → `9a63485`, depois de atualizar a branch com o `main` e de os 6 checks obrigatórios passarem no commit `f5054ff` [REPO, GitHub, 04/12/2026]. Arquivo: `docs/continuidade/CHECKPOINT.md`. Antes do merge, 2 apontamentos da revisão automática foram corrigidos: SHA do `main` desatualizado e a dado.cloud, que tem plano grátis e faltava na comparação de hospedagem.
+
+### Conferência das variáveis do Render (só pelos nomes)
+- 04/12/2026: a Fundadora enviou a lista do serviço `academiaarcana`: `NEXT_PUBLIC_AUTH_CAPTCHA_PROVIDER`, `NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NPM_CONFIG_IGNORE_SCRIPTS`, `PORT`, `SKIP_INSTALL_DEPS` [DOC]. Os valores vieram junto e não são copiados aqui. Os das variáveis `NEXT_PUBLIC_` são públicos (entram no código do navegador); `PORT`, `NPM_CONFIG_IGNORE_SCRIPTS` e `SKIP_INSTALL_DEPS` são configurações do Render, não secretas e não enviadas ao navegador.
+- Nenhum desses nomes é tratado como credencial por `scripts/security/assert-build-secret-isolation-536.cjs`: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` é exceção prevista e os outros não batem com o padrão [REPO]. As 3 chaves pagas estão ausentes, o que confirma a conferência de 05/12 registrada acima.
+- Portanto, acrescentar `node scripts/security/assert-build-secret-isolation-536.cjs && ` ao início do Build Command não deve interromper o próximo deploy.
+- 06/12/2026: o Build Command do painel ainda **não** tem essa trava (começa em `node scripts/verify-dependency-lifecycle-scripts.cjs`) [WEB, conector Render, 06/12/2026]. A alteração no painel cabe à Fundadora; nenhuma ação foi feita no Render.
+
+### Testes realmente executados
+- Nenhum teste local; mudança só de documentação. Checks do GitHub a cargo da CI desta PR.
+
+### Estados
+- DRAFT/NO-GO e QA oficial NOT_RUN mantidos. Custo incremental: R$ 0.
