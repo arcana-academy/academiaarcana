@@ -6,7 +6,11 @@ import {
   navigationItems,
   type AuthenticatedRouteHref,
 } from "@/components/navigation/AuthenticatedNavigation";
-import { navigationGroups, type NavigationItem } from "@/config/navigation";
+import {
+  navigationGroups,
+  type NavigationGroup,
+  type NavigationItem,
+} from "@/config/navigation";
 import { SidebarActiveLinkIntoView } from "./SidebarActiveLinkIntoView";
 
 type SidebarProps = {
@@ -57,35 +61,43 @@ export function Sidebar({ currentPath }: SidebarProps) {
       </div>
 
       <nav aria-label="Navegação principal">
-        {navigationGroups.map((group) => {
-          const items = navigationItems.filter((item) => item.group === group.id);
-          const list = <SidebarLinks items={items} currentPath={currentPath} />;
-
-          if (!group.collapsible) return <div key={group.id}>{list}</div>;
-
-          const holdsCurrentPage = items.some((item) => item.href === currentPath);
-          return (
-            <details
-              key={group.id}
-              className="aa-sidebar-group"
-              open={holdsCurrentPage || undefined}
-            >
-              <summary className="aa-sidebar-group-summary">
-                {group.label}
-                <span className="aa-sidebar-group-count">
-                  {items.length} áreas
-                </span>
-              </summary>
-              {list}
-            </details>
-          );
-        })}
+        {navigationGroups.map((group) => (
+          <SidebarGroup key={group.id} group={group} currentPath={currentPath} />
+        ))}
       </nav>
       <SidebarActiveLinkIntoView />
       <p className="aa-sidebar-motto">
         Conhecimento também é uma forma de magia.
       </p>
     </div>
+  );
+}
+
+/**
+ * One sidebar section. The study section is always shown; the others fold into
+ * a <details> that starts open only when it holds the current page.
+ */
+function SidebarGroup({
+  group,
+  currentPath,
+}: {
+  group: NavigationGroup;
+  currentPath: string;
+}) {
+  const items = navigationItems.filter((item) => item.group === group.id);
+  const list = <SidebarLinks items={items} currentPath={currentPath} />;
+
+  if (!group.collapsible) return <div>{list}</div>;
+
+  const holdsCurrentPage = items.some((item) => item.href === currentPath);
+  return (
+    <details className="aa-sidebar-group" open={holdsCurrentPage || undefined}>
+      <summary className="aa-sidebar-group-summary">
+        {group.label}
+        <span className="aa-sidebar-group-count">{items.length} áreas</span>
+      </summary>
+      {list}
+    </details>
   );
 }
 
