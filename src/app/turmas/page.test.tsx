@@ -103,17 +103,18 @@ describe("Turmas", () => {
   });
 
   it("aluno não vê código nem colegas e pode sair", async () => {
+    // Mesmo que dados sensíveis cheguem por engano, a visão do aluno não os mostra.
     getClassroom.mockResolvedValue({
       ...teacherRoom,
       role: "student",
-      joinCode: null,
       isOwner: false,
-      students: [],
     });
     render(await TurmaPage({ params: Promise.resolve({ id: ROOM }) }));
 
     expect(screen.queryByText("ABCD2345")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Alunos" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Aluno 1|Aluno 2/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Remover|Readmitir/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sair da turma" })).toBeInTheDocument();
   });
 

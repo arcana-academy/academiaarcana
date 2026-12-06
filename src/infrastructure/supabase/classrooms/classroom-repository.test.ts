@@ -52,6 +52,8 @@ describe("SupabaseClassroomRepository", () => {
       expect.objectContaining({ id: "room-1", role: "teacher", joinCode: "ABCD2345" }),
       expect.objectContaining({ id: "room-2", role: "student", joinCode: null }),
     ]);
+    // Escopo da consulta: só os vínculos ativos da própria pessoa.
+    expect(query.calls).toContainEqual(["eq", ["member_id", "teacher-1"]]);
     expect(query.calls).toContainEqual(["eq", ["status", "active"]]);
   });
 
@@ -64,6 +66,14 @@ describe("SupabaseClassroomRepository", () => {
       teacherQuery as unknown as SupabaseClient,
     ).getClassroom("room-1", "teacher-1");
     expect(asTeacher).toMatchObject({ isOwner: true, students: [{ memberId: "s-1", status: "active" }] });
+    // Vínculo lido só desta turma, desta pessoa e ativo; alunos só desta turma.
+    expect(teacherQuery.calls.filter(([method]) => method === "eq")).toEqual([
+      ["eq", ["classroom_id", "room-1"]],
+      ["eq", ["member_id", "teacher-1"]],
+      ["eq", ["status", "active"]],
+      ["eq", ["classroom_id", "room-1"]],
+      ["eq", ["membership_role", "student"]],
+    ]);
 
     const studentQuery = queryReturning([
       { data: { membership_role: "student", status: "active", joined_at: "2026-12-06T11:00:00Z", classrooms: room }, error: null },

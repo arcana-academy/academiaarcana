@@ -148,6 +148,9 @@ describe("ações de Turmas", () => {
         setStudentStatusAction(form({ classroomId: ROOM, studentId: STUDENT, status: "active" })),
       ),
     ).toBe(`/turmas/${ROOM}?aviso=aluno-readmitido`);
-    expect(mocks.setStudentStatus).toHaveBeenCalledWith(ROOM, STUDENT, "removed");
+    expect(mocks.leaveClassroom).toHaveBeenCalledWith(ROOM);
+    expect(mocks.archiveClassroom).toHaveBeenCalledWith(ROOM);
+    expect(mocks.setStudentStatus).toHaveBeenNthCalledWith(1, ROOM, STUDENT, "removed");
+    expect(mocks.setStudentStatus).toHaveBeenNthCalledWith(2, ROOM, STUDENT, "active");
   });
 });
