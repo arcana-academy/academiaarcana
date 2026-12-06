@@ -90,6 +90,27 @@ export const DATA_OWNERSHIP_POLICY: readonly DataOwnershipPolicy[] = [
     rule: "Social owns relationship state and its lifecycle.",
   },
   {
+    resource: "public.classrooms",
+    kind: "table",
+    owner: "context",
+    supportingDomains: ["authorization", "education"],
+    rule: "Context owns classroom identity and lifecycle (ADR acessos por vínculo, 06/12/2026); writes only through checked RPCs.",
+  },
+  {
+    resource: "public.classroom_members",
+    kind: "table",
+    owner: "context",
+    supportingDomains: ["authorization"],
+    rule: "Context owns classroom membership; a teacher sees members of own classroom, a student sees only own row.",
+  },
+  {
+    resource: "public.mentorship_links",
+    kind: "table",
+    owner: "social",
+    supportingDomains: ["context", "authorization"],
+    rule: "Social owns mentor/tutor relationship state; the invited side accepts, either side ends.",
+  },
+  {
     resource: "public.feedback_responses",
     kind: "table",
     owner: "trust",

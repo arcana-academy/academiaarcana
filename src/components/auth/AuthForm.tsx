@@ -45,17 +45,88 @@ const PASSWORD_REQUIRED_ERROR = "Informe sua senha.";
 
 const MIN_LENGTH_HINT = "Use pelo menos 8 caracteres.";
 
+/**
+ * Idade mínima provisória do cadastro (AA-011, controle 4.9; decisão da
+ * Fundadora em 06/12/2026). Vale até existir o vínculo com pais ou
+ * responsáveis exigido pelo ECA Digital (Lei 15.211/2025) para contas de
+ * menores de 16 anos. Não pedimos data de nascimento: só a confirmação.
+ */
+export const MIN_SIGNUP_AGE = 16;
+
+const AGE_CONFIRMATION_LABEL = `Tenho ${MIN_SIGNUP_AGE} anos ou mais`;
+
+const AGE_CONFIRMATION_HINT =
+  `Por enquanto, a Academia Arcana aceita cadastro a partir de ${MIN_SIGNUP_AGE} anos. ` +
+  "O acesso para idades menores, com acompanhamento dos pais ou responsáveis, virá depois.";
+
+const AGE_CONFIRMATION_REQUIRED_ERROR =
+  `Para criar a conta, confirme que você tem ${MIN_SIGNUP_AGE} anos ou mais.`;
+
+/** Versão da regra de idade gravada com a conta, para saber qual aviso a pessoa viu. */
+export const AGE_CONFIRMATION_POLICY = "AA-011-16PLUS-V01";
+
 // Formato mínimo (algo@algo.algo, sem espaços e sem partes vazias no domínio,
 // como "exemplo..com"). A validação definitiva
 // continua sendo do Supabase Auth; aqui só evitamos envios obviamente vazios
 // ou malformados e explicamos o problema no próprio campo.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
-type FieldName = "email" | "password" | "confirmPassword";
+type FieldName = "email" | "password" | "confirmPassword" | "ageConfirmed";
 
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-const FIELD_ORDER: FieldName[] = ["email", "password", "confirmPassword"];
+const FIELD_ORDER: FieldName[] = ["email", "password", "confirmPassword", "ageConfirmed"];
+
+type AuthFieldValues = {
+  email: string;
+  password: string;
+  confirmPassword: string;
+  ageConfirmed?: boolean;
+};
+
+/** Erro do e-mail, ou undefined quando ele está preenchido e bem formado. */
+function emailError(email: string): string | undefined {
+  if (!email) {
+    return EMAIL_REQUIRED_ERROR;
+  }
+  return EMAIL_PATTERN.test(email) ? undefined : EMAIL_INVALID_ERROR;
+}
+
+/** Regras de senha nova (cadastro e redefinição): tamanho mínimo e confirmação igual. */
+function newPasswordErrors(values: AuthFieldValues): FieldErrors {
+  const errors: FieldErrors = {};
+  if (values.password.length < MIN_PASSWORD_LENGTH) {
+    errors.password = PASSWORD_TOO_SHORT_ERROR;
+  }
+  if (values.password !== values.confirmPassword) {
+    errors.confirmPassword = PASSWORD_MISMATCH_ERROR;
+  }
+  return errors;
+}
+
+/** Só o e-mail, como objeto de erros (vazio quando está certo). */
+function emailErrors(values: AuthFieldValues): FieldErrors {
+  const email = emailError(values.email.trim());
+  return email ? { email } : {};
+}
+
+/** Confirmação de 16 anos ou mais, exigida apenas no cadastro. */
+function ageErrors(values: AuthFieldValues): FieldErrors {
+  return values.ageConfirmed === true
+    ? {}
+    : { ageConfirmed: AGE_CONFIRMATION_REQUIRED_ERROR };
+}
+
+/** Regras de cada tela: quais validações se somam em cada modo. */
+const VALIDATORS: Record<AuthMode, Array<(values: AuthFieldValues) => FieldErrors>> = {
+  login: [
+    emailErrors,
+    (values) => (values.password ? {} : { password: PASSWORD_REQUIRED_ERROR }),
+  ],
+  signup: [emailErrors, newPasswordErrors, ageErrors],
+  recover: [emailErrors],
+  "update-password": [newPasswordErrors],
+};
 
 /**
  * Valida os campos do formulário de acesso no navegador, antes de chamar o Supabase.
@@ -63,34 +134,9 @@ const FIELD_ORDER: FieldName[] = ["email", "password", "confirmPassword"];
  */
 export function validateAuthFields(
   mode: AuthMode,
-  values: { email: string; password: string; confirmPassword: string },
+  values: AuthFieldValues,
 ): FieldErrors {
-  const errors: FieldErrors = {};
-  const email = values.email.trim();
-
-  if (mode !== "update-password") {
-    if (!email) {
-      errors.email = EMAIL_REQUIRED_ERROR;
-    } else if (!EMAIL_PATTERN.test(email)) {
-      errors.email = EMAIL_INVALID_ERROR;
-    }
-  }
-
-  if (mode === "login" && !values.password) {
-    errors.password = PASSWORD_REQUIRED_ERROR;
-  }
-
-  if (mode === "signup" || mode === "update-password") {
-    if (values.password.length < MIN_PASSWORD_LENGTH) {
-      errors.password = PASSWORD_TOO_SHORT_ERROR;
-    }
-
-    if (values.password !== values.confirmPassword) {
-      errors.confirmPassword = PASSWORD_MISMATCH_ERROR;
-    }
-  }
-
-  return errors;
+  return Object.assign({}, ...VALIDATORS[mode].map((validate) => validate(values)));
 }
 
 /** Resume quantos campos precisam de revisão, para o aviso geral do formulário. */
@@ -110,13 +156,17 @@ export function AuthForm({ mode }: AuthFormProps) {
   const passwordId = useId();
   const confirmPasswordId = useId();
   const passwordHintId = useId();
+  const ageConfirmedId = useId();
+  const ageHintId = useId();
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
+  const ageConfirmedRef = useRef<HTMLInputElement>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "error"
@@ -131,7 +181,12 @@ export function AuthForm({ mode }: AuthFormProps) {
     if (!focusRequest) {
       return;
     }
-    const refs = { email: emailRef, password: passwordRef, confirmPassword: confirmPasswordRef };
+    const refs = {
+      email: emailRef,
+      password: passwordRef,
+      confirmPassword: confirmPasswordRef,
+      ageConfirmed: ageConfirmedRef,
+    };
     refs[focusRequest.field].current?.focus();
   }, [focusRequest]);
 
@@ -158,7 +213,12 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   /** Identificador do elemento que mostra o erro do campo. */
   function errorIdFor(field: FieldName) {
-    const ids = { email: emailId, password: passwordId, confirmPassword: confirmPasswordId };
+    const ids = {
+      email: emailId,
+      password: passwordId,
+      confirmPassword: confirmPasswordId,
+      ageConfirmed: ageConfirmedId,
+    };
     return `${ids[field]}-error`;
   }
 
@@ -172,7 +232,12 @@ export function AuthForm({ mode }: AuthFormProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const errors = validateAuthFields(mode, { email, password, confirmPassword });
+    const errors = validateAuthFields(mode, {
+      email,
+      password,
+      confirmPassword,
+      ageConfirmed,
+    });
     const invalidFields = FIELD_ORDER.filter((field) => errors[field]);
 
     if (invalidFields.length > 0) {
@@ -225,6 +290,8 @@ export function AuthForm({ mode }: AuthFormProps) {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/`,
+            // Só a confirmação e a versão do aviso; nenhuma data de nascimento.
+            data: { age_confirmation: AGE_CONFIRMATION_POLICY },
           },
         });
 
@@ -409,6 +476,36 @@ export function AuthForm({ mode }: AuthFormProps) {
                 id={errorIdFor("confirmPassword")}
               >
                 {fieldErrors.confirmPassword}
+              </p>
+            ) : null}
+          </div>
+        )}
+
+        {mode === "signup" && (
+          <div className="aa-auth-age">
+            <div className="aa-auth-checkbox">
+              <input
+                id={ageConfirmedId}
+                name="age-confirmed"
+                type="checkbox"
+                required
+                ref={ageConfirmedRef}
+                checked={ageConfirmed}
+                onChange={(event) => {
+                  setAgeConfirmed(event.target.checked);
+                  clearFieldError("ageConfirmed");
+                }}
+                aria-invalid={fieldErrors.ageConfirmed ? true : undefined}
+                aria-describedby={describedBy("ageConfirmed", ageHintId)}
+              />
+              <label htmlFor={ageConfirmedId}>{AGE_CONFIRMATION_LABEL}</label>
+            </div>
+            <p className="aa-auth-field-hint" id={ageHintId}>
+              {AGE_CONFIRMATION_HINT}
+            </p>
+            {fieldErrors.ageConfirmed ? (
+              <p className="aa-auth-field-error" id={errorIdFor("ageConfirmed")}>
+                {fieldErrors.ageConfirmed}
               </p>
             ) : null}
           </div>
