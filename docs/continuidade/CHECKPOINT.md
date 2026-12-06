@@ -4,9 +4,9 @@
 
 ## Último checkpoint: 06/12/2026
 
-**`main`:** `4049fa6` (PR #906, squash, 06/12/2026) antes do merge desta atualização [REPO, GitHub, verificado em 06/12/2026]. Os registros de cada lote ficam mais abaixo, em ordem.
+**`main`:** `be992b6` (PR #908, squash, 06/12/2026) antes do merge desta atualização [REPO, GitHub, verificado em 06/12/2026]. Os registros de cada lote ficam mais abaixo, em ordem.
 **Atenção:** a PR #885 (AA-007) está no `main` (`58e577a`) com os 2 defeitos confirmados na revisão de 04/12; correção pendente de autorização.
-**Produção:** Render no commit `b3cf7a6` desde o deploy de 05/12/2026 (ver "Registro de deploy: 05/12/2026"); deploy automático desligado [REPO, registro de 05/12; WEB, conector Render, 06/12/2026].
+**Produção:** Render no commit `a3ec09e` desde o deploy de 06/12/2026 17:17 UTC (ver "Atualização 06/12/2026 (deploy único do lote, autorizado)"); o PR #906 não está em produção; deploy automático desligado [REPO, registro de 06/12/2026].
 
 ## Estado em 04/12/2026
 
@@ -422,6 +422,17 @@
 - Arquivos: `src/components/auth/AuthForm.tsx` (caixa obrigatória "Tenho 16 anos ou mais" só no cadastro, com explicação ligada ao campo, erro acessível e foco; grava apenas `age_confirmation: "AA-011-16PLUS-V01"` nos metadados da conta, sem data de nascimento), `src/app/arcana-visual-approved.css` (estilo da caixa, alvo de 24px), `src/components/auth/AuthForm.test.tsx` (5 testes novos; 3 testes de cadastro passam a marcar a caixa).
 - Testes [EXEC, 06/12/2026]: `vitest run` completo 2202/2202 passaram (inclui os de acessibilidade do formulário); `tsc --noEmit` e `eslint src/components/auth` sem erros; captura de tela em servidor local (`next dev`, Supabase fictício) mostrando o erro na tela de cadastro.
 - Limitação [HIP]: é autodeclaração; não verifica idade. Não substitui o vínculo com responsáveis (lotes 4–5) nem o parecer jurídico. AA-011 continua HOLD.
+
+---
+
+### Atualização 06/12/2026 (deploy único do lote, autorizado)
+- Autorização expressa da Fundadora (06/12/2026 17:14 UTC): "Autorizo o deploy no Render" [DOC].
+- Pré-checagem [EXEC, 06/12/2026]: `main` em `a3ec09e` (inclui #902, #903, #904, #905 e #907); serviço Render `academiaarcana` no plano free, autoDeploy desligado; nomes das variáveis sem chaves pagas; entre `fbb88cf` (produção anterior) e `a3ec09e` nenhuma mudança em `render.yaml`, `package.json`, `package-lock.json`, `supabase/` ou `.github/`; sem migração; custo incremental R$ 0.
+- Deploy manual `dep-dcapfsm7bikc73darkcg` de `a3ec09e`: iniciado 17:14:26 UTC, no ar (live) 17:17:00 UTC [EXEC].
+- Pós-checagem em https://academiaarcana.onrender.com [EXEC, ~17:19 UTC]: `/api/health`, `/`, `/login`, `/cadastro`, `/experiencia`, `/privacidade`, `/termos` com 200; `/santuario` e `/feedback` 307 (login, esperado sem sessão); `/experiencia` e `/termos` escuros com barra de rolagem escura; sem rolagem horizontal em 1440 px e 390 px. Fotos: `/mnt/project-files/redesenho-visual/no-ar-lote2/`.
+- Reversão, se necessário: reimplantar `fbb88cf` (deploy anterior `dep-dcadtq97lnhs73b6q44g`).
+- Estados mantidos: DRAFT/NO-GO e QA oficial NOT_RUN (deploy não é homologação).
+- Observação [REPO, 06/12/2026 ~17:30 UTC]: o PR #906 (salas e mentoria, com migração) entrou na `main` depois deste deploy (`4049fa6`); ele **não** está em produção e sua migração não foi aplicada.
 
 ---
 
