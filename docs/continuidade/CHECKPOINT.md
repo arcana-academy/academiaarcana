@@ -5,7 +5,7 @@
 ## Último checkpoint: 06/12/2026
 
 **`main`:** `be992b6` (PR #908, squash, 06/12/2026) antes do merge desta atualização [REPO, GitHub, verificado em 06/12/2026]. Os registros de cada lote ficam mais abaixo, em ordem.
-**AA-007:** os 2 defeitos da #885 foram corrigidos pela PR #894 (`14582d2`, 05/12/2026), que está no `main` e em produção (`a3ec09e`); conferido com testes em 06/12/2026 (ver "Lote “Corrigir AA-007”" no fim).
+**AA-007:** os 2 defeitos da #885 foram corrigidos pela PR #894 (`14582d2`, 05/12/2026), que está no `main` e em produção desde `a3ec09e` (produção atual: `c844e33`); conferido com testes em 06/12/2026 (ver "Lote “Corrigir AA-007”" no fim).
 **Produção:** Render no commit `a3ec09e` desde o deploy de 06/12/2026 17:17 UTC (ver "Atualização 06/12/2026 (deploy único do lote, autorizado)"); o PR #906 não está em produção; deploy automático desligado [REPO, registro de 06/12/2026].
 
 ## Estado em 04/12/2026
@@ -483,6 +483,18 @@
 ### Pendências
 - Autorizar: merge do #910; aplicar `20261206180000_classroom_join_rate_limit.sql` no Supabase; deploy único.
 - Nomes dos alunos para o professor: depende da revisão AA-011 (HOLD).
+
+## Registro 06/12/2026 — lote 2 (Turmas): migração, merge e deploy
+
+> **Estado atual (substitui registros anteriores):** produção = `c844e33` (deploy abaixo). As linhas anteriores que citam `a3ec09e` como produção, o #906/#910 fora do ar ou "Autorizar: merge do #910; aplicar migração; deploy único" como pendentes ficam como histórico: essas ações foram concluídas em 06/12/2026. [REPO]
+
+- Autorizações: "Autorizado" da Fundadora (06/12 17:49 UTC) = merge #910 + migração lote 2 + deploy único; "Pode mesclar" (21:58 UTC) após revisão dela. [DOC]
+- Migração `20261206180000_classroom_join_rate_limit` aplicada no Supabase 21:42 UTC (versão remota 20261206214250). Verificado: anon/authenticated sem acesso a `private.classroom_join_attempts`; anon sem EXECUTE em `public.join_classroom`; função com AA429. [EXEC]
+- PR #910 mesclado (squash) — main `c844e33`. 494 conversas de revisão automática marcadas como resolvidas; checks obrigatórios verdes no head f974ec0 (Quality Gate, Secret scan, CodeQL x2, Database Tests, Dependency Review). DeepSource SQL falhou só por estilo (não obrigatório). [REPO]
+- Deploy Render `dep-dcau2p2vcj2c73b9q7t0` de c844e33, no ar 22:29 UTC. Conferência: `/` 200, `/login` 200, `/turmas` 307 → /login (rota privada). [EXEC]
+- Reversão: deploy anterior `dep-dcapfsm7bikc73darkcg` (a3ec09e). A migração é aditiva; não é revertida pelo rollback do Render. [REPO]
+- Pendências para o próximo lote (revisão Sourcery/Codex, issuecomment-7465552188): entrada simultânea (ON CONFLICT), trava da turma ao arquivar durante entrada, `joined_at` na reentrada, repetição idempotente de sair/remover, bloquear mudança de aluno em turma arquivada, criação duplicada, paginação, tela de erro no detalhe, ADR do limite desatualizado. [HIP]
+- Estados preservados: projeto DRAFT/NO-GO, QA oficial NOT_RUN. [DOC]
 
 ---
 
