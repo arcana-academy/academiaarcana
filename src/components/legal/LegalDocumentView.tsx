@@ -164,7 +164,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
       : { href: "/privacidade", label: "Política de Privacidade" };
 
   return (
-    <main className={styles.page} aria-labelledby={headingId}>
+    <main className={`aa-dark-page ${styles.page}`} aria-labelledby={headingId}>
       <div className={styles.shell}>
         <LegalTopBar crossLink={otherDocument} />
         <LegalHeader

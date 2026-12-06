@@ -113,7 +113,7 @@ export function ArcanaExperience() {
   }
 
   return (
-    <main className={styles.page}>
+    <main className={`aa-dark-page ${styles.page}`}>
       <div className={styles.ambient} aria-hidden="true" />
       <div className={styles.shell}>
         <header className={styles.topbar}>
