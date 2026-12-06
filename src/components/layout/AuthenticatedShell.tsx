@@ -8,16 +8,29 @@ import { SanctuaryMobileDock } from "@/components/layout/SanctuaryMobileDock";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { navigationItems, type AuthenticatedRouteHref } from "@/config/navigation";
 
+/** Target of the skip link; the content wrapper takes focus when it is followed. */
+export const MAIN_CONTENT_ID = "conteudo-principal";
+
 type AuthenticatedShellProps = {
   currentPath: AuthenticatedRouteHref;
   children: React.ReactNode;
 };
 
+/**
+ * Authenticated layout: sidebar, top bar and page content.
+ *
+ * The skip link comes first in the tab order so keyboard and screen-reader
+ * users can bypass the 15 sidebar destinations and the top bar on every page
+ * (WCAG 2.4.1, bypass blocks).
+ */
 export function AuthenticatedShell({ currentPath, children }: AuthenticatedShellProps) {
   const currentNavigationItem = navigationItems.find((item) => item.href === currentPath);
 
   return (
     <div className="aa-shell">
+      <a className="aa-skip-link" href={`#${MAIN_CONTENT_ID}`}>
+        Pular para o conteúdo principal
+      </a>
       <Sidebar currentPath={currentPath} />
 
       <div className="aa-shell-main">
@@ -46,7 +59,9 @@ export function AuthenticatedShell({ currentPath, children }: AuthenticatedShell
           </div>
         </header>
 
-        <div className="aa-main-content">{children}</div>
+        <div id={MAIN_CONTENT_ID} className="aa-main-content" tabIndex={-1}>
+          {children}
+        </div>
         {currentPath === "/santuario" ? <SanctuaryMobileDock /> : null}
       </div>
     </div>
