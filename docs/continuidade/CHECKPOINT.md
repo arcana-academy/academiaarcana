@@ -337,3 +337,9 @@
 - Autorização expressa da Fundadora (06/12/2026): "Autorizo o merge dos PRs 899 e 900 e o deploy no Render".
 - PR #899 mesclado por squash em 06/12/2026 ~03:51 UTC: `main` passou a `e1b0827` [EXEC]. PR #900 rebaseado para `main` (conflito só neste arquivo, resolvido mantendo os dois registros).
 
+- PR #900 mesclado por squash em 06/12/2026 04:04 UTC: `main` passou a `fbb88cf` [EXEC]. Checks do último commit: todos verdes, exceto "DeepSource: JavaScript" (avisos de estilo/documentação; registrado em comentário no PR) [REPO].
+- Pré-checagem do deploy [EXEC, 06/12/2026]: serviço Render `academiaarcana` no plano free, autoDeploy desligado, nomes das variáveis sem chaves pagas; entre `51b2834` (produção anterior) e `fbb88cf` nenhuma mudança em `render.yaml`, `package.json`, `package-lock.json`, `supabase/` ou `.github/`; sem migração; custo incremental R$ 0.
+- Deploy manual `dep-dcadtq97lnhs73b6q44g` de `fbb88cf`: iniciado 04:04:57 UTC, no ar (live) 04:06:51 UTC [EXEC].
+- Pós-checagem em https://academiaarcana.onrender.com [EXEC, 06/12/2026 ~04:13 UTC]: `/api/health` 200; `/`, `/login`, `/cadastro` 200; `/santuario` 307 (redireciona para login, esperado sem sessão); página inicial escura também com preferência clara do aparelho; sem rolagem horizontal em 1440 px e 390 px. Fotos: `/mnt/project-files/redesenho-visual/no-ar/`.
+- Reversão, se necessário: reimplantar `51b2834` (deploy anterior `dep-dcacc4ou01pc73cl2q9g`).
+- Estados mantidos: DRAFT/NO-GO e QA oficial NOT_RUN (deploy não é homologação).
