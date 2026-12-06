@@ -371,3 +371,24 @@
 - **Revisão automática:** a análise estática pediu redução de complexidade (feito em `5a4edc6` e `345df69`, só reorganização). A revisão do Sourcery apontou 3 itens, corrigidos em `b42f99d`: o menu volta a rolar até a página atual a cada navegação (`currentPath` nas dependências), o teste confere os destinos de cada seção e o teste da árvore vazia confere que não há convite para criar. O 4º apontamento (rótulo na seção Estudo) ficou de fora de propósito, com justificativa no PR.
 - **Testes executados na base atualizada [EXEC, 06/12/2026]:** typecheck e lint sem erros; `npm test` 317 arquivos e 2203 testes passaram; `npm run test:a11y` 49 testes passaram; `npm run build` com sucesso. Verificações obrigatórias do GitHub verdes. DeepSource (não obrigatório) segue vermelho por item fora do diff visível só no painel [UNKNOWN].
 - **Deploy:** não feito; segue aguardando autorização separada.
+
+---
+
+## Lote "Redesenho visual, parte 2": merge dos PRs #902, #903 e #905 (06/12/2026)
+
+**Autorização:** 06/12/2026 07:57 UTC, resposta "Autorizado" da Fundadora à pergunta da coordenação sobre incorporar os PRs 902, 903, 904 e 905 ao código oficial, ainda sem publicar [DOC]. O #904 ficou com outra frente de trabalho. **Deploy não autorizado e não feito.**
+
+### Ações externas feitas [EXEC, 06/12/2026]
+- PR #902 (imagem do login no celular) mesclado por squash: `main` → `f1de3c6`.
+- PR #903 (`/experiencia`, Privacidade e Termos no tema escuro) mesclado por squash: `main` → `aad82d3`. Antes do merge, corrigidos 2 apontamentos reais da revisão automática (commit `5cb6111`): o fundo do módulo cobria o brilho do tema (seletor `main.aa-dark-page`) e a barra de rolagem ficava clara (`html:has(main.aa-dark-page) { color-scheme: dark !important }`). Conferido em build local: gradiente presente; `color-scheme` escuro em `/experiencia` e `/termos` e claro em `/login`.
+- PR #905 (títulos em Cormorant nas páginas internas, Feedback e Integrações escuros, Perfil sem estouro no celular) mesclado por squash: `main` → `759408d`. Base trocada para `main` após o #903; conflito em `src/app/arcana-visual-approved.css` resolvido mantendo as regras do #903 e o bloco C110. Checks obrigatórios verdes (Quality Gate, Database Tests, CodeQL, Secret scan, Dependency Review). CodeFactor (não obrigatório) apontou 1 item; os apontamentos do DeepSource ("JSX muito aninhado") são de estrutura que já existia e foram respondidos nos PRs.
+
+### Testes realmente executados [EXEC, 06/12/2026]
+- Na resolução do conflito do #905: `npm run lint` sem erros; testes ligados às partes alteradas (4 arquivos, 7 testes) passaram.
+- CI do GitHub no último commit de cada PR, conforme acima [REPO].
+
+### Pendências
+- PR #904 (outra frente) mesclado depois, `main` → `8ee1bee` (ver registro próprio acima) [REPO, 06/12/2026].
+- Deploy único do conjunto: exige autorização específica da Fundadora; confirmar o SHA exato da `main` antes.
+- Registro deste lote autorizado pela Fundadora em 06/12/2026 16:40 UTC ("Autorizo o PR de registro do CHECKPOINT").
+- Estados mantidos: DRAFT/NO-GO e QA oficial NOT_RUN.
