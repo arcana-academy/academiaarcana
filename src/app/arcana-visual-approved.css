@@ -18,6 +18,19 @@
   --aa-surfaces-panel: #21182A;
   --aa-surfaces-elevated: #30233A;
   --aa-text-inverse: #201427;
+  /* Dark values for the remaining surfaces and status colours, so popovers and
+     warnings inside these dark screens never pick up the light-theme values. */
+  --aa-surfaces-floating: #30283A;
+  --aa-surfaces-modal: #322A3C;
+  --aa-border-strong: #A099A8;
+  --aa-status-success: #86B89A;
+  --aa-status-warning: #D0B477;
+  --aa-status-danger: #CA888E;
+  --aa-status-info: #86A8C4;
+  /* Re-resolve the inherited text colour with the approved dark tokens above.
+     Without it, text that sets no colour of its own inherits the <body> colour,
+     which a light device preference turns dark: dark text on these dark surfaces. */
+  color: var(--aa-text-primary);
 }
 .aa-auth-screen {
   min-height: 100svh;

@@ -268,3 +268,41 @@
 - **Causa:** a proteção CAPTCHA estava ligada em Authentication > Attack Protection, mas o site não envia `captchaToken` (risco já previsto em `docs/security/p0-31-free-auth-evidence-2026-10-08.md`).
 - **Ação:** a Fundadora escolheu desligar o CAPTCHA e desligou no painel do Supabase às 02:30 UTC. Login bem-sucedido registrado às 02:30:49 UTC [EXEC, registros de autenticação].
 - **Pendência:** religar o CAPTCHA só depois de integrar o `captchaToken` no site (PRs antigas #849/#850, NO-GO, precisam de rebase).
+
+### Merge do registro (06/12/2026)
+- **Autorização:** mensagem da Fundadora "Autorizo o merge do PR 898".
+- **Merge [REPO]:** PR #898 por squash em `4ef49a8` (só documentação; não exige deploy).
+
+---
+
+## Lote "Itens 2 a 4": Santuário sem bloco técnico, topo e contraste (06/12/2026)
+
+**Base:** `main` em `51b2834` (em produção no Render) [REPO/WEB, verificado em 06/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos.
+**Autorização:** 06/12/2026, cartão "Itens 2 a 4 juntos" ("Escondo o bloco técnico do Santuário, arrumo o topo (inclusive no celular) e o contraste. PR em rascunho, sem deploy."). Merge e deploy não autorizados.
+**Origem:** revisão visual com conta de teste (`/mnt/project-files/revisao-site/RELATORIO-REVISAO-SITE-V01-DRAFT-20261206.md`, itens 2, 3 e 4). Sem banco, sem migração, sem dependência nova, custo R$ 0.
+
+### Causa do problema de contraste [EXEC]
+- `ApplicationProviders` usa `ThemeProvider followSystem`: em aparelhos com preferência clara, o `html` recebe o tema "pergaminho-claro" (texto escuro). `.aa-shell` em `arcana-visual-approved.css` redefinia as superfícies escuras mas não a cor do texto, então o texto escuro era herdado sobre fundo escuro.
+- `src/app/accessibility.css` existia mas não era importado em lugar nenhum.
+
+### O que mudou
+- `src/components/sanctuary/MestreArcanoPanel.tsx` (+ teste): a comparação de fontes vira um bloco recolhido "Comparar dois textos" (`<details>`), sem rótulos internos (F01-A/B, "Seção 3.2"); campos "Primeiro texto"/"Segundo texto"; botão "Comparar os textos". Os IDs F01-A/F01-B continuam só no servidor.
+- `src/app/api/agent/mestre-arcano/route.ts`: mensagem de erro em linguagem simples.
+- `src/app/globals.css`: área de saída (AA-007) do topo organizada (aviso oculto visualmente, mas mantido para leitor de tela via `aria-describedby` e repetido na confirmação; painel de revisão com estilo próprio); no celular as ações do topo ocupam a linha inteira; estilo do resumo recolhível com foco visível.
+- `src/app/arcana-visual-approved.css`: `.aa-auth-screen, .aa-shell` passam a definir também `color` e os tokens escuros de superfície flutuante/modal, borda forte e status.
+- `src/app/layout.tsx`: importa `accessibility.css`.
+
+### Testes realmente executados (local, Node 24.23.0) [EXEC, 06/12/2026]
+- `npm run typecheck` e `npm run lint`: sem erros. `npm test`: 316 arquivos, 2197 testes, todos passaram. `npm run test:a11y`: 10 arquivos, 49 testes, todos passaram.
+- `npm run build`: sucesso (ambiente mínimo, sem variáveis de credencial).
+- Verificação de contraste (script local, Playwright) em 12 rotas autenticadas, preferência clara e escura: nenhuma falha, exceto falsos positivos de botões com gradiente.
+- Fotos antes/depois: `/mnt/project-files/revisao-site/fotos/02`, `03` (antes) e `05`, `06` (depois).
+- `npm run test:e2e`: a cargo da CI da PR.
+
+### Correções ao relatório de revisão
+- Item 1: a página inicial só aparece clara em aparelhos com preferência clara (tema segue o sistema); não alterado neste lote.
+- Item 5: o menu lateral tem os 15 itens; os últimos ficam abaixo de uma rolagem interna, não faltam.
+
+### Pendências
+- QA oficial (NOT_RUN); merge e deploy exigem autorização específica. Antes do deploy, confirmar o SHA exato da `main`.
+- Itens restantes do relatório: 1 (tema da página inicial), 5 (rolagem do menu), 6 (Workspace vazio repete mensagem), 7 (título de `/ordenar-estudo`).

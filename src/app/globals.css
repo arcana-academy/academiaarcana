@@ -427,6 +427,76 @@ p {
   color: var(--aa-text-secondary);
 }
 
+/* Sign-out (AA-007): keep both buttons on one row; the emergency warning stays
+   available to assistive technology through aria-describedby and is repeated
+   in full on the confirmation step, so it does not need to crowd the bar. */
+.aa-topbar form[data-aa-protected-sign-out="true"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.aa-topbar form[data-aa-protected-sign-out="true"] > .aa-helper-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.aa-topbar form[data-aa-protected-sign-out="true"] > p,
+.aa-topbar .aa-signout-review {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--aa-text-primary);
+}
+
+.aa-topbar .aa-signout-review {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 34rem;
+  margin-inline-start: auto;
+  padding: 1rem;
+  border: 1px solid var(--aa-border-default);
+  border-radius: var(--aa-radius-lg);
+  background: var(--aa-surfaces-elevated);
+}
+
+.aa-topbar .aa-signout-review legend {
+  font-weight: 700;
+  color: var(--aa-accent-primary);
+}
+
+.aa-topbar .aa-signout-review label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.aa-topbar .aa-signout-review div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.aa-topbar .aa-signout-review button {
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--aa-border-default);
+  border-radius: var(--aa-radius-md);
+  background: transparent;
+  color: var(--aa-text-primary);
+  cursor: pointer;
+}
+
+.aa-topbar .aa-signout-review button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .aa-topbar-mobile {
   display: none;
 }
@@ -1363,6 +1433,10 @@ p {
     display: none;
   }
 
+  .aa-topbar-actions {
+    flex-basis: 100%;
+  }
+
   .aa-main-content {
     padding: 0.85rem;
   }
@@ -1646,11 +1720,22 @@ p {
   border-top: 1px solid color-mix(in srgb, var(--aa-border-default) 35%, transparent);
 }
 
-.aa-mestre-source-heading h3 {
-  margin: 0;
+.aa-mestre-source-heading {
+  cursor: pointer;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--aa-text-primary);
+  font-weight: 600;
 }
 
-.aa-mestre-source-heading p {
+.aa-mestre-source-heading:focus-visible {
+  outline: 3px solid var(--aa-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--aa-radius-md);
+}
+
+.aa-mestre-source-comparison > .aa-state-copy {
   margin: 0.45rem 0 0;
   color: var(--aa-text-secondary);
 }
