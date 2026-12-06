@@ -77,7 +77,7 @@ const learningPaths = [
       },
       {
         href: "/ordenar-estudo",
-        title: "Sequência de estudo",
+        title: "Ordenar trechos de estudo",
         description: "Reorganize blocos das suas páginas salvas sem alterar seu progresso.",
       },
     ],

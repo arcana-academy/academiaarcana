@@ -17,7 +17,7 @@ function html(state: WorkspaceState) {
 
 describe("WorkspaceJourneyGuide", () => {
   it.each([
-    [{ ...empty }, "Grimório", "Crie seu primeiro grimório"],
+    [{ ...empty }, "Grimório", "Selecione um grimório da biblioteca ou crie um novo"],
     [{ ...empty, grimoireId: "g1" }, "Caderno", "Crie um caderno"],
     [{ ...empty, grimoireId: "g1", notebookId: "n1" }, "Capítulo", "Crie um capítulo"],
     [
@@ -30,6 +30,15 @@ describe("WorkspaceJourneyGuide", () => {
     expect(result).toContain(`data-journey-step="${stage}"`);
     expect(result).toContain(message);
     expect(result).toContain('aria-current="step"');
+  });
+
+  it("stays quiet about creating the first grimório when the library is empty", () => {
+    const result = renderToStaticMarkup(
+      <WorkspaceJourneyGuide state={empty} hasGrimoires={false} />,
+    );
+    expect(result).toContain('data-journey-step="Grimório"');
+    expect(result).toContain('role="status"');
+    expect(result).not.toMatch(/Crie|crie um novo/);
   });
 
   it("does not claim a mission or XP on page selection", () => {

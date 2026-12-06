@@ -61,6 +61,10 @@ describe("Workspace", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("main")).toBeNull();
 
+    // Item 6 of the site review: the empty Workspace asks for the first
+    // grimório once, in the empty card, not in every panel.
+    expect(screen.getAllByText(/primeiro grimório/)).toHaveLength(1);
+
     const createAction = screen.getByRole("button", {
       name: "Criar um grimório",
     });

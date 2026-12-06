@@ -23,6 +23,7 @@ vi.mock("@/components/education/BlockSequencePractice", () => ({
   ),
 }));
 
+import { ROUTE_METADATA } from "@/lib/seo/site-metadata";
 import OrdenarEstudoPage from "./page";
 const props = (page?: string | string[]) => ({ searchParams: Promise.resolve({ page }) });
 
@@ -47,6 +48,13 @@ describe("OrdenarEstudoPage", () => {
     expect(mocks.get).toHaveBeenCalledExactlyOnceWith("own-page");
     expect(html).toContain('data-sequence-page="own-page"');
     expect(html).toContain("CONTEUDO_PRIVADO_DO_PROPRIETARIO_1");
+  });
+
+  it("uses the same visible heading as the browser tab title", async () => {
+    const html = renderToStaticMarkup(await OrdenarEstudoPage(props()));
+    const title = ROUTE_METADATA["/ordenar-estudo"].title;
+    expect(html).toContain(`<h1 id="sequence-page-title">${title}</h1>`);
+    expect(title).not.toBe(ROUTE_METADATA["/streak"].title);
   });
 
   it("never reads arbitrary foreign, empty, or array IDs from query input", async () => {
