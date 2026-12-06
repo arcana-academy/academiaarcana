@@ -572,7 +572,7 @@
 /* C109 — public pages outside the shell (/experiencia, /privacidade, /termos) use the
    same dark tokens (.aa-dark-page joins the block at the top) plus the serif headings
    and soft violet glow of the home page. Presentation only. */
-.aa-dark-page {
+main.aa-dark-page {
   background:
     radial-gradient(ellipse at 80% 0%, rgb(96 68 116 / .38), transparent 55%),
     radial-gradient(ellipse at 5% 30%, rgb(185 157 120 / .10), transparent 45%),
@@ -585,3 +585,6 @@ main.aa-dark-page h1, main.aa-dark-page h2, main.aa-dark-page h3 {
 }
 main.aa-dark-page h1 { letter-spacing: 0; }
 
+/* Barra de rolagem do navegador também escura nessas páginas, mesmo com preferência clara do aparelho.
+   !important porque applyTheme grava color-scheme no style inline do <html>. */
+html:has(main.aa-dark-page) { color-scheme: dark !important; }
