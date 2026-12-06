@@ -10,18 +10,19 @@ type WorkspaceJourneyGuideProps = {
   hasGrimoires?: boolean;
 };
 
+/** Index of the first hierarchy level not chosen yet (grimório, caderno, capítulo, página). */
+function currentJourneyStep(state: WorkspaceState): number {
+  const chosen = [state.grimoireId, state.notebookId, state.chapterId];
+  const firstMissing = chosen.findIndex((id) => !id);
+  return firstMissing === -1 ? chosen.length : firstMissing;
+}
+
 /**
  * Explain the next editable level of the existing persisted Workspace hierarchy.
  * This guide never performs a write or assumes that creating a page completes a mission.
  */
 export function WorkspaceJourneyGuide({ state, hasGrimoires = true }: WorkspaceJourneyGuideProps) {
-  const selectedStep = !state.grimoireId
-    ? 0
-    : !state.notebookId
-      ? 1
-      : !state.chapterId
-        ? 2
-        : 3;
+  const selectedStep = currentJourneyStep(state);
 
   const instructions = [
     "Selecione um grimório da biblioteca ou crie um novo.",
@@ -61,7 +62,7 @@ export function WorkspaceJourneyGuide({ state, hasGrimoires = true }: WorkspaceJ
         ))}
       </ol>
       <p role="status" aria-live="polite">
-        {selectedStep === 0 && !hasGrimoires ? null : instructions[selectedStep]}
+        {hasGrimoires || selectedStep > 0 ? instructions[selectedStep] : null}
       </p>
       {state.pageId ? (
         <p className="aa-state-copy">

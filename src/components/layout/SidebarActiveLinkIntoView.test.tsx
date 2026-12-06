@@ -13,16 +13,18 @@ describe("SidebarActiveLinkIntoView", () => {
         <SidebarActiveLinkIntoView />
       </div>,
     );
-    const active = container.querySelector<HTMLElement>(".aa-sidebar-link-active")!;
-    const other = container.querySelector<HTMLElement>(".aa-sidebar-link:not(.aa-sidebar-link-active)")!;
+    const active = container.querySelector<HTMLElement>(".aa-sidebar-link-active");
+    const other = container.querySelector<HTMLElement>(".aa-sidebar-link:not(.aa-sidebar-link-active)");
+    if (!active || !other) throw new Error("Sidebar links were not rendered.");
+    const otherScroll = vi.fn();
     active.scrollIntoView = scrollIntoView;
-    other.scrollIntoView = vi.fn();
+    other.scrollIntoView = otherScroll;
 
     // Effects ran on mount before the mocks were attached; run once more.
     render(<SidebarActiveLinkIntoView />, { container: document.createElement("div") });
 
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
-    expect(other.scrollIntoView).not.toHaveBeenCalled();
+    expect(otherScroll).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(document.body);
   });
 });

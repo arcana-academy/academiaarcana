@@ -89,6 +89,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   );
 }
 
+/** One sidebar section: its links, with the current page marked for assistive tech. */
 function SidebarLinks({
   items,
   currentPath,
