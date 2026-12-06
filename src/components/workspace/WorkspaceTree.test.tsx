@@ -159,9 +159,13 @@ describe("WorkspaceTree", () => {
       />,
     );
 
-    expect(screen.getByText("Nenhum grimório ainda")).toBeTruthy();
-    // The call to create the first grimório lives in the Workspace empty card only.
-    expect(screen.queryByText(/Crie seu primeiro grimório/)).toBeNull();
+    // The call to create the first grimório lives in the Workspace empty card
+    // only: the empty tree just states the fact, with no invitation to create.
+    const empty = screen.getByRole("status");
+    expect(empty.textContent).toBe(
+      "Nenhum grimório aindaSeus grimórios aparecerão aqui assim que forem criados.",
+    );
+    expect(empty.textContent).not.toMatch(/\bcri(e|ar)\b/i);
   });
 
   test("collapses and expands a hierarchy group", () => {

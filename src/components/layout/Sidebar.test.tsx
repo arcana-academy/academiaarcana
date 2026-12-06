@@ -38,8 +38,23 @@ describe("Sidebar", () => {
     // Neither folded section holds the current page, so both start closed.
     expect(groups.every((group) => !(group as HTMLDetailsElement).open)).toBe(true);
 
-    const studyLinks = container.querySelectorAll("nav > div .aa-sidebar-link");
-    expect(studyLinks).toHaveLength(8);
+    // Each destination sits in its own section, not just the right number per section.
+    const labelsIn = (section: Element | null | undefined) =>
+      Array.from(section?.querySelectorAll(".aa-sidebar-link") ?? []).map((link) =>
+        link.getAttribute("aria-label"),
+      );
+    expect(labelsIn(container.querySelector("nav > div"))).toEqual([
+      "Santuário",
+      "Academia",
+      "Grimórios",
+      "Workspace",
+      "Cronograma",
+      "Prática",
+      "Missões",
+      "Foco",
+    ]);
+    expect(labelsIn(groups[0])).toEqual(["Streak", "Estatísticas", "Conquistas"]);
+    expect(labelsIn(groups[1])).toEqual(["Amigos", "Perfil", "Personalizar", "Configurações"]);
   });
 
   it("opens the section that holds the current page", () => {

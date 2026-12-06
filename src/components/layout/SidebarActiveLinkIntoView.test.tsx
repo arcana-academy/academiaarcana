@@ -10,7 +10,7 @@ describe("SidebarActiveLinkIntoView", () => {
       <div className="aa-sidebar">
         <a className="aa-sidebar-link" href="/santuario">Santuário</a>
         <a className="aa-sidebar-link aa-sidebar-link-active" href="/configuracoes">Configurações</a>
-        <SidebarActiveLinkIntoView />
+        <SidebarActiveLinkIntoView currentPath="/configuracoes" />
       </div>,
     );
     const active = container.querySelector<HTMLElement>(".aa-sidebar-link-active");
@@ -21,10 +21,34 @@ describe("SidebarActiveLinkIntoView", () => {
     other.scrollIntoView = otherScroll;
 
     // Effects ran on mount before the mocks were attached; run once more.
-    render(<SidebarActiveLinkIntoView />, { container: document.createElement("div") });
+    render(<SidebarActiveLinkIntoView currentPath="/configuracoes" />, {
+      container: document.createElement("div"),
+    });
 
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
     expect(otherScroll).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it("scrolls again after a navigation that keeps the sidebar mounted", () => {
+    const { container, rerender } = render(
+      <div className="aa-sidebar">
+        <a className="aa-sidebar-link aa-sidebar-link-active" href="/santuario">Santuário</a>
+        <SidebarActiveLinkIntoView currentPath="/santuario" />
+      </div>,
+    );
+    const link = container.querySelector<HTMLElement>(".aa-sidebar-link-active");
+    if (!link) throw new Error("Sidebar link was not rendered.");
+    const scrollIntoView = vi.fn();
+    link.scrollIntoView = scrollIntoView;
+
+    rerender(
+      <div className="aa-sidebar">
+        <a className="aa-sidebar-link aa-sidebar-link-active" href="/santuario">Santuário</a>
+        <SidebarActiveLinkIntoView currentPath="/configuracoes" />
+      </div>,
+    );
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 });

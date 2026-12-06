@@ -65,7 +65,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
           <SidebarGroup key={group.id} group={group} currentPath={currentPath} />
         ))}
       </nav>
-      <SidebarActiveLinkIntoView />
+      <SidebarActiveLinkIntoView currentPath={currentPath} />
       <p className="aa-sidebar-motto">
         Conhecimento também é uma forma de magia.
       </p>
