@@ -5,7 +5,7 @@
 ## Último checkpoint: 06/12/2026
 
 **`main`:** `be992b6` (PR #908, squash, 06/12/2026) antes do merge desta atualização [REPO, GitHub, verificado em 06/12/2026]. Os registros de cada lote ficam mais abaixo, em ordem.
-**Atenção:** a PR #885 (AA-007) está no `main` (`58e577a`) com os 2 defeitos confirmados na revisão de 04/12; correção pendente de autorização.
+**AA-007:** os 2 defeitos da #885 foram corrigidos pela PR #894 (`14582d2`, 05/12/2026), que está no `main` e em produção (`a3ec09e`); conferido com testes em 06/12/2026 (ver "Lote “Corrigir AA-007”" no fim).
 **Produção:** Render no commit `a3ec09e` desde o deploy de 06/12/2026 17:17 UTC (ver "Atualização 06/12/2026 (deploy único do lote, autorizado)"); o PR #906 não está em produção; deploy automático desligado [REPO, registro de 06/12/2026].
 
 ## Estado em 04/12/2026
@@ -17,7 +17,7 @@
 ### Frentes abertas
 | Frente | Estado | Onde |
 |---|---|---|
-| AA-007 (logout único + `attemptId`, rascunhos) | Incorporada ao `main` pela PR #885 (`58e577a`, 05/12/2026) com 2 defeitos confirmados; correção pendente | PR #885; registro de 04/12 |
+| AA-007 (logout único + `attemptId`, rascunhos) | No `main` pela PR #885 (`58e577a`); os 2 defeitos confirmados foram corrigidos pela PR #894 (`14582d2`), em produção desde `a3ec09e` | PRs #885 e #894; registros de 04/12 e 06/12 |
 | AA-015 (`/privacidade`, `/termos`) | Rotas candidatas incorporadas ao `main` pela PR #883 (`fcf40ab`); produção não atualizada | PR #883 |
 | AA-001/002/003/005 | UNKNOWN (limites de API) | — |
 | Lacunas técnicas | 23 registradas | `docs/specs/AA-SPEC-GAP-REGISTER.md` |
@@ -454,3 +454,30 @@
 
 ### Estados
 - DRAFT/NO-GO e QA oficial NOT_RUN mantidos. Custo incremental: R$ 0.
+
+---
+
+## Lote "Corrigir AA-007" (06/12/2026)
+
+**Autorização:** 06/12/2026, "Corrigir AA-007" [DOC: conversa com a Fundadora].
+**`main` no início:** `3f614cb` (PR #909) [REPO, GitHub, verificado em 06/12/2026].
+
+### O que foi verificado
+- Os 2 defeitos confirmados em 04/12 já estavam corrigidos pela PR #894 (`14582d2`, merge em 05/12/2026 22:43 UTC, outra frente) [REPO, GitHub]:
+  1. Sessão não identificada: a área de saída mostra "Entrar novamente", que leva ao login sem chamar a ação de saída, depois de avisar para copiar o texto não salvo.
+  2. Sessão já encerrada (`not_authenticated`): a aba isola os rascunhos visíveis e vai ao login, sem a mensagem de saída não confirmada.
+- A #894 está em produção: `14582d2` é ancestral de `a3ec09e`, o commit no ar [REPO, `git merge-base`, 06/12/2026].
+- `/login` não redireciona quem ainda tem sessão (`src/app/login/page.tsx`), então "Entrar novamente" não cria vai-e-volta [REPO].
+- Nenhuma mudança de código foi necessária neste lote.
+
+### Testes realmente executados (local, Node 24)
+- `vitest run` em `src/components/layout/`, `src/lib/auth/actions.test.ts` e nos testes do armazenamento de rascunhos: 11 arquivos / 54 testes passaram, incluindo os 2 testes que cobrem os defeitos [EXEC, 06/12/2026].
+- Suíte completa, typecheck, lint, build e E2E: não executados (lote só de documentação); a cargo da CI.
+
+### Observações (não são defeitos confirmados)
+- "Entrar novamente" não apaga os cookies de sessão do navegador. Se a sessão ainda existir no servidor e a falha de identificação tiver sido passageira, quem usa um computador compartilhado pode achar que saiu sem ter saído. Avaliar com a Fundadora se vale um lote próprio.
+- Pendências de revisão da #885 ainda não tratadas: atrito da revisão em toda saída comum e dois botões com a mesma ação ("Cancelar e continuar estudando" e "Voltar para verificar meus estudos").
+- Correção do registro de 05/12: depois do merge da #892, o `main` passou a `f20d9a5` (o registro cita `bec61d7`, anterior ao merge) [REPO, GitHub].
+
+### Estados
+- DRAFT/NO-GO e QA oficial NOT_RUN mantidos. Sem ações no Supabase ou no Render. Custo incremental: R$ 0.
