@@ -34,9 +34,9 @@ grant execute on function pg_temp.uid(text) to authenticated;
 
 -- 1 = professora, 2 = quem tenta adivinhar, 3 = outra pessoa.
 insert into auth.users (id, email) values
-(pg_temp.uid('1'), 'prof-limite@example.test'),
-(pg_temp.uid('2'), 'tentativas@example.test'),
-(pg_temp.uid('3'), 'outra@example.test');
+  (pg_temp.uid('1'), 'prof-limite@example.test'),
+  (pg_temp.uid('2'), 'tentativas@example.test'),
+  (pg_temp.uid('3'), 'outra@example.test');
 
 select extensions.ok(
   not has_table_privilege(
@@ -48,7 +48,10 @@ select extensions.ok(
 select pg_temp.act('1');
 set local role authenticated;
 create temp table _room on commit drop as
-select * from public.create_classroom('Turma do limite');
+select
+  c.id,
+  c.join_code
+from public.create_classroom('Turma do limite') as c;
 reset role;
 grant select on _room to authenticated;
 
@@ -61,12 +64,14 @@ select extensions.is(
   'código errado devolve NULL'
 );
 select public.join_classroom('ZZZZZZZZ')
-  from generate_series(1, 9);
+from generate_series(1, 9);
 reset role;
 
 select extensions.is(
-  (select a.attempt_count from private.classroom_join_attempts as a
-    where a.subject_id = pg_temp.uid('2')),
+  (
+    select a.attempt_count from private.classroom_join_attempts as a
+    where a.subject_id = pg_temp.uid('2')
+  ),
   10,
   'os erros ficam contados (não são desfeitos)'
 );
@@ -83,8 +88,10 @@ select extensions.throws_ok(
 reset role;
 
 select extensions.is(
-  (select count(*)::int from public.classroom_members as m
-    where m.member_id = pg_temp.uid('2')),
+  (
+    select count(*)::int from public.classroom_members as m
+    where m.member_id = pg_temp.uid('2')
+  ),
   0,
   'quem passou do limite não entrou na sala'
 );
@@ -101,8 +108,8 @@ reset role;
 
 -- Janela seguinte: a contagem antiga é apagada e a pessoa 2 volta a tentar.
 update private.classroom_join_attempts
-   set window_start = window_start - interval '1 hour'
- where subject_id = pg_temp.uid('2');
+set window_start = window_start - interval '1 hour'
+where subject_id = pg_temp.uid('2');
 
 select pg_temp.act('2');
 set local role authenticated;
@@ -114,8 +121,10 @@ select extensions.is(
 reset role;
 
 select extensions.is(
-  (select count(*)::int from private.classroom_join_attempts as a
-    where a.subject_id = pg_temp.uid('2')),
+  (
+    select count(*)::int from private.classroom_join_attempts as a
+    where a.subject_id = pg_temp.uid('2')
+  ),
   1,
   'só a janela atual fica guardada'
 );
@@ -128,5 +137,5 @@ select extensions.throws_ok(
 );
 reset role;
 
-select * from extensions.finish();
+select extensions.finish();
 rollback;
