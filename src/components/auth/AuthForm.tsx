@@ -104,6 +104,30 @@ function newPasswordErrors(values: AuthFieldValues): FieldErrors {
   return errors;
 }
 
+/** Só o e-mail, como objeto de erros (vazio quando está certo). */
+function emailErrors(values: AuthFieldValues): FieldErrors {
+  const email = emailError(values.email.trim());
+  return email ? { email } : {};
+}
+
+/** Confirmação de 16 anos ou mais, exigida apenas no cadastro. */
+function ageErrors(values: AuthFieldValues): FieldErrors {
+  return values.ageConfirmed === true
+    ? {}
+    : { ageConfirmed: AGE_CONFIRMATION_REQUIRED_ERROR };
+}
+
+/** Regras de cada tela: quais validações se somam em cada modo. */
+const VALIDATORS: Record<AuthMode, Array<(values: AuthFieldValues) => FieldErrors>> = {
+  login: [
+    emailErrors,
+    (values) => (values.password ? {} : { password: PASSWORD_REQUIRED_ERROR }),
+  ],
+  signup: [emailErrors, newPasswordErrors, ageErrors],
+  recover: [emailErrors],
+  "update-password": [newPasswordErrors],
+};
+
 /**
  * Valida os campos do formulário de acesso no navegador, antes de chamar o Supabase.
  * Retorna uma mensagem por campo com problema; objeto vazio quando tudo está certo.
@@ -112,28 +136,7 @@ export function validateAuthFields(
   mode: AuthMode,
   values: AuthFieldValues,
 ): FieldErrors {
-  const errors: FieldErrors = {};
-
-  if (mode !== "update-password") {
-    const email = emailError(values.email.trim());
-    if (email) {
-      errors.email = email;
-    }
-  }
-
-  if (mode === "login" && !values.password) {
-    errors.password = PASSWORD_REQUIRED_ERROR;
-  }
-
-  if (mode === "signup" || mode === "update-password") {
-    Object.assign(errors, newPasswordErrors(values));
-  }
-
-  if (mode === "signup" && values.ageConfirmed !== true) {
-    errors.ageConfirmed = AGE_CONFIRMATION_REQUIRED_ERROR;
-  }
-
-  return errors;
+  return Object.assign({}, ...VALIDATORS[mode].map((validate) => validate(values)));
 }
 
 /** Resume quantos campos precisam de revisão, para o aviso geral do formulário. */
