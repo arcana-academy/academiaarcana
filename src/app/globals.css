@@ -345,6 +345,38 @@ p {
     transparent;
 }
 
+/* WCAG 2.4.1: hidden until focused, then shown above the sidebar. */
+.aa-skip-link {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.aa-skip-link:focus-visible {
+  position: fixed;
+  top: var(--aa-spacing-sm);
+  left: var(--aa-spacing-sm);
+  z-index: 1000;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  padding: var(--aa-spacing-sm) var(--aa-spacing-md);
+  border-radius: var(--aa-radius-md);
+  background: var(--aa-surfaces-elevated);
+  color: var(--aa-text-primary);
+  outline: 3px solid var(--aa-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The content wrapper only receives focus from the skip link; it is not a control. */
+#conteudo-principal:focus {
+  outline: none;
+}
+
 .aa-shell-main {
   min-width: 0;
   display: grid;

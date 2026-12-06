@@ -228,3 +228,24 @@
 
 ### Pendências
 - QA oficial (NOT_RUN); merge e deploy exigem autorização específica.
+
+---
+
+## Lote atalho "Pular para o conteúdo principal" — WCAG 2.4.1 (06/12/2026)
+
+**Base:** `main` em `abf5113` [REPO, verificado em 06/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos.
+**Autorização:** 06/12/2026, cartão "GO: PR em rascunho atalho" (commit, push e PR draft). Merge e deploy não autorizados por este cartão. Produção segue em `b3cf7a6`.
+**Escopo:** só a moldura das páginas autenticadas. Sem banco, sem migração, sem dependência nova, custo R$ 0.
+
+### O que mudou
+- `src/components/layout/AuthenticatedShell.tsx`: link "Pular para o conteúdo principal" como primeiro elemento focável; o conteúdo ganha `id="conteudo-principal"` e `tabIndex={-1}`.
+- `src/app/globals.css`: o link fica oculto até receber foco pelo teclado; aparece no canto com anel de foco dos tokens do design system.
+- `src/components/layout/AuthenticatedShell.test.tsx`: teste novo (o link vem antes de toda navegação e aponta para o conteúdo, que contém o título e não contém o menu).
+- `package.json`: esse arquivo de teste entra em `test:a11y`.
+
+### Testes realmente executados (local, Node 24.23.0) [EXEC, 06/12/2026]
+- `npm run typecheck` e `npm run lint`: sem erros. `npm test`: 316 arquivos, 2196 testes, todos passaram. `npm run test:a11y`: 10 arquivos, 49 testes, todos passaram.
+- `npm run build` e `npm run test:e2e`: a cargo da CI da PR.
+
+### Pendências
+- QA oficial (NOT_RUN); merge e deploy exigem autorização específica. Antes do deploy, confirmar com a Fundadora o SHA exato da `main`.

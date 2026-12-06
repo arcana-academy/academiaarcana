@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { AuthenticatedShell } from "./AuthenticatedShell";
+import { AuthenticatedShell, MAIN_CONTENT_ID } from "./AuthenticatedShell";
 
 vi.mock("./VerifiedSignOutBoundary", () => ({
   VerifiedSignOutBoundary: () => <button type="button">Sair</button>,
@@ -79,5 +79,29 @@ describe("AuthenticatedShell", () => {
     const topbar = container.querySelector(".aa-topbar-context");
     expect(topbar).toHaveTextContent("Academia Arcana/Amigos");
     expect(topbar).not.toHaveTextContent("Jornada de aprendizagem");
+  });
+
+  it("offers a skip link to the main content before any navigation (WCAG 2.4.1)", () => {
+    const { container } = render(
+      <AuthenticatedShell currentPath="/santuario">
+        <main>
+          <h1>Seu Santuário de aprendizagem</h1>
+        </main>
+      </AuthenticatedShell>,
+    );
+
+    const skipLink = screen.getByRole("link", { name: "Pular para o conteúdo principal" });
+    const firstLink = container.querySelector("a");
+    expect(firstLink).toBe(skipLink);
+    expect(skipLink).toHaveAttribute("href", `#${MAIN_CONTENT_ID}`);
+
+    const target = container.querySelector(`#${MAIN_CONTENT_ID}`);
+    expect(target).toHaveAttribute("tabindex", "-1");
+    expect(target).toContainElement(
+      screen.getByRole("heading", { name: "Seu Santuário de aprendizagem" }),
+    );
+    expect(target).not.toContainElement(
+      screen.getByRole("navigation", { name: "Navegação principal" }),
+    );
   });
 });
