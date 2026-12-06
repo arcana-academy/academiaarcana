@@ -465,6 +465,12 @@
 .aa-auth-field-error { margin: 0; color: #FFC2B8; font-size: .9rem; font-weight: 600; line-height: 1.5; }
 .aa-auth-field-error::before { content: "⚠ "; }
 .aa-auth-input[aria-invalid="true"] { border-color: #FF9E8F; box-shadow: 0 0 0 1px #FF9E8F; }
+/* Confirmação de idade 16+ no cadastro (AA-011 4.9): caixa com alvo de 24px (WCAG 2.5.8). */
+.aa-auth-checkbox { display: flex; align-items: center; gap: .6rem; }
+.aa-auth-checkbox input { width: 1.5rem; height: 1.5rem; margin: 0; flex: none; accent-color: #EBD3A3; cursor: pointer; }
+.aa-auth-checkbox input:focus-visible { outline: 3px solid #EBD3A3; outline-offset: 2px; }
+.aa-auth-checkbox input[aria-invalid="true"] { outline: 2px solid #FF9E8F; outline-offset: 2px; }
+.aa-auth-checkbox label { cursor: pointer; }
 .aa-auth-message { margin: 0; color: var(--aa-text-primary); line-height: 1.6; }
 .aa-auth-message-error { padding: .6rem .8rem; border: 1px solid #FF9E8F; border-radius: .55rem; background: rgb(255 158 143 / .08); color: #FFD6CF; }
 

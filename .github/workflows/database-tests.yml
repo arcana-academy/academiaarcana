@@ -68,6 +68,10 @@ jobs:
         id: teacher_class_tests
         run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/teacher_class_contract_c16.test.sql
 
+      - name: Run classrooms and mentorship (lote 1) database tests
+        id: classrooms_mentorships_tests
+        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/classrooms_mentorships_v1.test.sql
+
       - name: Run Feedback Hub database privilege tests
         id: feedback_privileges_tests
         run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/feedback_hub_privileges.test.sql

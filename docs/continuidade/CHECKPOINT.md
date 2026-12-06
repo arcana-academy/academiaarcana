@@ -395,9 +395,39 @@
 
 ---
 
+## Lote 1 "Acessos por vínculo": salas e mentoria (banco) + revisão AA-011 (06/12/2026)
+
+**Base:** `main` em `759408d` [REPO, 06/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos. Migração **não aplicada** em nenhum banco remoto.
+**Autorizações:** 06/12/2026, cartão "Como os acessos de aluno, professor, mentor e pais devem funcionar?" → "Um login, acessos por vínculo"; mensagem da Fundadora: "Autorizo o lote 1 em PR rascunho e a revisão AA-011". Merge, aplicação da migração e deploy **não** autorizados.
+
+### O que mudou
+- `supabase/migrations/20261206090000_classrooms_mentorships_v1.sql`: tabelas `classrooms`, `classroom_members` (coluna `membership_role`), `mentorship_links`; RLS; só leitura direta para `authenticated`; escrita por 8 funções públicas (`create_classroom`, `join_classroom`, `leave_classroom`, `set_classroom_student_status`, `archive_classroom`, `request_mentorship`, `respond_mentorship`, `end_mentorship`) com núcleo em `private`. Sem nomes, e-mails, idade ou responsáveis.
+- `supabase/tests/database/classrooms_mentorships_v1.test.sql` (41 asserções) e passo novo em `.github/workflows/database-tests.yml`.
+- `src/core/architecture/data-ownership.ts` (+teste): donos das 3 tabelas.
+- `docs/architecture/AA-ARCH-ACESSOS-POR-VINCULO-ADR-V01.md`: decisão, matriz de acesso, respostas propostas às DEP-C17-01–08 (continuam PROPOSTAS até a Fundadora ratificar, exceto o modelo, já decidido).
+- `docs/security/AA-011-REVISAO-PRIVACIDADE-MENORES-V01-DRAFT-20261206.md`: inventário, leis (LGPD art. 14; ECA Digital em vigor desde 17/03/2026), controles recomendados, perguntas para jurídico. AA-011 continua HOLD.
+
+### Testes realmente executados [EXEC, 06/12/2026]
+- PostgreSQL 16 local descartável com simulação mínima do `auth` do Supabase + pgTAP: migração aplicada sem erro; 41/41 asserções passaram. Teste de mutação: trocar a política de leitura de membros por `using (true)` fez 2 asserções falharem (o teste detecta vazamento).
+- `tsc --noEmit`, `eslint .`: sem erros. `vitest run`: 316 arquivos, 2197 testes passaram. Ambiente com Node 22 (o projeto pede 24; instalação com `--force`).
+- Não executados aqui: cadeia completa de migrações no Supabase local e `supabase test db` (ficam a cargo da CI do PR); build e e2e (lote sem tela).
+
+### Pendências
+- Ratificar as respostas DEP-C17-02 a 08 (ADR) ao revisar o PR.
+- Achado AA-011: cadastro aberto sem pergunta de idade; ECA Digital exige vínculo com responsável para contas até 16 anos. Decisão da Fundadora sobre a medida imediata (item 4.9 da revisão) e encaminhamento jurídico.
+- Próximo lote (2): ligar as telas de Turmas a estes dados, com limite de tentativas do código.
+
+### Adendo 06/12/2026 — aviso de cadastro 16+ (AA-011, item 4.9)
+- Autorização [DOC]: a Fundadora escolheu "Sim, aviso de 16+ agora" no cartão de decisão de 06/12/2026 (confirmação no cadastro, em PR rascunho, até existir o vínculo com pais). Merge, migração em produção e deploy continuam NÃO autorizados.
+- Arquivos: `src/components/auth/AuthForm.tsx` (caixa obrigatória "Tenho 16 anos ou mais" só no cadastro, com explicação ligada ao campo, erro acessível e foco; grava apenas `age_confirmation: "AA-011-16PLUS-V01"` nos metadados da conta, sem data de nascimento), `src/app/arcana-visual-approved.css` (estilo da caixa, alvo de 24px), `src/components/auth/AuthForm.test.tsx` (5 testes novos; 3 testes de cadastro passam a marcar a caixa).
+- Testes [EXEC, 06/12/2026]: `vitest run` completo 2202/2202 passaram (inclui os de acessibilidade do formulário); `tsc --noEmit` e `eslint src/components/auth` sem erros; captura de tela em servidor local (`next dev`, Supabase fictício) mostrando o erro na tela de cadastro.
+- Limitação [HIP]: é autodeclaração; não verifica idade. Não substitui o vínculo com responsáveis (lotes 4–5) nem o parecer jurídico. AA-011 continua HOLD.
+
+---
+
 ## Registro de lote: 04–06/12/2026 (merge da PR #888 e conferência das variáveis do Render)
 
-**Autorizações:** 04/12/2026, "Ok pode fazer": merge da PR #888 (decisão de hospedagem). 06/12/2026, "Aprovado": PR em rascunho registrando este lote neste checkpoint [DOC: thread do projeto].
+**Autorizações:** 04/12/2026, "Ok pode fazer": merge da PR #888 (decisão de hospedagem). 06/12/2026, "Aprovado": PR em rascunho registrando este lote neste checkpoint; 06/12/2026, cartão "Sim, merge do PR 909": merge desta PR após os checks obrigatórios, sem deploy [DOC: thread do projeto].
 
 ### Ações externas feitas
 - PR #888 incorporada ao `main` por squash em 04/12/2026: `main` → `9a63485`, depois de atualizar a branch com o `main` e de os 6 checks obrigatórios passarem no commit `f5054ff` [REPO, GitHub, 04/12/2026]. Arquivo: `docs/continuidade/CHECKPOINT.md`. Antes do merge, 2 apontamentos da revisão automática foram corrigidos: SHA do `main` desatualizado e a dado.cloud, que tem plano grátis e faltava na comparação de hospedagem.
