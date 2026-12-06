@@ -199,11 +199,15 @@ describe("AuthForm", () => {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "student@example.com" } });
     fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "correct-password" } });
     fireEvent.change(screen.getByLabelText("Confirmar senha"), { target: { value: "correct-password" } });
+    fireEvent.click(screen.getByLabelText("Tenho 16 anos ou mais"));
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     await waitFor(() => {
       expect(signUp).toHaveBeenCalledWith(expect.objectContaining({
         email: "student@example.com", password: "correct-password",
-        options: expect.objectContaining({ emailRedirectTo: expect.stringContaining("/auth/callback?next=/") }),
+        options: expect.objectContaining({
+          emailRedirectTo: expect.stringContaining("/auth/callback?next=/"),
+          data: { age_confirmation: "AA-011-16PLUS-V01" },
+        }),
       }));
     });
   });
@@ -246,6 +250,7 @@ describe("AuthForm", () => {
     fireEvent.change(screen.getByLabelText("Confirmar senha"), {
       target: { value: "secure-password" },
     });
+    fireEvent.click(screen.getByLabelText("Tenho 16 anos ou mais"));
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
 
     await waitFor(() => {
@@ -267,6 +272,7 @@ describe("AuthForm", () => {
     fireEvent.change(screen.getByLabelText("Confirmar senha"), {
       target: { value: "secure-password" },
     });
+    fireEvent.click(screen.getByLabelText("Tenho 16 anos ou mais"));
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
 
     await waitFor(() => {
@@ -278,6 +284,67 @@ describe("AuthForm", () => {
 
     expect(push).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  describe("AA-011 — cadastro a partir de 16 anos (aviso provisório)", () => {
+    function fillValidSignup() {
+      fireEvent.change(screen.getByLabelText("Email"), { target: { value: "student@example.com" } });
+      fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "secure-password" } });
+      fireEvent.change(screen.getByLabelText("Confirmar senha"), { target: { value: "secure-password" } });
+    }
+
+    it("shows the 16+ confirmation unchecked with the explanation linked to it", () => {
+      render(<AuthForm mode="signup" />);
+      const checkbox = screen.getByRole("checkbox", { name: "Tenho 16 anos ou mais" });
+      expect(checkbox).not.toBeChecked();
+      expect(checkbox).toHaveAccessibleDescription(/a partir de 16 anos/);
+    });
+
+    it("blocks signup without the confirmation, explains why and focuses the box", () => {
+      render(<AuthForm mode="signup" />);
+      fillValidSignup();
+      fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+
+      const checkbox = screen.getByRole("checkbox", { name: "Tenho 16 anos ou mais" });
+      expect(signUp).not.toHaveBeenCalled();
+      expect(checkbox).toHaveAttribute("aria-invalid", "true");
+      expect(checkbox).toHaveAccessibleDescription(
+        /confirme que você tem 16 anos ou mais/,
+      );
+      expect(checkbox).toHaveFocus();
+      expect(screen.getByRole("alert")).toHaveTextContent("Revise o campo destacado abaixo.");
+    });
+
+    it("clears the error when the box is checked and then lets the signup go through", async () => {
+      render(<AuthForm mode="signup" />);
+      fillValidSignup();
+      fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+      const checkbox = screen.getByRole("checkbox", { name: "Tenho 16 anos ou mais" });
+
+      fireEvent.click(checkbox);
+      expect(checkbox).not.toHaveAttribute("aria-invalid");
+      fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+
+      await waitFor(() => expect(signUp).toHaveBeenCalledTimes(1));
+    });
+
+    it("does not ask for the confirmation outside signup", () => {
+      const { rerender } = render(<AuthForm mode="login" />);
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+      rerender(<AuthForm mode="recover" />);
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+      rerender(<AuthForm mode="update-password" />);
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+      expect(
+        validateAuthFields("login", { email: "a@b.co", password: "x", confirmPassword: "" }).ageConfirmed,
+      ).toBeUndefined();
+    });
+
+    it("requires the confirmation in the validation used before calling Supabase", () => {
+      const values = { email: "a@b.co", password: "secure-password", confirmPassword: "secure-password" };
+      expect(validateAuthFields("signup", values).ageConfirmed).toBeDefined();
+      expect(validateAuthFields("signup", { ...values, ageConfirmed: true })).toEqual({});
+    });
   });
 
   it("updates the password when confirmation matches", async () => {
