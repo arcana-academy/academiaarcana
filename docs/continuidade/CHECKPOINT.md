@@ -306,3 +306,28 @@
 ### Pendências
 - QA oficial (NOT_RUN); merge e deploy exigem autorização específica. Antes do deploy, confirmar o SHA exato da `main`.
 - Itens restantes do relatório: 1 (tema da página inicial), 5 (rolagem do menu), 6 (Workspace vazio repete mensagem), 7 (título de `/ordenar-estudo`).
+
+---
+
+## Lote "Redesenho visual": página inicial e Santuário no tema Dark Fantasy Arcane (06/12/2026)
+
+**Base:** branch do PR #899 (`claude/aa-santuario-topo-1796525822`, `8b54631`), que já contém a `main` em `4ef49a8` [REPO, 06/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos.
+**Autorização:** 06/12/2026, cartão "Aprova esta direção visual para eu aplicar no site em um PR rascunho?" → "Sim, aplicar em PR rascunho" (branch, commit e PR rascunho). Merge e deploy não autorizados.
+**Origem:** acervo visual enviado pela Fundadora (zip, 23 arquivos; referência principal `04-referencias-conceituais/Academia Arcana: Portal do Conhecimento.png`). Prévia aprovada: `/mnt/project-files/redesenho-visual/`. Sem banco, sem migração, sem dependência nova, custo R$ 0.
+
+### O que mudou
+- `src/components/generated/AcademiaArcanaLanding.generated.tsx` e `.module.css`: nova página inicial escura (herói "Academia Arcana — O Portal do Conhecimento", seções de pergaminho, molduras com cantos ornamentados, "O que você vai encontrar", "O Grande Átrio", "Como funciona", chamada final, rodapé). Sempre escura, não segue mais a preferência clara do aparelho (item 1 do relatório de revisão). Sem depoimentos (a referência trazia depoimentos fictícios).
+- `src/app/arcana-visual-approved.css`: bloco C107 com as cores da página inicial (`.aa-home`, o teste de tokens proíbe cores literais em CSS Modules) e molduras/títulos serifados do Santuário (só apresentação).
+- `public/assets/visual/aa-home-biblioteca-gotica*.webp` (convertida de "Biblioteca gótica à luz de velas", do acervo) e `public/assets/visual/home/aa-home-resource-1..5.webp` (do acervo, sem alteração).
+- `tests/e2e/smoke.spec.ts`: textos novos (título "Academia Arcana", botões "Criar minha conta" e "Explorar a Academia").
+
+### Testes realmente executados (local, Node 24.23.0) [EXEC, 06/12/2026]
+- `npm run typecheck`, `npm run lint`: sem erros. `npm test`: 316 arquivos, 2197 testes, todos passaram (depois de corrigir 2 falhas do teste de tokens: cores literais no CSS Module e tamanhos de ícone). `npm run test:a11y`: passou.
+- `npm run build`: sucesso (ambiente mínimo, sem variáveis de credencial).
+- Playwright (Chromium do ambiente): `smoke`, `runtime-smoke`, `design-system-a11y` e `design-system-visual` com 18 de 19 passando. A falha é "all 40 themes match deterministic visual baselines" (página `/design-system`, não alterada). Ela falha igual na `main` `4ef49a8` neste ambiente (diferença de renderização do navegador), então não foi causada por este lote.
+- Sem horizontal overflow em 390 px e 1440 px (início e Santuário). Fotos do resultado: `/mnt/project-files/redesenho-visual/resultado/`.
+
+### Pendências
+- Confirmar com a Fundadora a autoria/licença das imagens do acervo (geradas por ela) antes de qualquer publicação.
+- Merge exige antes o merge do PR #899 (este PR é construído sobre ele); deploy exige autorização específica.
+- QA oficial (NOT_RUN).
