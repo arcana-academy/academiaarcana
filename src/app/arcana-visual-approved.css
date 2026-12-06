@@ -124,7 +124,7 @@
   background: linear-gradient(170deg, #24182F, #100D18 62%);
   border-right: 1px solid rgb(185 157 120 / .28);
 }
-.aa-shell .aa-sidebar-brand { flex-direction: column; align-items: stretch; gap: .6rem; border-bottom: 1px solid rgb(185 157 120 / .2); padding-bottom: 1.2rem; }
+.aa-shell .aa-sidebar-brand { position: relative; flex-direction: column; align-items: stretch; gap: .6rem; border-bottom: 1px solid rgb(185 157 120 / .2); padding-bottom: 1.2rem; }
 .aa-shell .aa-brand-kicker { color: #D2B08E; }
 .aa-shell .aa-brand-name { color: #EDE3D9; }
 .aa-shell .aa-sidebar-nav { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
@@ -132,7 +132,7 @@
 .aa-shell .aa-sidebar-link { display: flex; align-items: center; gap: .8rem; min-height: 2.75rem; border: 1px solid transparent; border-radius: .55rem; padding: .55rem .75rem; color: #E2D6E7; text-decoration: none; }
 .aa-shell .aa-sidebar-link svg { flex: 0 0 auto; color: #DABF95; }
 .aa-shell .aa-sidebar-link:hover { background: rgb(96 68 116 / .32); }
-.aa-shell .aa-sidebar-link-active { border-color: #CBA477; background: linear-gradient(90deg, #533A5E, #2A1A32); color: #FFF1D9; box-shadow: inset 2px 0 0 #D8B581; }
+.aa-shell .aa-sidebar-link-active { border-color: #CBA477; background: linear-gradient(90deg, #533A5E, #2A1A32); color: #FFF1D9; box-shadow: inset 3px 0 0 #E2C795, inset 0 0 0 1px rgb(185 157 120 / .4); }
 .aa-sidebar-motto { margin-top: auto; padding: 1.7rem .8rem .6rem; border-top: 1px solid rgb(185 157 120 / .24); color: #E1C69D; font: italic 1.07rem/1.5 Georgia, serif; text-align: center; }
 .aa-shell .aa-topbar { background: rgb(17 12 25 / .94); border-bottom-color: rgb(185 157 120 / .26); }
 .aa-shell .aa-topbar-context { color: #DBCEDE; }
@@ -519,8 +519,6 @@
 .aa-shell .aa-sanctuary-shortcut:nth-child(even) { background: linear-gradient(160deg, #173236, #0F1C20); }
 .aa-shell .aa-sanctuary-shortcut:hover { border-color: #E2C795; background: #3D2B48; }
 .aa-shell .aa-sanctuary-shortcut strong { font-size: 1.35rem; color: #F1D9AE; }
-.aa-shell .aa-sidebar-brand { position: relative; }
-.aa-shell .aa-sidebar-link-active { box-shadow: inset 3px 0 0 #E2C795, inset 0 0 0 1px rgb(185 157 120 / .4); }
 @media (forced-colors: active) {
   .aa-shell .aa-sanctuary-hero::before, .aa-shell .aa-sanctuary-hero::after,
   .aa-shell .aa-sanctuary-command-primary::before, .aa-shell .aa-sanctuary-command-primary::after,
