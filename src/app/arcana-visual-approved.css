@@ -54,6 +54,10 @@
   background: linear-gradient(0deg, #110B1B 0%, transparent 45%),
     linear-gradient(110deg, rgb(17 10 24 / .12), rgb(17 10 24 / .42)),
     url('/assets/visual/aa-login-ambiente-approved.webp') center / cover no-repeat, #161020;
+  /* C108: .aa-auth-screen centres grid items; without stretch the panel shrank to its
+     content (a 48px strip on phones, where the text is hidden). */
+  justify-self: stretch;
+  align-self: stretch;
 }
 .aa-auth-story::after {
   content: '';
@@ -568,7 +572,7 @@
 /* C109 — public pages outside the shell (/experiencia, /privacidade, /termos) use the
    same dark tokens (.aa-dark-page joins the block at the top) plus the serif headings
    and soft violet glow of the home page. Presentation only. */
-.aa-dark-page {
+main.aa-dark-page {
   background:
     radial-gradient(ellipse at 80% 0%, rgb(96 68 116 / .38), transparent 55%),
     radial-gradient(ellipse at 5% 30%, rgb(185 157 120 / .10), transparent 45%),
@@ -581,6 +585,9 @@ main.aa-dark-page h1, main.aa-dark-page h2, main.aa-dark-page h3 {
 }
 main.aa-dark-page h1 { letter-spacing: 0; }
 
+/* Barra de rolagem do navegador também escura nessas páginas, mesmo com preferência clara do aparelho.
+   !important porque applyTheme grava color-scheme no style inline do <html>. */
+html:has(main.aa-dark-page) { color-scheme: dark !important; }
 
 /* C110 — páginas internas com o mesmo título do Santuário (Cormorant dourado), para que as 23 telas
    do shell tenham uma única família tipográfica de título. Somente apresentação. */
