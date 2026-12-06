@@ -169,6 +169,8 @@ export class SupabaseClassroomRepository {
     if (error) {
       // Códigos definidos nas migrações de salas (lotes 1 e 2).
       if (error.code === "AA429") return { status: "rate_limited" };
+      // Lote 1 (antes da migração do lote 2) respondia código inexistente com erro.
+      if (error.code === "P0002") return { status: "not_found" };
       if (error.code === "42501") return { status: "removed" };
       if (error.code === "22023") return { status: "already_teacher" };
       throw new Error(error.message);

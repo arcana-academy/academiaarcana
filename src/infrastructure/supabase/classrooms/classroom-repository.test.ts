@@ -85,6 +85,7 @@ describe("SupabaseClassroomRepository", () => {
   it.each([
     [{ data: "room-1", error: null }, { status: "joined", classroomId: "room-1" }],
     [{ data: null, error: null }, { status: "not_found" }],
+    [{ data: null, error: { code: "P0002", message: "Sala não encontrada." } }, { status: "not_found" }],
     [{ data: null, error: { code: "AA429", message: "Muitas tentativas" } }, { status: "rate_limited" }],
     [{ data: null, error: { code: "42501", message: "negado" } }, { status: "removed" }],
     [{ data: null, error: { code: "22023", message: "já professor" } }, { status: "already_teacher" }],
