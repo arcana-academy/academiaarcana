@@ -367,3 +367,9 @@
 - Ratificar as respostas DEP-C17-02 a 08 (ADR) ao revisar o PR.
 - Achado AA-011: cadastro aberto sem pergunta de idade; ECA Digital exige vínculo com responsável para contas até 16 anos. Decisão da Fundadora sobre a medida imediata (item 4.9 da revisão) e encaminhamento jurídico.
 - Próximo lote (2): ligar as telas de Turmas a estes dados, com limite de tentativas do código.
+
+### Adendo 06/12/2026 — aviso de cadastro 16+ (AA-011, item 4.9)
+- Autorização [DOC]: a Fundadora escolheu "Sim, aviso de 16+ agora" no cartão de decisão de 06/12/2026 (confirmação no cadastro, em PR rascunho, até existir o vínculo com pais). Merge, migração em produção e deploy continuam NÃO autorizados.
+- Arquivos: `src/components/auth/AuthForm.tsx` (caixa obrigatória "Tenho 16 anos ou mais" só no cadastro, com explicação ligada ao campo, erro acessível e foco; grava apenas `age_confirmation: "AA-011-16PLUS-V01"` nos metadados da conta, sem data de nascimento), `src/app/arcana-visual-approved.css` (estilo da caixa, alvo de 24px), `src/components/auth/AuthForm.test.tsx` (5 testes novos; 3 testes de cadastro passam a marcar a caixa).
+- Testes [EXEC, 06/12/2026]: `vitest run` completo 2202/2202 passaram (inclui os de acessibilidade do formulário); `tsc --noEmit` e `eslint src/components/auth` sem erros; captura de tela em servidor local (`next dev`, Supabase fictício) mostrando o erro na tela de cadastro.
+- Limitação [HIP]: é autodeclaração; não verifica idade. Não substitui o vínculo com responsáveis (lotes 4–5) nem o parecer jurídico. AA-011 continua HOLD.

@@ -58,4 +58,6 @@ O texto integral da Lei 15.211/2025 e a regulamentação ainda não foram lidos 
 
 ## 6. Estado
 
+Atualização 06/12/2026: a Fundadora decidiu aplicar o item 4.9 agora; a confirmação "Tenho 16 anos ou mais" no cadastro está como código candidato no PR #906 (autodeclaração, sem data de nascimento).
+
 AA-011 continua **HOLD**. Esta revisão entrega o inventário e as recomendações. Para fechar: parecer jurídico, decisão da Fundadora sobre os itens 4.1–4.9, implementação (lotes 4–5) e testes.
