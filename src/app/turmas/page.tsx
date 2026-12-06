@@ -67,6 +67,55 @@ function ClassroomList({ rooms }: { rooms: ClassroomSummary[] }) {
   );
 }
 
+/** Formulário "Entrar em uma turma" com o código de 8 caracteres. */
+function JoinClassroomForm() {
+  return (
+    <form action={joinClassroomAction} className="aa-form">
+      <label htmlFor="turmas-codigo">Código da turma</label>
+      <p id="turmas-codigo-ajuda" className="aa-field-description">
+        São 8 letras e números, como ABCD2345. Peça o código a quem ensina na turma.
+      </p>
+      <input
+        id="turmas-codigo"
+        name="code"
+        className="aa-input"
+        required
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        maxLength={12}
+        aria-describedby="turmas-codigo-ajuda"
+      />
+      <button className="aa-button aa-button-primary" type="submit">
+        Entrar na turma
+      </button>
+    </form>
+  );
+}
+
+/** Formulário "Criar uma turma". */
+function CreateClassroomForm() {
+  return (
+    <form action={createClassroomAction} className="aa-form">
+      <label htmlFor="turmas-nome">Nome da turma</label>
+      <p id="turmas-nome-ajuda" className="aa-field-description">
+        Por exemplo: Matemática 9º ano, manhã. Você recebe um código para compartilhar.
+      </p>
+      <input
+        id="turmas-nome"
+        name="title"
+        className="aa-input"
+        required
+        maxLength={120}
+        aria-describedby="turmas-nome-ajuda"
+      />
+      <button className="aa-button aa-button-primary" type="submit">
+        Criar turma
+      </button>
+    </form>
+  );
+}
+
 /** Página /turmas: minhas turmas, entrar com código e criar turma. */
 export default async function TurmasPage({ searchParams }: TurmasPageProps) {
   const claims = await requireAuthenticatedUser();
@@ -92,47 +141,12 @@ export default async function TurmasPage({ searchParams }: TurmasPageProps) {
 
         <section className="aa-surface aa-sanctuary-section" aria-labelledby="turmas-entrar">
           <h2 id="turmas-entrar">Entrar em uma turma</h2>
-          <form action={joinClassroomAction} className="aa-form">
-            <label htmlFor="turmas-codigo">Código da turma</label>
-            <p id="turmas-codigo-ajuda" className="aa-field-description">
-              São 8 letras e números, como ABCD2345. Peça o código a quem ensina na turma.
-            </p>
-            <input
-              id="turmas-codigo"
-              name="code"
-              className="aa-input"
-              required
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={12}
-              aria-describedby="turmas-codigo-ajuda"
-            />
-            <button className="aa-button aa-button-primary" type="submit">
-              Entrar na turma
-            </button>
-          </form>
+          <JoinClassroomForm />
         </section>
 
         <section className="aa-surface aa-sanctuary-section" aria-labelledby="turmas-criar">
           <h2 id="turmas-criar">Criar uma turma</h2>
-          <form action={createClassroomAction} className="aa-form">
-            <label htmlFor="turmas-nome">Nome da turma</label>
-            <p id="turmas-nome-ajuda" className="aa-field-description">
-              Por exemplo: Matemática 9º ano, manhã. Você recebe um código para compartilhar.
-            </p>
-            <input
-              id="turmas-nome"
-              name="title"
-              className="aa-input"
-              required
-              maxLength={120}
-              aria-describedby="turmas-nome-ajuda"
-            />
-            <button className="aa-button aa-button-primary" type="submit">
-              Criar turma
-            </button>
-          </form>
+          <CreateClassroomForm />
         </section>
       </ArcanaPage>
     </AuthenticatedShell>

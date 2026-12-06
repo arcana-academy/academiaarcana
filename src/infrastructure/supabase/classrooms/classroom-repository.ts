@@ -100,6 +100,20 @@ function failIfError(error: RpcError): void {
   }
 }
 
+/** Traduz um erro conhecido de `join_classroom`; erros inesperados sobem. */
+function joinFailure(error: { code?: string; message: string }): JoinClassroomResult {
+  const status = JOIN_ERROR_STATUS[error.code ?? ""];
+  if (!status) throw new Error(error.message);
+  return { status };
+}
+
+/** Sem erro: um id é entrada feita; NULL é código inexistente ou sala fechada. */
+function joinSuccess(data: unknown): JoinClassroomResult {
+  return typeof data === "string" && data
+    ? { status: "joined", classroomId: data }
+    : { status: "not_found" };
+}
+
 /** Acesso às turmas pelo Supabase, sempre como a pessoa logada (RLS). */
 export class SupabaseClassroomRepository {
   constructor(private readonly supabase: SupabaseClient) {}
@@ -187,15 +201,8 @@ export class SupabaseClassroomRepository {
       p_join_code: joinCode,
     });
 
-    if (error) {
-      const status = JOIN_ERROR_STATUS[error.code ?? ""];
-      if (!status) throw new Error(error.message);
-      return { status };
-    }
-
-    return typeof data === "string" && data
-      ? { status: "joined", classroomId: data }
-      : { status: "not_found" };
+    if (error) return joinFailure(error);
+    return joinSuccess(data);
   }
 
   /** Aluno sai da turma. */
