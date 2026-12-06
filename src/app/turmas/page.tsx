@@ -26,6 +26,21 @@ const PAGE_COPY = {
     "Crie uma turma para ensinar ou entre na turma de alguém com o código que essa pessoa compartilhou.",
 };
 
+/** Aviso de falha de leitura, com botão para tentar de novo. */
+function ClassroomsUnavailable() {
+  return (
+    <div role="alert">
+      <p>Não foi possível carregar suas turmas agora.</p>
+      <form action="/turmas" method="get">
+        <button className="aa-button aa-button-secondary" type="submit">
+          Tentar novamente
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/** Lista das turmas da pessoa, com o papel dela em cada uma. */
 function ClassroomList({ rooms }: { rooms: ClassroomSummary[] }) {
   if (rooms.length === 0) {
     return (
@@ -52,6 +67,7 @@ function ClassroomList({ rooms }: { rooms: ClassroomSummary[] }) {
   );
 }
 
+/** Página /turmas: minhas turmas, entrar com código e criar turma. */
 export default async function TurmasPage({ searchParams }: TurmasPageProps) {
   const claims = await requireAuthenticatedUser();
   const params = (await searchParams) ?? {};
@@ -71,18 +87,7 @@ export default async function TurmasPage({ searchParams }: TurmasPageProps) {
 
         <section className="aa-surface aa-sanctuary-section" aria-labelledby="turmas-minhas">
           <h2 id="turmas-minhas">Suas turmas</h2>
-          {rooms === null ? (
-            <div role="alert">
-              <p>Não foi possível carregar suas turmas agora.</p>
-              <form action="/turmas" method="get">
-                <button className="aa-button aa-button-secondary" type="submit">
-                  Tentar novamente
-                </button>
-              </form>
-            </div>
-          ) : (
-            <ClassroomList rooms={rooms} />
-          )}
+          {rooms === null ? <ClassroomsUnavailable /> : <ClassroomList rooms={rooms} />}
         </section>
 
         <section className="aa-surface aa-sanctuary-section" aria-labelledby="turmas-entrar">

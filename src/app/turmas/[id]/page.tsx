@@ -35,12 +35,37 @@ const STATUS_LABEL: Record<ClassroomStudent["status"], string> = {
   removed: "Removido",
 };
 
+/** Data no formato brasileiro (dd/mm/aaaa). */
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("pt-BR", {
     timeZone: "America/Sao_Paulo",
   });
 }
 
+/** Botão de remover (aluno ativo) ou readmitir (aluno removido). */
+function StudentStatusForm({
+  classroomId,
+  student,
+  label,
+}: {
+  classroomId: string;
+  student: ClassroomStudent;
+  label: string;
+}) {
+  const removing = student.status === "active";
+  return (
+    <form action={setStudentStatusAction}>
+      <input type="hidden" name="classroomId" value={classroomId} />
+      <input type="hidden" name="studentId" value={student.memberId} />
+      <input type="hidden" name="status" value={removing ? "removed" : "active"} />
+      <button className="aa-button aa-button-secondary" type="submit">
+        {removing ? `Remover ${label}` : `Readmitir ${label}`}
+      </button>
+    </form>
+  );
+}
+
+/** Uma linha da lista de alunos, sem nome nem e-mail (AA-011). */
 function StudentRow({
   student,
   position,
@@ -60,23 +85,13 @@ function StudentRow({
         Entrou em {formatDate(student.joinedAt)} · {STATUS_LABEL[student.status]}
       </span>
       {canChange ? (
-        <form action={setStudentStatusAction}>
-          <input type="hidden" name="classroomId" value={room.id} />
-          <input type="hidden" name="studentId" value={student.memberId} />
-          <input
-            type="hidden"
-            name="status"
-            value={student.status === "active" ? "removed" : "active"}
-          />
-          <button className="aa-button aa-button-secondary" type="submit">
-            {student.status === "active" ? `Remover ${label}` : `Readmitir ${label}`}
-          </button>
-        </form>
+        <StudentStatusForm classroomId={room.id} student={student} label={label} />
       ) : null}
     </li>
   );
 }
 
+/** O que quem ensina vê: código, alunos e arquivar. */
 function TeacherSection({ room }: { room: ClassroomDetail }) {
   return (
     <>
@@ -139,6 +154,7 @@ function TeacherSection({ room }: { room: ClassroomDetail }) {
   );
 }
 
+/** O que o aluno vê: desde quando participa e o botão de sair. */
 function StudentSection({ room }: { room: ClassroomDetail }) {
   return (
     <section className="aa-surface aa-sanctuary-section" aria-labelledby="turma-participacao">
@@ -157,6 +173,18 @@ function StudentSection({ room }: { room: ClassroomDetail }) {
   );
 }
 
+/** Textos do topo da página conforme o papel e o estado da turma. */
+function pageCopy(room: ClassroomDetail) {
+  return {
+    eyebrow: room.role === "teacher" ? "Turma · você ensina" : "Turma · você estuda",
+    title: room.title,
+    description: room.archived
+      ? "Turma arquivada."
+      : "Atividades, materiais e conversa da turma chegam nos próximos lotes.",
+  };
+}
+
+/** Página /turmas/[id]: detalhes de uma turma em que a pessoa participa. */
 export default async function TurmaPage({ params, searchParams }: TurmaPageProps) {
   const claims = await requireAuthenticatedUser();
   const { id } = await params;
@@ -167,19 +195,13 @@ export default async function TurmaPage({ params, searchParams }: TurmaPageProps
   const room = await new SupabaseClassroomRepository(supabase).getClassroom(id, claims.sub);
   if (!room) notFound();
 
+  const Section = room.role === "teacher" ? TeacherSection : StudentSection;
+
   return (
     <AuthenticatedShell currentPath="/turmas">
-      <ArcanaPage
-        eyebrow={room.role === "teacher" ? "Turma · você ensina" : "Turma · você estuda"}
-        title={room.title}
-        description={
-          room.archived
-            ? "Turma arquivada."
-            : "Atividades, materiais e conversa da turma chegam nos próximos lotes."
-        }
-      >
+      <ArcanaPage {...pageCopy(room)}>
         <TurmasNotice value={query.aviso} />
-        {room.role === "teacher" ? <TeacherSection room={room} /> : <StudentSection room={room} />}
+        <Section room={room} />
         <p>
           <Link href="/turmas" className="aa-button aa-button-secondary">
             Voltar para Turmas

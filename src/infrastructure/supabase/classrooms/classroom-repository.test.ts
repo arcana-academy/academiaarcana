@@ -17,7 +17,7 @@ function queryReturning(results: Result[]) {
         return builder;
       };
     }
-    builder.maybeSingle = async () => result;
+    builder.maybeSingle = () => Promise.resolve(result);
     builder.then = (resolve: (value: Result) => unknown) => resolve(result);
     return builder;
   };
@@ -90,7 +90,7 @@ describe("SupabaseClassroomRepository", () => {
     [{ data: null, error: { code: "42501", message: "negado" } }, { status: "removed" }],
     [{ data: null, error: { code: "22023", message: "já professor" } }, { status: "already_teacher" }],
   ])("entrar com código traduz a resposta do banco %#", async (response, expected) => {
-    const rpc = vi.fn(async () => response);
+    const rpc = vi.fn(() => Promise.resolve(response));
     const repository = new SupabaseClassroomRepository({ rpc } as unknown as SupabaseClient);
 
     expect(await repository.joinClassroom("ABCD2345")).toEqual(expected);
@@ -98,14 +98,14 @@ describe("SupabaseClassroomRepository", () => {
   });
 
   it("propaga erros inesperados do banco", async () => {
-    const rpc = vi.fn(async () => ({ data: null, error: { code: "XX000", message: "falha" } }));
+    const rpc = vi.fn(() => Promise.resolve({ data: null, error: { code: "XX000", message: "falha" } }));
     const repository = new SupabaseClassroomRepository({ rpc } as unknown as SupabaseClient);
     await expect(repository.joinClassroom("ABCD2345")).rejects.toThrow("falha");
     await expect(repository.leaveClassroom("room-1")).rejects.toThrow("falha");
   });
 
   it("criar turma devolve o identificador da sala criada", async () => {
-    const rpc = vi.fn(async () => ({ data: { id: "room-9" }, error: null }));
+    const rpc = vi.fn(() => Promise.resolve({ data: { id: "room-9" }, error: null }));
     const repository = new SupabaseClassroomRepository({ rpc } as unknown as SupabaseClient);
     expect(await repository.createClassroom("Física")).toBe("room-9");
     expect(rpc).toHaveBeenCalledWith("create_classroom", { p_title: "Física" });

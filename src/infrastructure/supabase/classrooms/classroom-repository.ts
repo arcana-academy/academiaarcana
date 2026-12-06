@@ -60,13 +60,26 @@ type MemberRow = {
   joined_at: string;
 };
 
+/**
+ * Códigos de erro das funções de turma (migrações dos lotes 1 e 2).
+ * P0002: o lote 1, antes da migração do lote 2, respondia código inexistente com erro.
+ */
+const JOIN_ERROR_STATUS: Record<string, Exclude<JoinClassroomResult["status"], "joined">> = {
+  AA429: "rate_limited",
+  P0002: "not_found",
+  "42501": "removed",
+  "22023": "already_teacher",
+};
+
 type RpcError = { code?: string; message: string } | null;
 
+/** O Supabase pode devolver a turma ligada como objeto ou lista; pega a primeira. */
 function firstClassroom(value: MembershipRow["classrooms"]): ClassroomRow | null {
   if (Array.isArray(value)) return value[0] ?? null;
   return value;
 }
 
+/** Converte a linha de participação no resumo usado pelas telas. */
 function toSummary(row: MembershipRow): ClassroomSummary | null {
   const room = firstClassroom(row.classrooms);
   if (!room) return null;
@@ -80,15 +93,18 @@ function toSummary(row: MembershipRow): ClassroomSummary | null {
   };
 }
 
+/** Transforma o erro do Supabase em exceção. */
 function failIfError(error: RpcError): void {
   if (error) {
     throw new Error(error.message);
   }
 }
 
+/** Acesso às turmas pelo Supabase, sempre como a pessoa logada (RLS). */
 export class SupabaseClassroomRepository {
   constructor(private readonly supabase: SupabaseClient) {}
 
+  /** Turmas em que a pessoa participa agora (ensinando ou estudando). */
   async listMyClassrooms(memberId: string): Promise<ClassroomSummary[]> {
     const { data, error } = await this.supabase
       .from("classroom_members")
@@ -106,6 +122,7 @@ export class SupabaseClassroomRepository {
       .filter((room): room is ClassroomSummary => room !== null);
   }
 
+  /** Uma turma em que a pessoa participa agora; null se não participa. */
   async getClassroom(
     classroomId: string,
     memberId: string,
@@ -128,26 +145,29 @@ export class SupabaseClassroomRepository {
     const room = firstClassroom(row.classrooms);
     if (!summary || !room) return null;
 
-    let students: ClassroomStudent[] = [];
-    if (summary.role === "teacher") {
-      const members = await this.supabase
-        .from("classroom_members")
-        .select("member_id, membership_role, status, joined_at")
-        .eq("classroom_id", classroomId)
-        .eq("membership_role", "student")
-        .order("joined_at", { ascending: true });
-
-      failIfError(members.error);
-      students = ((members.data ?? []) as MemberRow[]).map((member) => ({
-        memberId: member.member_id,
-        status: member.status,
-        joinedAt: member.joined_at,
-      }));
-    }
-
+    const students =
+      summary.role === "teacher" ? await this.listStudents(classroomId) : [];
     return { ...summary, isOwner: room.owner_id === memberId, students };
   }
 
+  /** Alunos da turma, na ordem de entrada. O RLS só libera para quem ensina. */
+  private async listStudents(classroomId: string): Promise<ClassroomStudent[]> {
+    const { data, error } = await this.supabase
+      .from("classroom_members")
+      .select("member_id, membership_role, status, joined_at")
+      .eq("classroom_id", classroomId)
+      .eq("membership_role", "student")
+      .order("joined_at", { ascending: true });
+
+    failIfError(error);
+    return ((data ?? []) as MemberRow[]).map((member) => ({
+      memberId: member.member_id,
+      status: member.status,
+      joinedAt: member.joined_at,
+    }));
+  }
+
+  /** Cria a turma (a pessoa vira professora dela) e devolve o identificador. */
   async createClassroom(title: string): Promise<string> {
     const { data, error } = await this.supabase.rpc("create_classroom", {
       p_title: title,
@@ -161,27 +181,24 @@ export class SupabaseClassroomRepository {
     return room.id;
   }
 
+  /** Entra na turma pelo código e traduz a resposta do banco. */
   async joinClassroom(joinCode: string): Promise<JoinClassroomResult> {
     const { data, error } = await this.supabase.rpc("join_classroom", {
       p_join_code: joinCode,
     });
 
     if (error) {
-      // Códigos definidos nas migrações de salas (lotes 1 e 2).
-      if (error.code === "AA429") return { status: "rate_limited" };
-      // Lote 1 (antes da migração do lote 2) respondia código inexistente com erro.
-      if (error.code === "P0002") return { status: "not_found" };
-      if (error.code === "42501") return { status: "removed" };
-      if (error.code === "22023") return { status: "already_teacher" };
-      throw new Error(error.message);
+      const status = JOIN_ERROR_STATUS[error.code ?? ""];
+      if (!status) throw new Error(error.message);
+      return { status };
     }
 
-    if (typeof data !== "string" || !data) {
-      return { status: "not_found" };
-    }
-    return { status: "joined", classroomId: data };
+    return typeof data === "string" && data
+      ? { status: "joined", classroomId: data }
+      : { status: "not_found" };
   }
 
+  /** Aluno sai da turma. */
   async leaveClassroom(classroomId: string): Promise<void> {
     const { error } = await this.supabase.rpc("leave_classroom", {
       p_classroom_id: classroomId,
@@ -189,6 +206,7 @@ export class SupabaseClassroomRepository {
     failIfError(error);
   }
 
+  /** Quem criou a turma remove ou readmite um aluno. */
   async setStudentStatus(
     classroomId: string,
     studentId: string,
@@ -202,6 +220,7 @@ export class SupabaseClassroomRepository {
     failIfError(error);
   }
 
+  /** Quem criou a turma fecha a entrada de novos alunos. */
   async archiveClassroom(classroomId: string): Promise<void> {
     const { error } = await this.supabase.rpc("archive_classroom", {
       p_classroom_id: classroomId,

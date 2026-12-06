@@ -18,7 +18,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 vi.mock("@/lib/auth/require-authenticated-user", () => ({
   requireAuthenticatedUser: vi.fn(),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(() => Promise.resolve({})) }));
 vi.mock("@/infrastructure/supabase/classrooms/classroom-repository", () => ({
   SupabaseClassroomRepository: vi.fn(function () {
     return { listMyClassrooms, getClassroom };

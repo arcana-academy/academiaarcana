@@ -1,6 +1,7 @@
 -- Lote 2 · Limite de tentativas para entrar em sala pelo código.
 -- Autorização da Fundadora em 06/12/2026 ("Tudo": lote 2 = telas de Turmas +
--- limite de tentativas do código). Ver docs/architecture/AA-ARCH-ACESSOS-POR-VINCULO-ADR-V01.md.
+-- limite de tentativas do código).
+-- Ver docs/architecture/AA-ARCH-ACESSOS-POR-VINCULO-ADR-V01.md.
 --
 -- Por quê: o código tem 8 caracteres de 32 símbolos (~1,1 trilhão de
 -- combinações), mas sem limite uma conta poderia testar códigos sem parar.
@@ -87,10 +88,12 @@ begin
 
   if found then
     if v_existing.membership_role = 'teacher' then
-      raise exception using errcode = '22023', message = 'Você já é professor desta sala.';
+      raise exception using
+        errcode = '22023', message = 'Você já é professor desta sala.';
     elsif v_existing.status = 'removed' then
       -- Quem foi removido pelo professor só volta se o professor o readmitir.
-      raise exception using errcode = '42501', message = 'Entrada não permitida nesta sala.';
+      raise exception using
+        errcode = '42501', message = 'Entrada não permitida nesta sala.';
     elsif v_existing.status = 'left' then
       update public.classroom_members
          set status = 'active', updated_at = now()

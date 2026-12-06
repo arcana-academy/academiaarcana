@@ -28,6 +28,7 @@ export const TURMAS_NOTICES = {
 
 export type TurmasNoticeKey = keyof typeof TURMAS_NOTICES;
 
+/** Devolve o aviso da chave recebida, ou null se a chave não existir na lista. */
 export function readNotice(value: string | string[] | undefined) {
   const key = Array.isArray(value) ? value[0] : value;
   if (!key || !Object.hasOwn(TURMAS_NOTICES, key)) return null;

@@ -1,5 +1,6 @@
 import { readNotice } from "./notices";
 
+/** Mostra o aviso de `?aviso=`, só se for um dos textos conhecidos. */
 export function TurmasNotice({ value }: { value: string | string[] | undefined }) {
   const notice = readNotice(value);
   if (!notice) return null;
