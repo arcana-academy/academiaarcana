@@ -252,6 +252,29 @@
 
 ---
 
+## Deploy de `51b2834` no Render (06/12/2026)
+
+**Autorização:** 06/12/2026, mensagem "Autorizo o merge do PR 897 e o deploy da main" e cartão "Publicar 51b2834" (versão confirmada antes do deploy).
+**Merge [REPO]:** PR #897 (atalho WCAG 2.4.1) por squash em `51b2834`.
+**Pré-checagens [WEB/Render, 06/12/2026]:** serviço `academiaarcana` no plano gratuito, deploy automático desligado; de `b3cf7a6` a `51b2834` não há migração de banco, mudança em `render.yaml` nem dependência nova (`package.json` só mudou o script `test:a11y`). Custo incremental R$ 0.
+**Deploy [EXEC]:** `dep-dcacc4ou01pc73cl2q9g`, disparado às 02:18:59 UTC, `live` às 02:21:00 UTC.
+**Verificação [EXEC]:** `/api/health` respondeu 200 com `status: ok` e `revision: 51b2834b637cfabe22525eabbcfb46d0b7d3b801`.
+**Em produção agora:** PRs #894 (AA-007, logout), #895 (AA-008, aviso de conflito), #896 (títulos das páginas) e #897 (atalho).
+**Rollback:** voltar para `b3cf7a6` (deploy anterior) se houver problema.
+**Estados mantidos:** DRAFT/NO-GO e QA oficial NOT_RUN; o deploy não é homologação.
+
+### Incidente de login: CAPTCHA do Supabase (06/12/2026)
+- **Sintoma:** login no site mostrava "Não foi possível concluir a operação". Não foi causado pelo deploy: os registros de autenticação do Supabase mostram `captcha_failed` ("no captcha_token found") em 05/12 às 18:25 UTC, ainda em `b3cf7a6`, e de novo às 02:27 UTC de 06/12 [EXEC].
+- **Causa:** a proteção CAPTCHA estava ligada em Authentication > Attack Protection, mas o site não envia `captchaToken` (risco já previsto em `docs/security/p0-31-free-auth-evidence-2026-10-08.md`).
+- **Ação:** a Fundadora escolheu desligar o CAPTCHA e desligou no painel do Supabase às 02:30 UTC. Login bem-sucedido registrado às 02:30:49 UTC [EXEC, registros de autenticação].
+- **Pendência:** religar o CAPTCHA só depois de integrar o `captchaToken` no site (PRs antigas #849/#850, NO-GO, precisam de rebase).
+
+### Merge do registro (06/12/2026)
+- **Autorização:** mensagem da Fundadora "Autorizo o merge do PR 898".
+- **Merge [REPO]:** PR #898 por squash em `4ef49a8` (só documentação; não exige deploy).
+
+---
+
 ## Lote "Itens 2 a 4": Santuário sem bloco técnico, topo e contraste (06/12/2026)
 
 **Base:** `main` em `51b2834` (em produção no Render) [REPO/WEB, verificado em 06/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos.
