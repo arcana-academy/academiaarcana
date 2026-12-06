@@ -235,6 +235,11 @@ export const ROUTE_METADATA = {
     description: "Sua rede de estudo e as solicitações de amizade.",
     indexable: false,
   },
+  "/turmas": {
+    title: "Turmas",
+    description: "Crie turmas para ensinar ou entre na turma de alguém com um código.",
+    indexable: false,
+  },
   "/integracoes/asana": {
     title: "Asana",
     description:

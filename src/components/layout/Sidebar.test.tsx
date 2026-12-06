@@ -24,16 +24,16 @@ describe("Sidebar", () => {
     );
   });
 
-  it("keeps all 15 destinations, with study areas visible and the rest in labelled sections", () => {
+  it("keeps all 16 destinations, with study areas visible and the rest in labelled sections", () => {
     const { container } = render(<Sidebar currentPath="/santuario" />);
 
     expect(container.querySelectorAll(".aa-sidebar-link")).toHaveLength(navigationItems.length);
-    expect(navigationItems).toHaveLength(15);
+    expect(navigationItems).toHaveLength(16);
 
     const groups = Array.from(container.querySelectorAll("details.aa-sidebar-group"));
     expect(groups.map((group) => group.querySelector("summary")?.textContent)).toEqual([
       "Progresso3 áreas",
-      "Conta4 áreas",
+      "Conta5 áreas",
     ]);
     // Neither folded section holds the current page, so both start closed.
     expect(groups.every((group) => !(group as HTMLDetailsElement).open)).toBe(true);
@@ -54,7 +54,7 @@ describe("Sidebar", () => {
       "Foco",
     ]);
     expect(labelsIn(groups[0])).toEqual(["Streak", "Estatísticas", "Conquistas"]);
-    expect(labelsIn(groups[1])).toEqual(["Amigos", "Perfil", "Personalizar", "Configurações"]);
+    expect(labelsIn(groups[1])).toEqual(["Amigos", "Turmas", "Perfil", "Personalizar", "Configurações"]);
   });
 
   it("opens the section that holds the current page", () => {

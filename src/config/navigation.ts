@@ -8,6 +8,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Library,
+  School,
   Settings,
   Sparkles,
   Target,
@@ -29,6 +30,7 @@ export type AuthenticatedRouteHref =
   | "/estatisticas"
   | "/conquistas"
   | "/amigos"
+  | "/turmas"
   | "/perfil"
   | "/personalizar"
   | "/configuracoes";
@@ -143,6 +145,13 @@ export const navigationItems: ReadonlyArray<NavigationItem> = [
     label: "Amigos",
     description: "Conexões de estudo",
     icon: Users,
+    group: "conta",
+  },
+  {
+    href: "/turmas",
+    label: "Turmas",
+    description: "Ensinar e estudar em grupo",
+    icon: School,
     group: "conta",
   },
   {
