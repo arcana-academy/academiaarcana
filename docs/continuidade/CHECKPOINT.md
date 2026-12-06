@@ -331,3 +331,9 @@
 - Confirmar com a Fundadora a autoria/licença das imagens do acervo (geradas por ela) antes de qualquer publicação.
 - Merge exige antes o merge do PR #899 (este PR é construído sobre ele); deploy exige autorização específica.
 - QA oficial (NOT_RUN).
+
+### Atualização 06/12/2026 (merge e deploy autorizados)
+- Autoria das imagens confirmada pela Fundadora: geradas por ela no ChatGPT; podem ser usadas como imagens oficiais [DOC, mensagem de 06/12/2026].
+- Autorização expressa da Fundadora (06/12/2026): "Autorizo o merge dos PRs 899 e 900 e o deploy no Render".
+- PR #899 mesclado por squash em 06/12/2026 ~03:51 UTC: `main` passou a `e1b0827` [EXEC]. PR #900 rebaseado para `main` (conflito só neste arquivo, resolvido mantendo os dois registros).
+
