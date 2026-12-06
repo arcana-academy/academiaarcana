@@ -77,27 +77,47 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 
 const FIELD_ORDER: FieldName[] = ["email", "password", "confirmPassword", "ageConfirmed"];
 
+type AuthFieldValues = {
+  email: string;
+  password: string;
+  confirmPassword: string;
+  ageConfirmed?: boolean;
+};
+
+/** Erro do e-mail, ou undefined quando ele está preenchido e bem formado. */
+function emailError(email: string): string | undefined {
+  if (!email) {
+    return EMAIL_REQUIRED_ERROR;
+  }
+  return EMAIL_PATTERN.test(email) ? undefined : EMAIL_INVALID_ERROR;
+}
+
+/** Regras de senha nova (cadastro e redefinição): tamanho mínimo e confirmação igual. */
+function newPasswordErrors(values: AuthFieldValues): FieldErrors {
+  const errors: FieldErrors = {};
+  if (values.password.length < MIN_PASSWORD_LENGTH) {
+    errors.password = PASSWORD_TOO_SHORT_ERROR;
+  }
+  if (values.password !== values.confirmPassword) {
+    errors.confirmPassword = PASSWORD_MISMATCH_ERROR;
+  }
+  return errors;
+}
+
 /**
  * Valida os campos do formulário de acesso no navegador, antes de chamar o Supabase.
  * Retorna uma mensagem por campo com problema; objeto vazio quando tudo está certo.
  */
 export function validateAuthFields(
   mode: AuthMode,
-  values: {
-    email: string;
-    password: string;
-    confirmPassword: string;
-    ageConfirmed?: boolean;
-  },
+  values: AuthFieldValues,
 ): FieldErrors {
   const errors: FieldErrors = {};
-  const email = values.email.trim();
 
   if (mode !== "update-password") {
-    if (!email) {
-      errors.email = EMAIL_REQUIRED_ERROR;
-    } else if (!EMAIL_PATTERN.test(email)) {
-      errors.email = EMAIL_INVALID_ERROR;
+    const email = emailError(values.email.trim());
+    if (email) {
+      errors.email = email;
     }
   }
 
@@ -106,13 +126,7 @@ export function validateAuthFields(
   }
 
   if (mode === "signup" || mode === "update-password") {
-    if (values.password.length < MIN_PASSWORD_LENGTH) {
-      errors.password = PASSWORD_TOO_SHORT_ERROR;
-    }
-
-    if (values.password !== values.confirmPassword) {
-      errors.confirmPassword = PASSWORD_MISMATCH_ERROR;
-    }
+    Object.assign(errors, newPasswordErrors(values));
   }
 
   if (mode === "signup" && values.ageConfirmed !== true) {
