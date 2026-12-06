@@ -352,7 +352,7 @@
 **Autorizações:** 06/12/2026, cartão "Como os acessos de aluno, professor, mentor e pais devem funcionar?" → "Um login, acessos por vínculo"; mensagem da Fundadora: "Autorizo o lote 1 em PR rascunho e a revisão AA-011". Merge, aplicação da migração e deploy **não** autorizados.
 
 ### O que mudou
-- `supabase/migrations/20261206090000_classrooms_mentorships_v1.sql`: tabelas `classrooms`, `classroom_members`, `mentorship_links`; RLS; só leitura direta para `authenticated`; escrita por 8 funções públicas (`create_classroom`, `join_classroom`, `leave_classroom`, `set_classroom_student_status`, `archive_classroom`, `request_mentorship`, `respond_mentorship`, `end_mentorship`) com núcleo em `private`. Sem nomes, e-mails, idade ou responsáveis.
+- `supabase/migrations/20261206090000_classrooms_mentorships_v1.sql`: tabelas `classrooms`, `classroom_members` (coluna `membership_role`), `mentorship_links`; RLS; só leitura direta para `authenticated`; escrita por 8 funções públicas (`create_classroom`, `join_classroom`, `leave_classroom`, `set_classroom_student_status`, `archive_classroom`, `request_mentorship`, `respond_mentorship`, `end_mentorship`) com núcleo em `private`. Sem nomes, e-mails, idade ou responsáveis.
 - `supabase/tests/database/classrooms_mentorships_v1.test.sql` (41 asserções) e passo novo em `.github/workflows/database-tests.yml`.
 - `src/core/architecture/data-ownership.ts` (+teste): donos das 3 tabelas.
 - `docs/architecture/AA-ARCH-ACESSOS-POR-VINCULO-ADR-V01.md`: decisão, matriz de acesso, respostas propostas às DEP-C17-01–08 (continuam PROPOSTAS até a Fundadora ratificar, exceto o modelo, já decidido).

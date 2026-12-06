@@ -36,7 +36,7 @@ grant select on _room to authenticated;
 select extensions.is((select title from _room), 'Turma de Biologia', 'título salvo sem espaços extras');
 select extensions.matches((select join_code from _room), '^[A-HJ-NP-Z2-9]{8}$', 'código de entrada tem 8 caracteres legíveis');
 select extensions.is(
-  (select role || '/' || status from public.classroom_members where classroom_id = (select id from _room)),
+  (select membership_role || '/' || status from public.classroom_members where classroom_id = (select id from _room)),
   'teacher/active',
   'quem cria a sala vira professor ativo'
 );

@@ -21,7 +21,7 @@ grant usage on schema private to authenticated;
 
 create table public.classrooms (
   id uuid primary key default gen_random_uuid(),
-  owner_id uuid not null references auth.users(id) on delete cascade,
+  owner_id uuid not null references auth.users (id) on delete cascade,
   title text not null check (char_length(btrim(title)) between 1 and 120),
   join_code text not null unique check (join_code ~ '^[A-HJ-NP-Z2-9]{8}$'),
   archived_at timestamptz,
@@ -29,12 +29,14 @@ create table public.classrooms (
   updated_at timestamptz not null default now()
 );
 
-create index idx_classrooms_owner on public.classrooms(owner_id);
+create index idx_classrooms_owner on public.classrooms (owner_id);
 
 create table public.classroom_members (
-  classroom_id uuid not null references public.classrooms(id) on delete cascade,
-  member_id uuid not null references auth.users(id) on delete cascade,
-  role text not null check (role in ('teacher', 'student')),
+  classroom_id uuid not null
+    references public.classrooms (id) on delete cascade,
+  member_id uuid not null references auth.users (id) on delete cascade,
+  membership_role text not null
+    check (membership_role in ('teacher', 'student')),
   status text not null default 'active'
     check (status in ('active', 'left', 'removed')),
   joined_at timestamptz not null default now(),
@@ -43,16 +45,16 @@ create table public.classroom_members (
 );
 
 create index idx_classroom_members_member
-  on public.classroom_members(member_id, status);
+  on public.classroom_members (member_id, status);
 
 create table public.mentorship_links (
   id uuid primary key default gen_random_uuid(),
-  mentor_id uuid not null references auth.users(id) on delete cascade,
-  learner_id uuid not null references auth.users(id) on delete cascade,
+  mentor_id uuid not null references auth.users (id) on delete cascade,
+  learner_id uuid not null references auth.users (id) on delete cascade,
   kind text not null check (kind in ('mentor', 'tutor')),
   status text not null default 'pending'
     check (status in ('pending', 'active', 'declined', 'ended')),
-  requested_by uuid not null references auth.users(id) on delete cascade,
+  requested_by uuid not null references auth.users (id) on delete cascade,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (mentor_id <> learner_id),
@@ -61,17 +63,21 @@ create table public.mentorship_links (
 
 -- No máximo um vínculo aberto (pendente ou ativo) por par e tipo.
 create unique index uq_mentorship_links_open_pair
-  on public.mentorship_links(mentor_id, learner_id, kind)
+  on public.mentorship_links (mentor_id, learner_id, kind)
   where status in ('pending', 'active');
 
-create index idx_mentorship_links_mentor on public.mentorship_links(mentor_id, status);
-create index idx_mentorship_links_learner on public.mentorship_links(learner_id, status);
+create index idx_mentorship_links_mentor
+  on public.mentorship_links (mentor_id, status);
+create index idx_mentorship_links_learner
+  on public.mentorship_links (learner_id, status);
 
 -- ---------------------------------------------------------------------------
 -- Funções auxiliares de RLS (evitam recursão entre políticas)
 -- ---------------------------------------------------------------------------
 
-create or replace function private.is_active_classroom_member(p_classroom_id uuid)
+create or replace function private.is_active_classroom_member(
+  p_classroom_id uuid
+)
 returns boolean
 language sql
 stable
@@ -87,7 +93,9 @@ as $$
   );
 $$;
 
-create or replace function private.is_active_classroom_teacher(p_classroom_id uuid)
+create or replace function private.is_active_classroom_teacher(
+  p_classroom_id uuid
+)
 returns boolean
 language sql
 stable
@@ -99,7 +107,7 @@ as $$
       from public.classroom_members m
      where m.classroom_id = p_classroom_id
        and m.member_id = (select auth.uid())
-       and m.role = 'teacher'
+       and m.membership_role = 'teacher'
        and m.status = 'active'
   );
 $$;
@@ -112,18 +120,18 @@ alter table public.classrooms enable row level security;
 alter table public.classroom_members enable row level security;
 alter table public.mentorship_links enable row level security;
 
-create policy "classrooms_select_active_member"
+create policy classrooms_select_active_member
   on public.classrooms for select to authenticated
   using ((select private.is_active_classroom_member(id)));
 
-create policy "classroom_members_select_self_or_teacher"
+create policy classroom_members_select_self_or_teacher
   on public.classroom_members for select to authenticated
   using (
     member_id = (select auth.uid())
     or (select private.is_active_classroom_teacher(classroom_id))
   );
 
-create policy "mentorship_links_select_participant"
+create policy mentorship_links_select_participant
   on public.mentorship_links for select to authenticated
   using (
     mentor_id = (select auth.uid())
@@ -188,7 +196,9 @@ begin
   values (v_actor, btrim(p_title), private.new_classroom_join_code())
   returning * into v_room;
 
-  insert into public.classroom_members (classroom_id, member_id, role, status)
+  insert into public.classroom_members (
+    classroom_id, member_id, membership_role, status
+  )
   values (v_room.id, v_actor, 'teacher', 'active');
 
   return v_room;
@@ -226,7 +236,7 @@ begin
    for update;
 
   if found then
-    if v_existing.role = 'teacher' then
+    if v_existing.membership_role = 'teacher' then
       raise exception using errcode = '22023', message = 'Você já é professor desta sala.';
     elsif v_existing.status = 'removed' then
       -- Quem foi removido pelo professor só volta se o professor o readmitir.
@@ -237,7 +247,9 @@ begin
        where classroom_id = v_room_id and member_id = v_actor;
     end if;
   else
-    insert into public.classroom_members (classroom_id, member_id, role, status)
+    insert into public.classroom_members (
+    classroom_id, member_id, membership_role, status
+  )
     values (v_room_id, v_actor, 'student', 'active');
   end if;
 
@@ -262,7 +274,7 @@ begin
      set status = 'left', updated_at = now()
    where classroom_id = p_classroom_id
      and member_id = v_actor
-     and role = 'student'
+     and membership_role = 'student'
      and status = 'active';
 
   if not found then
@@ -303,7 +315,7 @@ begin
      set status = p_status, updated_at = now()
    where classroom_id = p_classroom_id
      and member_id = p_student_id
-     and role = 'student'
+     and membership_role = 'student'
      -- Readmitir só quem foi removido; quem saiu por conta própria entra de novo pelo código.
      and status = case when p_status = 'active' then 'removed' else 'active' end;
 
@@ -376,7 +388,10 @@ begin
 end;
 $$;
 
-create or replace function private.respond_mentorship(p_link_id uuid, p_accept boolean)
+create or replace function private.respond_mentorship(
+  p_link_id uuid,
+  p_accept boolean
+)
 returns public.mentorship_links
 language plpgsql
 security definer
@@ -456,7 +471,11 @@ create or replace function public.set_classroom_student_status(
 )
 returns void
 language sql security invoker set search_path = ''
-as $$ select private.set_classroom_student_status(p_classroom_id, p_student_id, p_status); $$;
+as $$
+  select private.set_classroom_student_status(
+    p_classroom_id, p_student_id, p_status
+  );
+$$;
 
 create or replace function public.archive_classroom(p_classroom_id uuid)
 returns void
@@ -468,9 +487,14 @@ create or replace function public.request_mentorship(
 )
 returns public.mentorship_links
 language sql security invoker set search_path = ''
-as $$ select * from private.request_mentorship(p_other_user_id, p_kind, p_i_am); $$;
+as $$
+  select * from private.request_mentorship(p_other_user_id, p_kind, p_i_am);
+$$;
 
-create or replace function public.respond_mentorship(p_link_id uuid, p_accept boolean)
+create or replace function public.respond_mentorship(
+  p_link_id uuid,
+  p_accept boolean
+)
 returns public.mentorship_links
 language sql security invoker set search_path = ''
 as $$ select * from private.respond_mentorship(p_link_id, p_accept); $$;
