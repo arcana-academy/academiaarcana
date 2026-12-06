@@ -11,7 +11,7 @@ export default function OpenSourceAiPage() {
   const configuredProviders = openSourceAiIntegrations.map((integration) => ({ id: integration.id, name: integration.name, runtime: integration.runtime, configured: getOpenSourceAiStatus(integration).configured }));
 
   return (
-    <main aria-labelledby="open-ai-title" style={{ maxWidth: "78rem", margin: "0 auto", padding: "clamp(1.5rem, 4vw, 3rem)" }}>
+    <main className="aa-dark-page" aria-labelledby="open-ai-title" style={{ maxWidth: "78rem", margin: "0 auto", padding: "clamp(1.5rem, 4vw, 3rem)" }}>
       <header className="aa-card aa-card-elevated" style={{ display: "grid", gap: "var(--aa-spacing-sm)" }}>
         <p style={{ margin: 0, color: "var(--aa-text-secondary)", fontWeight: 650, letterSpacing: "0.06em", textTransform: "uppercase" }}>
           Ecossistema de IA aberta
