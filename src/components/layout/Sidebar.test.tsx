@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { navigationItems } from "@/config/navigation";
 import { Sidebar } from "./Sidebar";
 
 describe("Sidebar", () => {
@@ -21,5 +22,34 @@ describe("Sidebar", () => {
       "href",
       "/cronograma",
     );
+  });
+
+  it("keeps all 15 destinations, with study areas visible and the rest in labelled sections", () => {
+    const { container } = render(<Sidebar currentPath="/santuario" />);
+
+    expect(container.querySelectorAll(".aa-sidebar-link")).toHaveLength(navigationItems.length);
+    expect(navigationItems).toHaveLength(15);
+
+    const groups = Array.from(container.querySelectorAll("details.aa-sidebar-group"));
+    expect(groups.map((group) => group.querySelector("summary")?.textContent)).toEqual([
+      "Progresso3 áreas",
+      "Conta4 áreas",
+    ]);
+    // Neither folded section holds the current page, so both start closed.
+    expect(groups.every((group) => !(group as HTMLDetailsElement).open)).toBe(true);
+
+    const studyLinks = container.querySelectorAll("nav > div .aa-sidebar-link");
+    expect(studyLinks).toHaveLength(8);
+  });
+
+  it("opens the section that holds the current page", () => {
+    const { container } = render(<Sidebar currentPath="/configuracoes" />);
+    const [progress, account] = Array.from(
+      container.querySelectorAll<HTMLDetailsElement>("details.aa-sidebar-group"),
+    );
+
+    expect(progress.open).toBe(false);
+    expect(account.open).toBe(true);
+    expect(screen.getByRole("link", { name: "Configurações" })).toHaveAttribute("aria-current", "page");
   });
 });

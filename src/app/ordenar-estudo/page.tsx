@@ -58,7 +58,7 @@ export default async function OrdenarEstudoPage({
         <header className="aa-page-header">
           <div className="aa-page-header-copy">
             <p className="aa-eyebrow">Academia · organização da memória</p>
-            <h1 id="sequence-page-title">Sequência de estudo</h1>
+            <h1 id="sequence-page-title">Ordenar trechos de estudo</h1>
             <p>Reorganize trechos que você salvou para recordar a lógica do conteúdo.</p>
           </div>
         </header>

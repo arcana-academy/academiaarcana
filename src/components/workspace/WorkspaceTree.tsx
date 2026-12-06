@@ -81,11 +81,8 @@ export function WorkspaceTree({
         <div className="workspace-panel-disclosure-content">
           {data.grimoires.length === 0 ? (
             <div className="workspace-tree-empty" role="status">
-              <p>Nenhum grimório encontrado</p>
-              <span>
-                Crie seu primeiro grimório na área de trabalho ou explore sua
-                biblioteca.
-              </span>
+              <p>Nenhum grimório ainda</p>
+              <span>Seus grimórios aparecerão aqui assim que forem criados.</span>
             </div>
           ) : (
             <ul className="workspace-tree-list workspace-tree-list--root">

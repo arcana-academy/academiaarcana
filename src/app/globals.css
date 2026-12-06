@@ -581,6 +581,86 @@ p {
   letter-spacing: 0.02em;
 }
 
+/* Sidebar sections (review item 5): "Progresso" and "Conta"
+   fold so the 15 destinations no longer hide below an internal scroll. */
+.aa-sidebar-group {
+  margin-top: 0.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--aa-border-default) 30%, transparent);
+  padding-top: 0.35rem;
+}
+
+.aa-sidebar-group-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--aa-radius-md);
+  color: var(--aa-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+}
+
+.aa-sidebar-group-summary::-webkit-details-marker {
+  display: none;
+}
+
+.aa-sidebar-group-summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.aa-sidebar-group[open] > .aa-sidebar-group-summary::after {
+  transform: rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aa-sidebar-group-summary::after {
+    transition: none;
+  }
+}
+
+.aa-sidebar-group-summary:focus-visible {
+  outline: 2px solid var(--aa-focus-ring);
+  outline-offset: 2px;
+}
+
+.aa-sidebar-group-count {
+  margin-left: auto;
+  color: var(--aa-text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+@media (max-width: 64rem) {
+  .aa-sidebar-group-summary {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.4rem 0;
+    font-size: 0.6rem;
+    letter-spacing: 0;
+    text-align: center;
+  }
+
+  .aa-sidebar-group-count {
+    display: none;
+  }
+}
+
 .aa-sidebar-intro {
   padding: 0.8rem 0.55rem;
   border-top: 1px solid color-mix(in srgb, var(--aa-border-default) 28%, transparent);

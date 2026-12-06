@@ -6,6 +6,8 @@ import {
   navigationItems,
   type AuthenticatedRouteHref,
 } from "@/components/navigation/AuthenticatedNavigation";
+import { navigationGroups, type NavigationItem } from "@/config/navigation";
+import { SidebarActiveLinkIntoView } from "./SidebarActiveLinkIntoView";
 
 type SidebarProps = {
   currentPath: string;
@@ -55,36 +57,71 @@ export function Sidebar({ currentPath }: SidebarProps) {
       </div>
 
       <nav aria-label="Navegação principal">
-        <ul className="aa-sidebar-nav">
-          {navigationItems.map((item) => {
-            const active = item.href === currentPath;
-            const Icon = item.icon;
+        {navigationGroups.map((group) => {
+          const items = navigationItems.filter((item) => item.group === group.id);
+          const list = <SidebarLinks items={items} currentPath={currentPath} />;
 
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href as AuthenticatedRouteHref}
-                  className={`aa-sidebar-link ${active ? "aa-sidebar-link-active" : ""}`}
-                  aria-label={item.label}
-                  title={item.label}
-                  aria-current={active ? "page" : undefined}
-                >
-                  <span className="aa-sidebar-icon" aria-hidden="true">
-                    <Icon size={20} />
-                  </span>
-                  <span className="aa-sidebar-link-copy">
-                    <strong>{item.label}</strong>
-                    <span>{item.description}</span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+          if (!group.collapsible) return <div key={group.id}>{list}</div>;
+
+          const holdsCurrentPage = items.some((item) => item.href === currentPath);
+          return (
+            <details
+              key={group.id}
+              className="aa-sidebar-group"
+              open={holdsCurrentPage || undefined}
+            >
+              <summary className="aa-sidebar-group-summary">
+                {group.label}
+                <span className="aa-sidebar-group-count">
+                  {items.length} áreas
+                </span>
+              </summary>
+              {list}
+            </details>
+          );
+        })}
       </nav>
+      <SidebarActiveLinkIntoView />
       <p className="aa-sidebar-motto">
         Conhecimento também é uma forma de magia.
       </p>
     </div>
+  );
+}
+
+function SidebarLinks({
+  items,
+  currentPath,
+}: {
+  items: ReadonlyArray<NavigationItem>;
+  currentPath: string;
+}) {
+  return (
+    <ul className="aa-sidebar-nav">
+      {items.map((item) => {
+        const active = item.href === currentPath;
+        const Icon = item.icon;
+
+        return (
+          <li key={item.href}>
+            <Link
+              href={item.href as AuthenticatedRouteHref}
+              className={`aa-sidebar-link ${active ? "aa-sidebar-link-active" : ""}`}
+              aria-label={item.label}
+              title={item.label}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className="aa-sidebar-icon" aria-hidden="true">
+                <Icon size={20} />
+              </span>
+              <span className="aa-sidebar-link-copy">
+                <strong>{item.label}</strong>
+                <span>{item.description}</span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

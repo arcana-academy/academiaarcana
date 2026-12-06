@@ -2,13 +2,19 @@ import type { WorkspaceState } from "@/domains/learning";
 
 type WorkspaceJourneyGuideProps = {
   state: WorkspaceState;
+  /**
+   * False when the learner has no grimório yet. The empty Workspace card below
+   * already carries the call to create one, so the guide stays quiet instead of
+   * repeating it.
+   */
+  hasGrimoires?: boolean;
 };
 
 /**
  * Explain the next editable level of the existing persisted Workspace hierarchy.
  * This guide never performs a write or assumes that creating a page completes a mission.
  */
-export function WorkspaceJourneyGuide({ state }: WorkspaceJourneyGuideProps) {
+export function WorkspaceJourneyGuide({ state, hasGrimoires = true }: WorkspaceJourneyGuideProps) {
   const selectedStep = !state.grimoireId
     ? 0
     : !state.notebookId
@@ -18,7 +24,7 @@ export function WorkspaceJourneyGuide({ state }: WorkspaceJourneyGuideProps) {
         : 3;
 
   const instructions = [
-    "Crie seu primeiro grimório ou selecione um da biblioteca.",
+    "Selecione um grimório da biblioteca ou crie um novo.",
     "Crie um caderno dentro do grimório selecionado ou escolha um existente.",
     "Crie um capítulo dentro do caderno ou abra um capítulo existente.",
     "Crie ou selecione uma página. Depois, escreva, salve e avance para a Prática.",
@@ -54,7 +60,9 @@ export function WorkspaceJourneyGuide({ state }: WorkspaceJourneyGuideProps) {
           </li>
         ))}
       </ol>
-      <p role="status" aria-live="polite">{instructions[selectedStep]}</p>
+      <p role="status" aria-live="polite">
+        {selectedStep === 0 && !hasGrimoires ? null : instructions[selectedStep]}
+      </p>
       {state.pageId ? (
         <p className="aa-state-copy">
           Página selecionada: edite, salve e use as ações de Prática e

@@ -372,7 +372,7 @@ export function Workspace({
             <h2 id="workspace-editor-heading">Área de trabalho</h2>
           </div>
 
-          <WorkspaceJourneyGuide state={state} />
+          <WorkspaceJourneyGuide state={state} hasGrimoires={tree.grimoires.length > 0} />
 
           <div className="workspace-create-panel">
             <GrimoireCreationForm onCreateGrimoire={onCreateGrimoire} />

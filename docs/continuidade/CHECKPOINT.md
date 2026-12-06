@@ -343,3 +343,25 @@
 - Pós-checagem em https://academiaarcana.onrender.com [EXEC, 06/12/2026 ~04:13 UTC]: `/api/health` 200; `/`, `/login`, `/cadastro` 200; `/santuario` 307 (redireciona para login, esperado sem sessão); página inicial escura também com preferência clara do aparelho; sem rolagem horizontal em 1440 px e 390 px. Fotos: `/mnt/project-files/redesenho-visual/no-ar/`.
 - Reversão, se necessário: reimplantar `51b2834` (deploy anterior `dep-dcacc4ou01pc73cl2q9g`).
 - Estados mantidos: DRAFT/NO-GO e QA oficial NOT_RUN (deploy não é homologação).
+
+---
+
+## Lote itens 5 a 7 da revisão: menu lateral, Workspace vazio e título de /ordenar-estudo (06/12/2026)
+
+**Base:** `main` em `8d3fe13` [REPO, verificado em 06/12/2026]. **Estado:** código candidato em PR draft; DRAFT/NO-GO e QA oficial NOT_RUN mantidos.
+**Orientação:** mensagem da Fundadora (06/12/2026): "Eu acho melhor a gente corrigir tudo e deixar tudo pronto e depois fazer o deploy." Lote preparado para um deploy único no fim; merge e deploy não feitos.
+**Divisão com a frente do redesenho:** o visual (cores, molduras, tipografia, `arcana-visual-approved.css`, CSS Modules) fica com ela; este lote não altera esses arquivos. Sem banco, sem migração, sem dependência nova, custo R$ 0.
+
+### O que mudou
+- **Item 7:** `src/app/ordenar-estudo/page.tsx` e o atalho em `src/app/academia/page.tsx` passam a dizer "Ordenar trechos de estudo", igual ao título da aba (antes repetiam "Sequência de estudo", nome da página `/streak`). Teste novo garante que o título visível e o da aba coincidem.
+- **Item 6:** Workspace vazio pedia "crie seu primeiro grimório" em vários painéis. Agora o pedido aparece só no cartão vazio (com o botão "Criar um grimório"): a árvore diz "Nenhum grimório ainda" e o guia da jornada não repete a instrução enquanto não houver grimório (`WorkspaceJourneyGuide` ganhou `hasGrimoires`). Testes atualizados e teste novo de contagem.
+- **Item 5:** o menu lateral tinha os 15 destinos, mas os últimos ficavam escondidos numa rolagem interna. Agora há três seções (`src/config/navigation.ts`): "Estudo" (8 áreas, sempre visível), "Progresso" (3) e "Conta" (4), estas recolhíveis com `<details>` e abertas automaticamente quando contêm a página atual. Um componente cliente pequeno (`SidebarActiveLinkIntoView`) rola o menu até o item atual quando ele estiver fora da vista, sem mover o foco. Estilos em `src/app/globals.css` (tokens, foco visível, área mínima de 2,75 rem, sem animação com movimento reduzido, versão compacta no tablet).
+
+### Testes realmente executados (local, Node 24.23.0) [EXEC, 06/12/2026]
+- `npm run typecheck` e `npm run lint`: sem erros. `npm test`: 317 arquivos, 2202 testes, todos passaram. `npm run test:a11y`: 10 arquivos, 49 testes, todos passaram.
+- `npm run build`: sucesso (ambiente mínimo, sem variáveis de credencial).
+- Conferência visual com a conta de teste em build local (1366×900 e 1000×800): `/santuario`, `/configuracoes`, `/ordenar-estudo`. Fotos: `/mnt/project-files/revisao-site/fotos/07` a `09`.
+- `npm run test:e2e`: a cargo da CI da PR.
+
+### Pendências
+- QA oficial (NOT_RUN); merge e deploy exigem autorização específica, e a Fundadora prefere um deploy único quando tudo estiver pronto.

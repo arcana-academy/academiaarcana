@@ -159,7 +159,9 @@ describe("WorkspaceTree", () => {
       />,
     );
 
-    expect(screen.getByText("Nenhum grimório encontrado")).toBeTruthy();
+    expect(screen.getByText("Nenhum grimório ainda")).toBeTruthy();
+    // The call to create the first grimório lives in the Workspace empty card only.
+    expect(screen.queryByText(/Crie seu primeiro grimório/)).toBeNull();
   });
 
   test("collapses and expands a hierarchy group", () => {
