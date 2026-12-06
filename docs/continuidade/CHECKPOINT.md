@@ -423,7 +423,20 @@
 - Testes [EXEC, 06/12/2026]: `vitest run` completo 2202/2202 passaram (inclui os de acessibilidade do formulário); `tsc --noEmit` e `eslint src/components/auth` sem erros; captura de tela em servidor local (`next dev`, Supabase fictício) mostrando o erro na tela de cadastro.
 - Limitação [HIP]: é autodeclaração; não verifica idade. Não substitui o vínculo com responsáveis (lotes 4–5) nem o parecer jurídico. AA-011 continua HOLD.
 
+---
+
+### Atualização 06/12/2026 (deploy único do lote, autorizado)
+- Autorização expressa da Fundadora (06/12/2026 17:14 UTC): "Autorizo o deploy no Render" [DOC].
+- Pré-checagem [EXEC, 06/12/2026]: `main` em `a3ec09e` (inclui #902, #903, #904, #905 e #907); serviço Render `academiaarcana` no plano free, autoDeploy desligado; nomes das variáveis sem chaves pagas; entre `fbb88cf` (produção anterior) e `a3ec09e` nenhuma mudança em `render.yaml`, `package.json`, `package-lock.json`, `supabase/` ou `.github/`; sem migração; custo incremental R$ 0.
+- Deploy manual `dep-dcapfsm7bikc73darkcg` de `a3ec09e`: iniciado 17:14:26 UTC, no ar (live) 17:17:00 UTC [EXEC].
+- Pós-checagem em https://academiaarcana.onrender.com [EXEC, ~17:19 UTC]: `/api/health`, `/`, `/login`, `/cadastro`, `/experiencia`, `/privacidade`, `/termos` com 200; `/santuario` e `/feedback` 307 (login, esperado sem sessão); `/experiencia` e `/termos` escuros com barra de rolagem escura; sem rolagem horizontal em 1440 px e 390 px. Fotos: `/mnt/project-files/redesenho-visual/no-ar-lote2/`.
+- Reversão, se necessário: reimplantar `fbb88cf` (deploy anterior `dep-dcadtq97lnhs73b6q44g`).
+- Estados mantidos: DRAFT/NO-GO e QA oficial NOT_RUN (deploy não é homologação).
+- Observação [REPO, 06/12/2026 ~17:30 UTC]: o PR #906 (salas e mentoria, com migração) entrou na `main` depois deste deploy (`4049fa6`); ele **não** está em produção e sua migração não foi aplicada.
+
+---
 ### Registro 06/12/2026 — merge do #906 e migração aplicada no Supabase
+- Atualiza a observação anterior: a migração do #906 foi aplicada no Supabase às 17:29 UTC (abaixo); o código do #906 continua fora de produção até o próximo deploy.
 - Autorizações [DOC]: "Aprovado" da Fundadora (06/12/2026) para o merge do #906; "Tudo" (06/12/2026 17:28 UTC) para: aplicar a migração no Supabase, abrir este PR de registro e iniciar o lote 2 (telas de Turmas + limite de tentativas do código). Deploy **não** autorizado.
 - Merge [REPO, 06/12/2026 ~17:24 UTC]: #906 mesclado por squash, `main` → `4049fa6`. Antes, foram resolvidas as 3 conversas do DeepSource já corrigidas (regra do repositório exige conversas resolvidas).
 - Migração [EXEC, 06/12/2026 17:29 UTC]: conteúdo de `supabase/migrations/20261206090000_classrooms_mentorships_v1.sql` (main `4049fa6`) aplicado no projeto Supabase de produção via `apply_migration` (nome `classrooms_mentorships_v1`; versão registrada no remoto: `20261206172939`, diferente do nome do arquivo, como nas migrações manuais anteriores). Antes: conferido que nenhuma tabela/função com esses nomes existia e que a migração não depende de migrações do repositório ainda não aplicadas no remoto. Depois: RLS ativo nas 3 tabelas; `authenticated` só com SELECT; `anon` sem acesso; 19 funções criadas; `anon` sem execução; gerador de código interno sem execução para `authenticated`. Advisor de segurança: só o aviso antigo de "proteção de senha vazada" desativada.
