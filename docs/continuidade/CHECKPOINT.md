@@ -365,3 +365,9 @@
 
 ### Pendências
 - QA oficial (NOT_RUN); merge e deploy exigem autorização específica, e a Fundadora prefere um deploy único quando tudo estiver pronto.
+
+### Atualização antes do merge (06/12/2026)
+- **Autorização:** a Fundadora respondeu "Autorizado" ao pedido "Autorizo o merge dos PRs 902, 903, 904 e 905" (06/12/2026, 07:57 UTC), sem deploy [DOC: chat do projeto]. 902, 903 e 905 foram mesclados pela frente do redesenho; base atualizada com a `main` em `759408d` [REPO].
+- **Revisão automática:** a análise estática pediu redução de complexidade (feito em `5a4edc6` e `345df69`, só reorganização). A revisão do Sourcery apontou 3 itens, corrigidos em `b42f99d`: o menu volta a rolar até a página atual a cada navegação (`currentPath` nas dependências), o teste confere os destinos de cada seção e o teste da árvore vazia confere que não há convite para criar. O 4º apontamento (rótulo na seção Estudo) ficou de fora de propósito, com justificativa no PR.
+- **Testes executados na base atualizada [EXEC, 06/12/2026]:** typecheck e lint sem erros; `npm test` 317 arquivos e 2203 testes passaram; `npm run test:a11y` 49 testes passaram; `npm run build` com sucesso. Verificações obrigatórias do GitHub verdes. DeepSource (não obrigatório) segue vermelho por item fora do diff visível só no painel [UNKNOWN].
+- **Deploy:** não feito; segue aguardando autorização separada.
