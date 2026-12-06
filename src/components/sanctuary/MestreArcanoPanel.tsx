@@ -170,7 +170,7 @@ type MestreSourceFieldProps = {
 };
 
 /**
- * Campo de texto obrigatório da comparação de fontes (F01-A ou F01-B), com
+ * Campo de texto obrigatório da comparação de fontes (primeiro ou segundo texto; F01-A/F01-B no servidor), com
  * rótulo, marcador de obrigatoriedade, textarea de até 3.000 caracteres e
  * dica de estado associada.
  */
@@ -266,20 +266,23 @@ function MestreSourceComparisonSection() {
   }
 
   return (
-    <section className="aa-mestre-source-comparison" aria-labelledby="mestre-source-comparison-title">
-      <div className="aa-mestre-source-heading">
-        <h3 id="mestre-source-comparison-title">2. Preenchimento direto nesta conversa</h3>
-        <p className="aa-state-copy">
-          Cole os dois trechos para receber uma comparação. A origem é opcional;
-          links informados não serão abertos automaticamente.
-        </p>
-      </div>
-      <form className="aa-mestre-source-form" onSubmit={submitSourceComparison}>
+    <details className="aa-mestre-source-comparison">
+      <summary className="aa-mestre-source-heading">
+        <span className="aa-mestre-source-summary" id="mestre-source-comparison-title">
+          Comparar dois textos
+        </span>
+      </summary>
+      <p className="aa-state-copy">
+        Cole dois trechos (por exemplo, duas versões de um resumo) para receber uma
+        comparação. A origem é opcional; links informados não serão abertos
+        automaticamente.
+      </p>
+      <form aria-labelledby="mestre-source-comparison-title" className="aa-mestre-source-form" onSubmit={submitSourceComparison}>
         <div className="aa-mestre-source-fields">
           <MestreSourceField
             id="mestre-source-a"
-            title="F01-A — Seção 3.2 da v1.0"
-            placeholder="Cole o texto da Seção 3.2 da v1.0..."
+            title="Primeiro texto"
+            placeholder="Cole aqui o primeiro texto..."
             value={sourceA}
             onChange={(value) => {
               setSourceA(value);
@@ -289,8 +292,8 @@ function MestreSourceComparisonSection() {
           />
           <MestreSourceField
             id="mestre-source-b"
-            title="F01-B — Seção 3.2 da v1.1"
-            placeholder="Cole o texto da Seção 3.2 da v1.1..."
+            title="Segundo texto"
+            placeholder="Cole aqui o segundo texto..."
             value={sourceB}
             onChange={(value) => {
               setSourceB(value);
@@ -322,11 +325,11 @@ function MestreSourceComparisonSection() {
           type="submit"
           disabled={!hasBothSources || comparisonPending}
         >
-          {comparisonPending ? "Comparando..." : "Enviar fontes para comparação"}
+          {comparisonPending ? "Comparando..." : "Comparar os textos"}
         </button>
       </form>
       <ComparisonFeedback error={comparisonError} output={comparisonOutput} />
-    </section>
+    </details>
   );
 }
 

@@ -312,7 +312,7 @@ function validateComparisonSourceTexts(
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Informe o texto de F01-A e F01-B para comparar." },
+        { error: "Informe os dois textos para comparar." },
         { status: 400 },
       ),
     };

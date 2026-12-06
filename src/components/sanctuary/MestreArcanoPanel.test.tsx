@@ -4,13 +4,23 @@ import { describe, expect, it, vi } from "vitest";
 import { MestreArcanoPanel } from "./MestreArcanoPanel";
 
 describe("MestreArcanoPanel", () => {
+  it("keeps the text comparison collapsed and free of internal test labels", () => {
+    const { container } = render(<MestreArcanoPanel />);
+
+    const comparison = container.querySelector("details.aa-mestre-source-comparison");
+    expect(comparison).not.toBeNull();
+    expect(comparison).not.toHaveAttribute("open");
+    expect(screen.getByText("Comparar dois textos")).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/F01-|Seção 3\.2|Preenchimento direto nesta conversa/);
+  });
+
   it("enables direct source comparison only after both required texts are filled", () => {
     render(<MestreArcanoPanel />);
 
-    const sourceA = screen.getByRole("textbox", { name: /F01-A.*Obrigatória/ });
-    const sourceB = screen.getByRole("textbox", { name: /F01-B.*Obrigatória/ });
+    const sourceA = screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ });
+    const sourceB = screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ });
     const origin = screen.getByRole("textbox", { name: "Origem (opcional)" });
-    const button = screen.getByRole("button", { name: "Enviar fontes para comparação" });
+    const button = screen.getByRole("button", { name: "Comparar os textos" });
 
     expect(sourceA).toBeRequired();
     expect(sourceB).toBeRequired();
@@ -36,16 +46,16 @@ describe("MestreArcanoPanel", () => {
     );
 
     render(<MestreArcanoPanel />);
-    fireEvent.change(screen.getByRole("textbox", { name: /F01-A.*Obrigatória/ }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ }), {
       target: { value: "  Texto A  " },
     });
-    fireEvent.change(screen.getByRole("textbox", { name: /F01-B.*Obrigatória/ }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), {
       target: { value: "Texto B" },
     });
     fireEvent.change(screen.getByRole("textbox", { name: "Origem (opcional)" }), {
       target: { value: "  Manual de referência  " },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar fontes para comparação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Comparar os textos" }));
 
     expect(await screen.findByText("Mudanças identificadas entre as versões.")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
@@ -72,12 +82,12 @@ describe("MestreArcanoPanel", () => {
     );
 
     render(<MestreArcanoPanel />);
-    const sourceA = screen.getByRole("textbox", { name: /F01-A.*Obrigatória/ });
+    const sourceA = screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ });
     fireEvent.change(sourceA, { target: { value: "Texto A" } });
-    fireEvent.change(screen.getByRole("textbox", { name: /F01-B.*Obrigatória/ }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), {
       target: { value: "Texto B" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar fontes para comparação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Comparar os textos" }));
 
     expect(await screen.findByText("Comparação antiga.")).toBeInTheDocument();
 
@@ -100,13 +110,13 @@ describe("MestreArcanoPanel", () => {
     );
 
     render(<MestreArcanoPanel />);
-    fireEvent.change(screen.getByRole("textbox", { name: /F01-A.*Obrigatória/ }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ }), {
       target: { value: "Texto A" },
     });
-    fireEvent.change(screen.getByRole("textbox", { name: /F01-B.*Obrigatória/ }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), {
       target: { value: "Texto B" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar fontes para comparação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Comparar os textos" }));
 
     expect(
       await screen.findByText("Não foi possível comparar as fontes."),
