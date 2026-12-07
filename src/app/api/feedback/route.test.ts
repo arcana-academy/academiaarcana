@@ -170,3 +170,12 @@ describe("POST /api/feedback", () => {
     expect(JSON.stringify(body)).not.toContain("secret");
   });
 });
+
+describe("feedback request size", () => {
+  it("rejects oversized bodies before consuming quota", async () => {
+    vi.clearAllMocks();
+    const response = await POST(feedbackRequest({ feedback: "x".repeat(20_000) }));
+    expect(response.status).toBe(413);
+    expect(mocks.consume).not.toHaveBeenCalled();
+  });
+});
