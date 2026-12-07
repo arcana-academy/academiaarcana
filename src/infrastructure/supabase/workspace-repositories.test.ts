@@ -25,6 +25,7 @@ type QueryBuilder = {
   eq: (column: string, value: string | number) => QueryBuilder;
   order: (column: string, options?: { ascending?: boolean }) => QueryBuilder;
   single: () => Promise<QueryResult<Record<string, unknown>>>;
+  maybeSingle: () => Promise<QueryResult<Record<string, unknown> | null>>;
   then: (
     resolve: (
       value: QueryResult<
@@ -61,6 +62,17 @@ function createQueryBuilder(
           },
         };
 
+  const maybeSingleResult: QueryResult<Record<string, unknown> | null> =
+    result.data !== null && !Array.isArray(result.data)
+      ? {
+          data: result.data,
+          error: result.error,
+        }
+      : {
+          data: null,
+          error: result.error,
+        };
+
   const builder = {
     select: vi.fn(() => builder),
     insert: vi.fn(() => builder),
@@ -70,6 +82,7 @@ function createQueryBuilder(
     order: vi.fn(() => builder),
 
     single: vi.fn(async () => singleResult),
+    maybeSingle: vi.fn(async () => maybeSingleResult),
 
     then: (
       resolve: (
@@ -177,19 +190,34 @@ describe("GrimoireRepository", () => {
     expect(supabase.from).toHaveBeenCalledWith("grimoires");
     expect(query.select).toHaveBeenCalledWith("*");
     expect(query.eq).toHaveBeenCalledWith("id", grimoire.id);
-    expect(query.single).toHaveBeenCalled();
+    expect(query.maybeSingle).toHaveBeenCalled();
+    expect(query.single).not.toHaveBeenCalled();
     expect(result).toEqual(grimoire);
   });
 
   it("returns null when the grimoire does not exist", async () => {
-    const { supabase } = createSupabaseMock({
+    const { supabase, query } = createSupabaseMock({
       data: null,
-      error: { message: "No rows found" },
+      error: null,
     });
 
     const repository = createGrimoireRepository(supabase);
 
     await expect(repository.getById("missing")).resolves.toBeNull();
+    expect(query.maybeSingle).toHaveBeenCalled();
+  });
+
+  it("propagates PostgREST errors from getById even if the message mentions no rows", async () => {
+    const { supabase } = createSupabaseMock({
+      data: null,
+      error: { message: "No rows returned due to query failure" },
+    });
+
+    const repository = createGrimoireRepository(supabase);
+
+    await expect(repository.getById(grimoire.id)).rejects.toThrow(
+      "No rows returned due to query failure",
+    );
   });
 
   it("lists grimoires by owner", async () => {
@@ -369,7 +397,25 @@ describe("NotebookRepository", () => {
     const result = await repository.getById(notebook.id);
 
     expect(query.eq).toHaveBeenCalledWith("id", notebook.id);
+    expect(query.maybeSingle).toHaveBeenCalled();
+    expect(query.single).not.toHaveBeenCalled();
     expect(result).toEqual(notebook);
+  });
+
+  it("returns null when the notebook does not exist and propagates getById errors", async () => {
+    const missingMock = createSupabaseMock({ data: null, error: null });
+    await expect(
+      createNotebookRepository(missingMock.supabase).getById("missing"),
+    ).resolves.toBeNull();
+    expect(missingMock.query.maybeSingle).toHaveBeenCalled();
+
+    const errorMock = createSupabaseMock({
+      data: null,
+      error: { message: "No rows visible after backend error" },
+    });
+    await expect(
+      createNotebookRepository(errorMock.supabase).getById(notebook.id),
+    ).rejects.toThrow("No rows visible after backend error");
   });
 
   it("updates a notebook", async () => {
@@ -538,7 +584,25 @@ describe("ChapterRepository", () => {
     const result = await repository.getById(chapter.id);
 
     expect(query.eq).toHaveBeenCalledWith("id", chapter.id);
+    expect(query.maybeSingle).toHaveBeenCalled();
+    expect(query.single).not.toHaveBeenCalled();
     expect(result).toEqual(chapter);
+  });
+
+  it("returns null when the chapter does not exist and propagates getById errors", async () => {
+    const missingMock = createSupabaseMock({ data: null, error: null });
+    await expect(
+      createChapterRepository(missingMock.supabase).getById("missing"),
+    ).resolves.toBeNull();
+    expect(missingMock.query.maybeSingle).toHaveBeenCalled();
+
+    const errorMock = createSupabaseMock({
+      data: null,
+      error: { message: "No rows visible after backend error" },
+    });
+    await expect(
+      createChapterRepository(errorMock.supabase).getById(chapter.id),
+    ).rejects.toThrow("No rows visible after backend error");
   });
 
   it("updates a chapter", async () => {
@@ -719,7 +783,25 @@ describe("PageRepository", () => {
     const result = await repository.getById(page.id);
 
     expect(query.eq).toHaveBeenCalledWith("id", page.id);
+    expect(query.maybeSingle).toHaveBeenCalled();
+    expect(query.single).not.toHaveBeenCalled();
     expect(result).toEqual(page);
+  });
+
+  it("returns null when the page does not exist and propagates getById errors", async () => {
+    const missingMock = createSupabaseMock({ data: null, error: null });
+    await expect(
+      createPageRepository(missingMock.supabase).getById("missing"),
+    ).resolves.toBeNull();
+    expect(missingMock.query.maybeSingle).toHaveBeenCalled();
+
+    const errorMock = createSupabaseMock({
+      data: null,
+      error: { message: "No rows visible after backend error" },
+    });
+    await expect(
+      createPageRepository(errorMock.supabase).getById(page.id),
+    ).rejects.toThrow("No rows visible after backend error");
   });
 
   it("updates a page", async () => {

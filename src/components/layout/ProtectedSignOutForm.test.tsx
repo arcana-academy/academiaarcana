@@ -206,4 +206,17 @@ describe("ProtectedSignOutForm", () => {
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/Não foi possível confirmar a saída/u)).not.toBeInTheDocument();
   });
+
+  it("offers a manual link to login after an uncertain outcome without retrying logout", async () => {
+    mocks.signOut.mockRejectedValueOnce(new Error("lost response"));
+    render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
+    startRoutineReview();
+    confirmRoutineRisk();
+    await waitFor(() => expect(screen.getByText(/Não foi possível confirmar a saída/u)).toBeInTheDocument());
+    expect(mocks.replace).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Ir para login" }));
+    expect(mocks.replace).toHaveBeenCalledWith("/login");
+    expect(mocks.refresh).toHaveBeenCalled();
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+  });
 });

@@ -248,6 +248,15 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
       ) : null}
       {message ? <p role={phase === "uncertain" || phase === "blocked" ? "alert" : "status"}
         aria-live="polite">{message}</p> : null}
+      {phase === "uncertain" ? (
+        <button
+          className="aa-button aa-button-ghost aa-button-sm"
+          type="button"
+          onClick={() => { router.replace("/login"); router.refresh(); }}
+        >
+          Ir para login
+        </button>
+      ) : null}
     </form>
   );
 }
