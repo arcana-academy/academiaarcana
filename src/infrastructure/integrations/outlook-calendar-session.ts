@@ -38,20 +38,29 @@ function encrypt(value: string): string {
 }
 
 function decrypt(value: string): string {
-  const [ivText, tagText, payloadText] = value.split(".");
-  if (!ivText || !tagText || !payloadText) {
+  const parts = value.split(".");
+  const [ivText, tagText, payloadText] = parts;
+  if (parts.length !== 3 || parts.some((part) => !/^[A-Za-z0-9_-]+$/.test(part))) {
+    throw new OutlookCalendarError("Credencial Outlook inválida.");
+  }
+  const iv = Buffer.from(ivText, "base64url");
+  const tag = Buffer.from(tagText, "base64url");
+  const payload = Buffer.from(payloadText, "base64url");
+  if (iv.length !== 12 || tag.length !== 16 ||
+      [iv, tag, payload].some((part, index) => part.toString("base64url") !== parts[index])) {
     throw new OutlookCalendarError("Credencial Outlook inválida.");
   }
 
   const decipher = createDecipheriv(
     "aes-256-gcm",
     getEncryptionKey(),
-    Buffer.from(ivText, "base64url"),
+    iv,
+    { authTagLength: 16 },
   );
-  decipher.setAuthTag(Buffer.from(tagText, "base64url"));
+  decipher.setAuthTag(tag);
 
   return Buffer.concat([
-    decipher.update(Buffer.from(payloadText, "base64url")),
+    decipher.update(payload),
     decipher.final(),
   ]).toString("utf8");
 }

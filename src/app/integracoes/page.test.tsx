@@ -2,11 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/infrastructure/integrations/status", () => ({
-  getIntegrationStatusSnapshot: vi.fn(async () => ({
+  getPublicIntegrationStatusSnapshot: vi.fn(async () => ({
     generatedAt: "2026-09-27T00:00:00.000Z",
     catalogSize: 120,
-    connectedCount: 1,
-    cataloguedCount: 119,
+    connectedCount: 0,
+    cataloguedCount: 120,
     errorCount: 0,
     serverRuntimeIntegrations: [
       {
@@ -16,7 +16,6 @@ vi.mock("@/infrastructure/integrations/status", () => ({
         status: "catalogued",
         executionMode: "runtime",
         capabilities: ["search"],
-        configuration: "not-configured",
         verification: null,
       },
       {
@@ -26,20 +25,10 @@ vi.mock("@/infrastructure/integrations/status", () => ({
         status: "catalogued",
         executionMode: "runtime",
         capabilities: ["search"],
-        configuration: "not-configured",
         verification: null,
       },
     ],
-    runtimeIntegrations: [
-      {
-        providerId: "openai-agents",
-        name: "OpenAI Agents — Mestre Arcano",
-        status: "not_configured",
-        executionMode: "runtime",
-        model: "gpt-5.6-sol",
-        verification: null,
-      },
-    ],
+    runtimeIntegrations: [],
     entries: [
       {
         name: "1 Billion Brain Cells",
@@ -88,13 +77,9 @@ vi.mock("@/infrastructure/integrations/status", () => ({
       {
         name: "GitHub",
         source: "chatgpt-catalog",
-        status: "connected",
+        status: "catalogued",
         executionMode: "runtime",
-        verification: {
-          providerId: "github",
-          repository: "arcana-academy/academiaarcana",
-          verifiedAt: "2026-09-27T00:00:00.000Z",
-        },
+        verification: null,
       },
       {
         name: "Trello",
@@ -121,22 +106,22 @@ vi.mock("@/infrastructure/integrations/status", () => ({
 import IntegracoesPage from "./page";
 
 describe("IntegracoesPage", () => {
-  it("renders the catalog size and the distinction between verified and catalogued", async () => {
+  it("renders the public catalog without account diagnostics", async () => {
     const html = renderToStaticMarkup(await IntegracoesPage());
 
     expect(html).toContain("120 integrações registradas");
-    expect(html).toContain("Conexões verificadas");
+    expect(html).toContain("Verificações neste catálogo");
     expect(html).toContain("1");
     expect(html).toContain("Ainda catalogados");
-    expect(html).toContain("119");
+    expect(html).toContain("120");
     expect(html).toContain("Agentic Course Redesign");
     expect(html).toContain("Hospedado no ChatGPT");
     expect(html).toContain(
       "o site não possui uma API oficial para invocação direta",
     );
     expect(html).toContain("GitHub");
-    expect(html).toContain("Verificado");
-    expect(html).toContain("A conexão externa foi verificada em runtime.");
+    expect(html).not.toContain("Verificado");
+    expect(html).toContain("nenhuma conexão foi verificada nesta página");
     expect(html).toContain("Mestre Arcano");
     expect(html).toContain("SharePoint / OneDrive");
     expect(html).toContain("Gerenciar SharePoint");
@@ -151,8 +136,11 @@ describe("IntegracoesPage", () => {
     expect(html).toContain("Pesquisa web do Mestre Arcano");
     expect(html).toContain("Parallel — Web Research do Mestre Arcano");
     expect(html).toContain("Exa — Web Research do Mestre Arcano");
-    expect(html).toContain("Não configurado");
-    expect(html).toContain("gpt-5.6-sol");
+    expect(html).toContain("Configuração não consultada");
+    expect(html).toContain("Catalogado — configuração e conexão não consultadas");
+    expect(html).toContain("Catálogo gerado em:");
+    expect(html).not.toContain("Última verificação:");
+    expect(html).not.toContain("Modelo:");
     expect(html).toContain("Abrir documentação do OpenAI Agents");
     expect(html).toContain("https://platform.openai.com/docs/guides/agents");
     expect(html).toContain("1 Billion Brain Cells");

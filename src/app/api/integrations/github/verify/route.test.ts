@@ -1,8 +1,36 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { getUser } = vi.hoisted(() => ({ getUser: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: vi.fn(async () => ({ auth: { getUser } })),
+}));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+beforeEach(() => {
+  getUser.mockResolvedValue({ data: { user: { id: "synthetic-user" } }, error: null });
+});
+
 
 import { GET } from "./route";
 
 describe("GitHub verification route", () => {
+  it.each([
+    { data: { user: null }, error: null },
+    { data: { user: { id: "synthetic-user" } }, error: new Error("auth failed") },
+  ])("denies unverified requests without provider calls", async (result) => {
+    getUser.mockResolvedValueOnce(result);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const response = await GET();
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: "authentication_required" });
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("returns a verifiable connected result", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
@@ -36,7 +64,7 @@ describe("GitHub verification route", () => {
       expect(body.repository.fullName).toBe(
         "arcana-academy/academiaarcana",
       );
-      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
     } finally {
       vi.unstubAllGlobals();
     }
