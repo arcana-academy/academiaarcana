@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   createNotebookRepository: vi.fn(),
   createChapterRepository: vi.fn(),
   createPageRepository: vi.fn(),
+  createWorkspaceCreationRepository: vi.fn(),
   revalidateLearningViews: vi.fn(),
   setPageProgressStatus: vi.fn(),
 }));
@@ -40,6 +41,10 @@ vi.mock("@/infrastructure/supabase/workspace/chapter-repository", () => ({
 
 vi.mock("@/infrastructure/supabase/workspace/page-repository", () => ({
   createPageRepository: mocks.createPageRepository,
+}));
+
+vi.mock("@/infrastructure/supabase/workspace/workspace-creation-repository", () => ({
+  createWorkspaceCreationRepository: mocks.createWorkspaceCreationRepository,
 }));
 
 vi.mock("@/lib/learning/revalidate-learning-views", () => ({
@@ -93,6 +98,13 @@ const chapterRepository = {
   update: vi.fn(),
   delete: vi.fn(),
   reorder: vi.fn(),
+};
+
+const creationRepository = {
+  createNotebook: vi.fn(),
+  createChapter: vi.fn(),
+  createPage: vi.fn(),
+  createQuickPage: vi.fn(),
 };
 
 const pageRepository = {
@@ -160,6 +172,7 @@ beforeEach(() => {
   mocks.createNotebookRepository.mockReturnValue(notebookRepository);
   mocks.createChapterRepository.mockReturnValue(chapterRepository);
   mocks.createPageRepository.mockReturnValue(pageRepository);
+  mocks.createWorkspaceCreationRepository.mockReturnValue(creationRepository);
 });
 
 afterEach(() => {
@@ -202,123 +215,89 @@ describe("Workspace Server Actions", () => {
     );
   });
 
-  it("creates a notebook after the end of the existing hierarchy", async () => {
-    notebookRepository.listByGrimoire.mockResolvedValueOnce([notebook]);
-    notebookRepository.create.mockResolvedValueOnce(notebook);
-
+  it("creates a notebook through the parent-locking database operation", async () => {
+    creationRepository.createNotebook.mockResolvedValueOnce(notebook);
     const result = await createWorkspaceNotebook({
       grimoireId: "grimoire-1",
       title: "  Novo caderno  ",
     });
-
-    expect(notebookRepository.listByGrimoire).toHaveBeenCalledWith("grimoire-1");
-    expect(notebookRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: "generated-id",
-        grimoireId: "grimoire-1",
-        title: "Novo caderno",
-        position: 1,
-      }),
-    );
+    expect(creationRepository.createNotebook).toHaveBeenCalledWith({
+      id: "generated-id", grimoireId: "grimoire-1", title: "Novo caderno",
+    });
+    expect(notebookRepository.create).not.toHaveBeenCalled();
     expect(result).toEqual(notebook);
-    expect(mocks.revalidateLearningViews).toHaveBeenCalledExactlyOnceWith(
-      "learning-hierarchy-changed",
-    );
+    expect(mocks.revalidateLearningViews).toHaveBeenCalledExactlyOnceWith("learning-hierarchy-changed");
   });
 
-  it("creates a chapter after the end of the existing hierarchy", async () => {
-    chapterRepository.listByNotebook.mockResolvedValueOnce([chapter]);
-    chapterRepository.create.mockResolvedValueOnce(chapter);
-
+  it("creates a chapter through the parent-locking database operation", async () => {
+    creationRepository.createChapter.mockResolvedValueOnce(chapter);
     const result = await createWorkspaceChapter({
       notebookId: "notebook-1",
       title: "  Novo capítulo  ",
     });
-
-    expect(chapterRepository.listByNotebook).toHaveBeenCalledWith("notebook-1");
-    expect(chapterRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: "generated-id",
-        notebookId: "notebook-1",
-        title: "Novo capítulo",
-        position: 1,
-      }),
-    );
+    expect(creationRepository.createChapter).toHaveBeenCalledWith({
+      id: "generated-id", notebookId: "notebook-1", title: "Novo capítulo",
+    });
+    expect(chapterRepository.create).not.toHaveBeenCalled();
     expect(result).toEqual(chapter);
-    expect(mocks.revalidateLearningViews).toHaveBeenCalledExactlyOnceWith(
-      "learning-hierarchy-changed",
-    );
+    expect(mocks.revalidateLearningViews).toHaveBeenCalledExactlyOnceWith("learning-hierarchy-changed");
   });
 
-  it("creates a page with one empty text block at the end of its chapter", async () => {
-    pageRepository.listByChapter.mockResolvedValueOnce([page]);
-    pageRepository.create.mockResolvedValueOnce(page);
-
+  it("creates a page through the chapter-locking database operation", async () => {
+    creationRepository.createPage.mockResolvedValueOnce(page);
     const result = await createWorkspacePage({
       chapterId: "chapter-1",
       title: "  Nova página  ",
     });
-
-    expect(pageRepository.listByChapter).toHaveBeenCalledWith("chapter-1");
-    expect(pageRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: "generated-id",
-        chapterId: "chapter-1",
-        title: "Nova página",
-        content: { type: "document", blocks: [{ type: "paragraph", content: "" }] },
-        position: 1,
-      }),
-    );
+    expect(creationRepository.createPage).toHaveBeenCalledWith({
+      id: "generated-id", chapterId: "chapter-1", title: "Nova página",
+    });
+    expect(pageRepository.create).not.toHaveBeenCalled();
     expect(result).toEqual(page);
   });
 
-  it("creates a quick page, adding a 'Geral' notebook and chapter when the grimoire is empty", async () => {
+  it("creates the quick page through one atomic database operation", async () => {
     const geralNotebook = { ...notebook, id: "generated-id", title: "Geral" };
     const geralChapter = { ...chapter, id: "generated-id", notebookId: "generated-id", title: "Geral" };
-    notebookRepository.listByGrimoire.mockResolvedValue([]);
-    notebookRepository.create.mockResolvedValueOnce(geralNotebook);
-    chapterRepository.listByNotebook.mockResolvedValue([]);
-    chapterRepository.create.mockResolvedValueOnce(geralChapter);
-    pageRepository.listByChapter.mockResolvedValueOnce([]);
-    pageRepository.create.mockResolvedValueOnce({ ...page, chapterId: "generated-id", title: "Resumo" });
-
-    const result = await createWorkspaceQuickPage({ grimoireId: "grimoire-1", notebookId: null, title: " Resumo " });
-
-    expect(notebookRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ grimoireId: "grimoire-1", title: "Geral" }),
-    );
-    expect(chapterRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ notebookId: "generated-id", title: "Geral" }),
-    );
-    expect(pageRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ chapterId: "generated-id", title: "Resumo" }),
-    );
-    expect(result).toMatchObject({ notebookCreated: true, chapterCreated: true, page: { title: "Resumo" } });
-  });
-
-  it("reuses an existing 'Geral' chapter inside the selected notebook", async () => {
-    const geralChapter = { ...chapter, title: "Geral" };
-    notebookRepository.getById.mockResolvedValueOnce(notebook);
-    chapterRepository.listByNotebook.mockResolvedValueOnce([chapter, geralChapter]);
-    pageRepository.listByChapter.mockResolvedValueOnce([page]);
-    pageRepository.create.mockResolvedValueOnce(secondPage);
-
-    const result = await createWorkspaceQuickPage({ grimoireId: "grimoire-1", notebookId: "notebook-1", title: "Resumo" });
-
+    const quickPage = { ...page, chapterId: "generated-id", title: "Resumo" };
+    creationRepository.createQuickPage.mockResolvedValueOnce({
+      notebook: geralNotebook, notebookCreated: true,
+      chapter: geralChapter, chapterCreated: true, page: quickPage,
+    });
+    const result = await createWorkspaceQuickPage({
+      grimoireId: "grimoire-1", notebookId: null, title: " Resumo ",
+    });
+    expect(creationRepository.createQuickPage).toHaveBeenCalledWith({
+      id: "generated-id", grimoireId: "grimoire-1", notebookId: null, title: "Resumo",
+    });
     expect(notebookRepository.create).not.toHaveBeenCalled();
     expect(chapterRepository.create).not.toHaveBeenCalled();
-    expect(pageRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ chapterId: "chapter-1", position: 1 }),
-    );
+    expect(pageRepository.create).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      notebookCreated: true, chapterCreated: true, page: { title: "Resumo" },
+    });
+    expect(mocks.revalidateLearningViews).toHaveBeenCalledExactlyOnceWith("learning-hierarchy-changed");
+  });
+
+  it("passes the selected notebook to the atomic quick-page operation", async () => {
+    creationRepository.createQuickPage.mockResolvedValueOnce({
+      notebook, notebookCreated: false, chapter: { ...chapter, title: "Geral" },
+      chapterCreated: false, page: secondPage,
+    });
+    const result = await createWorkspaceQuickPage({
+      grimoireId: "grimoire-1", notebookId: "notebook-1", title: "Resumo",
+    });
+    expect(creationRepository.createQuickPage).toHaveBeenCalledWith({
+      id: "generated-id", grimoireId: "grimoire-1", notebookId: "notebook-1", title: "Resumo",
+    });
     expect(result).toMatchObject({ notebookCreated: false, chapterCreated: false });
   });
 
-  it("refuses a quick page in a notebook from another grimoire", async () => {
-    notebookRepository.getById.mockResolvedValueOnce({ ...notebook, grimoireId: "other" });
-
-    await expect(
-      createWorkspaceQuickPage({ grimoireId: "grimoire-1", notebookId: "notebook-1", title: "Resumo" }),
-    ).rejects.toThrow("Caderno não encontrado.");
+  it("propagates the database rejection for a notebook outside the grimoire", async () => {
+    creationRepository.createQuickPage.mockRejectedValueOnce(new Error("Caderno não encontrado."));
+    await expect(createWorkspaceQuickPage({
+      grimoireId: "grimoire-1", notebookId: "notebook-1", title: "Resumo",
+    })).rejects.toThrow("Caderno não encontrado.");
     expect(pageRepository.create).not.toHaveBeenCalled();
   });
 
@@ -486,16 +465,20 @@ describe("Workspace Server Actions", () => {
         return createWorkspaceGrimoire({ title: "Grimório" });
       },
       () => {
-        notebookRepository.listByGrimoire.mockRejectedValueOnce(persistenceError);
+        creationRepository.createNotebook.mockRejectedValueOnce(persistenceError);
         return createWorkspaceNotebook({ grimoireId: "grimoire-1", title: "Caderno" });
       },
       () => {
-        chapterRepository.listByNotebook.mockRejectedValueOnce(persistenceError);
+        creationRepository.createChapter.mockRejectedValueOnce(persistenceError);
         return createWorkspaceChapter({ notebookId: "notebook-1", title: "Capítulo" });
       },
       () => {
-        pageRepository.listByChapter.mockRejectedValueOnce(persistenceError);
+        creationRepository.createPage.mockRejectedValueOnce(persistenceError);
         return createWorkspacePage({ chapterId: "chapter-1", title: "Página" });
+      },
+      () => {
+        creationRepository.createQuickPage.mockRejectedValueOnce(persistenceError);
+        return createWorkspaceQuickPage({ grimoireId: "grimoire-1", notebookId: null, title: "Página" });
       },
       () => {
         pageRepository.updateIfRevision.mockRejectedValueOnce(persistenceError);
@@ -572,8 +555,7 @@ describe("Workspace Server Actions", () => {
   });
 
   it("refreshes chapter navigation after a page is persisted", async () => {
-    pageRepository.listByChapter.mockResolvedValueOnce([]);
-    pageRepository.create.mockResolvedValueOnce(page);
+    creationRepository.createPage.mockResolvedValueOnce(page);
 
     await createWorkspacePage({ chapterId: "chapter-1", title: "Página" });
 
