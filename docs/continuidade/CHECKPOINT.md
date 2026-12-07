@@ -636,3 +636,24 @@
   - `vitest run` direcionado: **8/8 arquivos / 148/148 testes aprovados** (`PageEditor` 42, `mestre-arcano/route` 35, `MestreArcanoPanel` 19, `classroom-repository` 18, `turmas/actions` 14, `turmas/page` 10, `social-repository` 8, `Workspace` 2).
 - **Produção Render:** sem alteração (permanece no commit `c844e33`, deploy automático desligado).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
+
+---
+
+## 07/12/2026 — conclusão do PR #925 e 3 migrações finais aplicadas no Supabase (schema 100% sincronizado)
+
+- [DOC, 07/12/2026] **Autorização da Fundadora:** após revisão somente leitura das 3 migrações restantes, autorizou aplicar todas (`20261021201427`, `20261024180000` e `20261024181000`) no Supabase de produção (`fichnalpbcfjywwhixid`) e registrar em `docs/continuidade/CHECKPOINT.md` via PR na `main` (branch `arena/94e16a33-academiaarcana`). Mantidos intocados os 16 PRs antigos (`#842`–`#867`, incluindo `#863` PostHog/LGPD) e o Render (sem deploy). Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 07/12/2026] **Desfecho do PR #925:** todos os 6 checks obrigatórios aprovados (`Quality Gate` 8m02s, `Database Tests` 1m52s, `CodeQL JS/TS`, `CodeQL actions`, `Secret scan`, `Dependency Review`), além de `DeepSource: JavaScript`, `SQL` e `Secrets` verdes e `0` threads abertas. Mesclado por squash às 17:19 UTC → `main` **`6b4816388e52c0aca8c4f764d64ae0225b41372c`**. PR `#923` fechado como substituído; PR `#924` já estava mesclado em `be8430149f32516210ac19a2a83fa3c24bccdc72`.
+- [EXEC, conector Supabase, 07/12/2026] **Ações externas — 3 migrações finais aplicadas em `fichnalpbcfjywwhixid` (`ACTIVE_HEALTHY`, PostgreSQL 17.12, total de 35 registros em `list_migrations`):**
+  1. `supabase/migrations/20261021201427_restrict_grimoire_cover_move_folder.sql` → aplicada como `restrict_grimoire_cover_move_folder` (**versão remota `20261207180754`**).
+  2. `supabase/migrations/20261024180000_durable_open_source_ai_rate_limit.sql` → aplicada como `durable_open_source_ai_rate_limit` (**versão remota `20261207180814`**).
+  3. `supabase/migrations/20261024181000_api_rate_limit.sql` → aplicada como `api_rate_limit` (**versão remota `20261207180839`**).
+  - **Conferência pós-aplicação (somente leitura):**
+    - `storage.objects` (`grimoire-covers`, privado, `5 MiB`, `0` objetos): política `"grimoire covers are updatable by owner"` manteve `USING` original e agora exige `(storage.foldername(name))[1] = (select auth.uid()::text)` no `WITH CHECK`.
+    - `public.open_source_ai_rate_limits`: criada (`0` linhas), RLS ativo, sem `SELECT` para `anon`, `authenticated` e `service_role`. Função `public.consume_open_source_ai_rate_limit()`: `SECURITY DEFINER`, `search_path = pg_catalog, public`, `EXECUTE` para `authenticated` (`anon = false`; `service_role = true` conforme migração original, abortando com `42501` por `auth.uid() is null`).
+    - `private.api_rate_limit_policies` (semeada com `feedback`: `10 req / 3600 s` e `mestre-arcano`: `10 req / 60 s`) e `private.api_rate_limit_counters` (`0` linhas): ambas sem `SELECT` para `anon`, `authenticated` e `service_role`. Função `public.consume_api_rate_limit(text)`: `SECURITY DEFINER`, `search_path = ""`, `EXECUTE` **apenas** para `authenticated` (`anon = false`, `service_role = false`).
+    - `20261204210000_workspace_page_revision_cas.sql` (ausente apenas do histórico de nomes): confirmada já aplicada fora de banda — coluna `public.pages.revision`, check `pages_revision_non_negative`, função `public.guard_workspace_page_revision()` (`search_path = ""`, revogada de `authenticated`) e trigger `pages_revision_guard` presentes em produção.
+  - **Resultado de paridade:** todas as **34 migrações** do repositório estão efetivamente presentes no banco de produção (**0 migrações pendentes**). As rotas `/api/ia-aberta` e `/api/agent/mestre-arcano` no site atual (`c844e33`) deixam de falhar com `503` por RPC ausente, e `/api/feedback` passa a contar com cota durável no banco.
+  - **Rollback (se necessário):** `alter policy` removendo `storage.foldername(name)` em `storage.objects`; `drop function public.consume_open_source_ai_rate_limit(); drop table public.open_source_ai_rate_limits;`; `drop function public.consume_api_rate_limit(text); drop table private.api_rate_limit_counters, private.api_rate_limit_policies;`.
+- [EXEC, 07/12/2026] **Verificação local:** alteração exclusivamente documental (`docs/continuidade/CHECKPOINT.md`); `git diff --check` limpo e quebra de linha final única conferida. Checks obrigatórios da CI validados no PR.
+- **Produção Render:** sem alteração (permanece no commit `c844e33`, deploy automático desligado).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
