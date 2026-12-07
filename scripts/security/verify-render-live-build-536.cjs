@@ -30,7 +30,7 @@ const hasReleaseFreeze = (renderYaml) =>
 
 /** Extract all buildCommand declarations so duplicate YAML keys are rejected. */
 const getBuildCommandDirectives = (renderYaml) =>
-  [...renderYaml.matchAll(/^\s*buildCommand:\s*(\\S[^\r\n]*)\s*$/gm)];
+  [...renderYaml.matchAll(/^\s*buildCommand:\s*(\S[^\r\n]*)\s*$/gm)];
 
 /** Require the credential guard before install/build and the canonical final build step. */
 const hasProtectedBuildSequence = (command) =>
