@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 
 import type { MestreArcanoHelpLevel } from "@/domains/intelligence";
 
@@ -76,29 +76,143 @@ function agentResponseError(
   );
 }
 
+const PENDING_COMPARISON_KEY_STORAGE = "aa:mestre-comparison-pending-key";
+const LEGACY_MISSING_MESSAGE_ERROR = "Informe uma mensagem para o Mestre Arcano.";
+const ROLLOUT_UNAVAILABLE_ERROR =
+  "A comparação está temporariamente indisponível durante uma atualização. Tente novamente em instantes.";
+
+/**
+ * Calcula uma impressão digital SHA-256 dos textos normalizados para
+ * reutilizar a chave de idempotência após recarregar a aba sem gravar o
+ * conteúdo das fontes no `sessionStorage`.
+ */
+async function hashComparisonPayload(
+  body: Record<string, unknown>,
+): Promise<string | null> {
+  try {
+    if (!globalThis.crypto?.subtle) return null;
+    const encoded = new TextEncoder().encode(JSON.stringify(body));
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", encoded);
+    return Array.from(new Uint8Array(digest), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+  } catch {
+    return null;
+  }
+}
+
+/** Read the pending idempotency key from sessionStorage if its hash matches. */
+function readStoredComparisonKey(fingerprint: string | null): string | null {
+  if (!fingerprint) return null;
+  try {
+    const raw = globalThis.sessionStorage?.getItem(PENDING_COMPARISON_KEY_STORAGE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { fingerprint?: unknown; key?: unknown };
+    if (
+      parsed.fingerprint === fingerprint &&
+      typeof parsed.key === "string" &&
+      /^[A-Za-z0-9._~-]{1,128}$/.test(parsed.key)
+    ) {
+      return parsed.key;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Persist only the SHA-256 fingerprint and UUID key in sessionStorage. */
+function writeStoredComparisonKey(fingerprint: string | null, key: string): void {
+  if (!fingerprint) return;
+  try {
+    globalThis.sessionStorage?.setItem(
+      PENDING_COMPARISON_KEY_STORAGE,
+      JSON.stringify({ fingerprint, key }),
+    );
+  } catch {
+    // Ignore storage unavailability (private browsing or quota limits).
+  }
+}
+
+/** Remove any pending comparison key saved in sessionStorage. */
+function clearStoredComparisonKey(): void {
+  try {
+    globalThis.sessionStorage?.removeItem(PENDING_COMPARISON_KEY_STORAGE);
+  } catch {
+    // Ignore storage unavailability.
+  }
+}
+
 /**
  * Envia um payload JSON ao endpoint do Mestre Arcano e devolve a resposta
- * textual do agente. Erros conhecidos da API são propagados com a mensagem
- * devolvida pelo servidor; respostas inesperadas — incluindo corpos que não
- * são JSON — usam `fallbackError`.
+ * textual do agente. Em `source-comparison`, repete uma única vez se uma
+ * instância antiga devolver o erro de validação de mensagem ausente (antes de
+ * consumir cota ou chamar o modelo), exibindo mensagem amigável de atualização
+ * caso o erro persista. Demais erros conhecidos da API são propagados com a
+ * mensagem do servidor; respostas inesperadas usam `fallbackError`.
  */
 async function postMestreArcanoRequest(
   body: Record<string, unknown>,
   fallbackError: string,
+  idempotencyKey?: string,
 ): Promise<string> {
-  const response = await fetch("/api/agent/mestre-arcano", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+  };
+  const serializedBody = JSON.stringify(body);
 
-  const payload = await parseAgentResponse(response);
-  if (!hasAgentOutput(response, payload)) {
-    throw agentResponseError(payload, fallbackError);
+  // Apenas a resposta de validação da versão anterior é segura para retry
+  // automático: ela rejeita a requisição antes de consumir cota ou chamar o modelo.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let response: Response;
+    try {
+      response = await fetch("/api/agent/mestre-arcano", {
+        method: "POST",
+        headers,
+        body: serializedBody,
+      });
+    } catch (error) {
+      if (idempotencyKey) throw new UncertainComparisonError(fallbackError);
+      throw error;
+    }
+
+    const payload = await parseAgentResponse(response);
+    if (hasAgentOutput(response, payload)) {
+      return payload.output;
+    }
+
+    const isLegacyRolloutValidation =
+      body.mode === "source-comparison" &&
+      response.status === 400 &&
+      payload?.error === LEGACY_MISSING_MESSAGE_ERROR;
+    if (isLegacyRolloutValidation) {
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        continue;
+      }
+      throw new Error(ROLLOUT_UNAVAILABLE_ERROR);
+    }
+
+    const error = agentResponseError(payload, fallbackError);
+    // Network/proxy failures and an in-flight operation have an uncertain
+    // outcome. The comparison form retains its key for a manual retry.
+    if (
+      idempotencyKey &&
+      (payload === null ||
+        response.headers.get("Idempotency-Status") === "pending" ||
+        (response.status >= 500 &&
+          response.headers.get("Idempotency-Status") !== "completed"))
+    ) {
+      throw new UncertainComparisonError(error.message);
+    }
+    throw error;
   }
 
-  return payload.output;
+  throw new Error(fallbackError);
 }
+
+class UncertainComparisonError extends Error {}
 
 /**
  * Monta o corpo da requisição do modo `source-comparison`, incluindo a
@@ -218,6 +332,7 @@ function MestreSourceComparisonSection() {
   const [comparisonOutput, setComparisonOutput] = useState<string | null>(null);
   const [comparisonError, setComparisonError] = useState<string | null>(null);
   const [comparisonPending, setComparisonPending] = useState(false);
+  const comparisonKey = useRef<string | null>(null);
   const hasBothSources = Boolean(sourceA.trim() && sourceB.trim());
 
   /**
@@ -226,6 +341,10 @@ function MestreSourceComparisonSection() {
    * corresponde mais aos textos preenchidos.
    */
   function clearComparisonFeedback() {
+    if (comparisonKey.current !== null) {
+      comparisonKey.current = null;
+      clearStoredComparisonKey();
+    }
     setComparisonOutput(null);
     setComparisonError(null);
   }
@@ -246,17 +365,33 @@ function MestreSourceComparisonSection() {
     setComparisonError(null);
     setComparisonOutput(null);
 
+    const requestBody = comparisonRequestBody(
+      normalizedSourceA,
+      normalizedSourceB,
+      normalizedOrigin,
+    );
+    const fingerprint = await hashComparisonPayload(requestBody);
+    const key =
+      comparisonKey.current ??
+      readStoredComparisonKey(fingerprint) ??
+      crypto.randomUUID();
+    comparisonKey.current = key;
+    writeStoredComparisonKey(fingerprint, key);
     try {
       const output = await postMestreArcanoRequest(
-        comparisonRequestBody(
-          normalizedSourceA,
-          normalizedSourceB,
-          normalizedOrigin,
-        ),
+        requestBody,
         "Não foi possível comparar as fontes.",
+        key,
       );
+      comparisonKey.current = null;
+      clearStoredComparisonKey();
       setComparisonOutput(output);
     } catch (requestError) {
+      // Keep the key until a definitive response, or until the student edits the input.
+      if (!(requestError instanceof UncertainComparisonError)) {
+        comparisonKey.current = null;
+        clearStoredComparisonKey();
+      }
       setComparisonError(
         requestErrorMessage(requestError, "Não foi possível comparar as fontes."),
       );

@@ -46,6 +46,45 @@ select extensions.ok(
   'service_role não pode executar a RPC'
 );
 select extensions.ok(
+  to_regprocedure('public.create_workspace_notebook(uuid,uuid,text)') is not null,
+  'RPC create_workspace_notebook existe'
+);
+select extensions.ok(
+  to_regprocedure('public.create_workspace_chapter(uuid,uuid,text)') is not null,
+  'RPC create_workspace_chapter existe'
+);
+select extensions.ok(
+  to_regprocedure('public.create_workspace_page(uuid,uuid,text)') is not null,
+  'RPC create_workspace_page existe'
+);
+select extensions.ok(
+  to_regprocedure('public.create_workspace_quick_page(uuid,uuid,uuid,text)') is not null,
+  'RPC create_workspace_quick_page existe'
+);
+select extensions.ok(
+  not (select p.prosecdef from pg_proc as p
+       where p.oid = to_regprocedure('public.create_workspace_quick_page(uuid,uuid,uuid,text)')),
+  'RPC de criação rápida usa SECURITY INVOKER'
+);
+select extensions.ok(
+  exists (select 1 from pg_proc as p
+    where p.oid = to_regprocedure('public.create_workspace_quick_page(uuid,uuid,uuid,text)')
+      and p.proconfig @> array['search_path=""']),
+  'RPC de criação rápida fixa search_path vazio'
+);
+select extensions.ok(
+  has_function_privilege('authenticated', 'public.create_workspace_quick_page(uuid,uuid,uuid,text)', 'execute'),
+  'authenticated pode executar a criação rápida'
+);
+select extensions.ok(
+  not has_function_privilege('anon', 'public.create_workspace_quick_page(uuid,uuid,uuid,text)', 'execute'),
+  'anon não pode executar a criação rápida'
+);
+select extensions.ok(
+  not has_function_privilege('service_role', 'public.create_workspace_quick_page(uuid,uuid,uuid,text)', 'execute'),
+  'service_role não pode executar a criação rápida'
+);
+select extensions.ok(
   exists (
     select 1 from pg_constraint as constraint_row
     where constraint_row.conrelid = 'public.pages'::regclass
@@ -65,7 +104,9 @@ values
 insert into public.grimoires (id, owner_id, title)
 values
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'Owner 1'),
-  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'Owner 2');
+  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'Owner 2'),
+  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001', 'Quick page owner 1'),
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', 'Quick page rollback owner 1');
 
 insert into public.notebooks (id, grimoire_id, title, position)
 values
@@ -91,6 +132,162 @@ select set_config(
   'request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}',
   true
+);
+set local role authenticated;
+
+select set_config(
+  'workspace_creation.quick_result',
+  public.create_workspace_quick_page(
+    '10000000-0000-4000-8000-000000000003', null,
+    '50000000-0000-4000-8000-000000000001', 'Resumo rápido'
+  )::text, true
+);
+select extensions.is(
+  current_setting('workspace_creation.quick_result')::jsonb #>> '{notebook,title}',
+  'Geral', 'criação rápida cria caderno Geral'
+);
+select extensions.is(
+  current_setting('workspace_creation.quick_result')::jsonb #>> '{chapter,title}',
+  'Geral', 'criação rápida cria capítulo Geral'
+);
+select extensions.is(
+  current_setting('workspace_creation.quick_result')::jsonb #>> '{page,title}',
+  'Resumo rápido', 'criação rápida cria a página solicitada'
+);
+select extensions.is(
+  current_setting('workspace_creation.quick_result')::jsonb #>> '{page,position}',
+  '0', 'primeira página rápida recebe posição zero'
+);
+select extensions.is(
+  current_setting('workspace_creation.quick_result')::jsonb #>> '{page,content,blocks,0,type}',
+  'paragraph', 'página rápida nasce com bloco de texto'
+);
+select extensions.is(
+  current_setting('workspace_creation.quick_result')::jsonb #>> '{notebook_created}',
+  'true', 'resultado sinaliza caderno criado'
+);
+select extensions.is(
+  current_setting('workspace_creation.quick_result')::jsonb #>> '{chapter_created}',
+  'true', 'resultado sinaliza capítulo criado'
+);
+
+select set_config(
+  'workspace_creation.reuse_result',
+  public.create_workspace_quick_page(
+    '10000000-0000-4000-8000-000000000003',
+    (current_setting('workspace_creation.quick_result')::jsonb #>> '{notebook,id}')::uuid,
+    '50000000-0000-4000-8000-000000000002', 'Segundo resumo'
+  )::text, true
+);
+select extensions.is(
+  current_setting('workspace_creation.reuse_result')::jsonb #>> '{notebook_created}',
+  'false', 'criação rápida reutiliza caderno Geral'
+);
+select extensions.is(
+  current_setting('workspace_creation.reuse_result')::jsonb #>> '{chapter_created}',
+  'false', 'criação rápida reutiliza capítulo Geral'
+);
+select extensions.is(
+  current_setting('workspace_creation.reuse_result')::jsonb #>> '{page,position}',
+  '1', 'páginas rápidas sucessivas mantêm posições distintas'
+);
+
+select set_config(
+  'workspace_creation.notebook_result',
+  public.create_workspace_notebook(
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000003', 'Caderno adicional'
+  )::text, true
+);
+select extensions.is(
+  current_setting('workspace_creation.notebook_result')::jsonb #>> '{position}',
+  '1', 'caderno usa posição seguinte sob bloqueio do grimório'
+);
+
+select set_config(
+  'workspace_creation.chapter_result',
+  public.create_workspace_chapter(
+    '20000000-0000-4000-8000-000000000003',
+    '30000000-0000-4000-8000-000000000003', 'Capítulo adicional'
+  )::text, true
+);
+select extensions.is(
+  current_setting('workspace_creation.chapter_result')::jsonb #>> '{position}',
+  '0', 'capítulo usa posição seguinte sob bloqueio do caderno'
+);
+
+select set_config(
+  'workspace_creation.page_result',
+  public.create_workspace_page(
+    '30000000-0000-4000-8000-000000000003',
+    '40000000-0000-4000-8000-000000000005', 'Página adicional'
+  )::text, true
+);
+select extensions.is(
+  current_setting('workspace_creation.page_result')::jsonb #>> '{position}',
+  '0', 'página usa posição seguinte sob bloqueio do capítulo'
+);
+
+select extensions.throws_ok(
+  $$select public.create_workspace_quick_page(
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000002',
+    '50000000-0000-4000-8000-000000000003', 'Página não autorizada'
+  )$$,
+  'P0002', 'Caderno não encontrado.',
+  'criação rápida recusa caderno de outro grimório/usuário'
+);
+
+reset role;
+create function pg_temp.fail_workspace_quick_page_test()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'falha controlada na criação da página' using errcode = 'P0001';
+end;
+$$;
+
+create trigger workspace_quick_page_test_failure
+before insert on public.pages
+for each row
+when (new.title = 'Falha controlada')
+execute function pg_temp.fail_workspace_quick_page_test();
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}', true
+);
+set local role authenticated;
+
+select extensions.throws_ok(
+  $$select public.create_workspace_quick_page(
+    '10000000-0000-4000-8000-000000000004', null,
+    '50000000-0000-4000-8000-000000000004', 'Falha controlada'
+  )$$,
+  'P0001', 'falha controlada na criação da página',
+  'falha na página interrompe toda a criação rápida'
+);
+
+reset role;
+select extensions.is(
+  (select count(*)::integer from public.notebooks
+   where grimoire_id = '10000000-0000-4000-8000-000000000004'),
+  0, 'rollback remove o caderno criado antes da falha'
+);
+select extensions.is(
+  (select count(*)::integer from public.chapters c
+   join public.notebooks n on n.id = c.notebook_id
+   where n.grimoire_id = '10000000-0000-4000-8000-000000000004'),
+  0, 'rollback remove o capítulo criado antes da falha'
+);
+drop trigger workspace_quick_page_test_failure on public.pages;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}', true
 );
 set local role authenticated;
 

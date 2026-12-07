@@ -2898,3 +2898,55 @@ html[data-aa-contrast="high"] .workspace-page-editor[data-aa-paper-style] {
   outline: 3px solid var(--aa-focus-ring);
   outline-offset: 2px;
 }
+
+/* Workspace: caminho mais curto até escrever (dez/2026). */
+.workspace-create-form .aa-field-description {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--aa-text-secondary);
+}
+.workspace-secondary-disclosure {
+  padding: var(--aa-spacing-sm) var(--aa-spacing-md);
+  border: 1px solid color-mix(in srgb, var(--aa-border-default) 28%, transparent);
+  border-radius: var(--aa-radius-lg);
+}
+.workspace-secondary-disclosure > summary,
+.workspace-page-copies-disclosure > summary {
+  cursor: pointer;
+  min-height: 24px;
+  color: var(--aa-text-primary);
+  font-weight: 650;
+}
+.workspace-secondary-disclosure[open] > summary {
+  margin-bottom: var(--aa-spacing-sm);
+}
+.workspace-page-block-text {
+  width: 100%;
+  min-height: 12rem;
+  resize: vertical;
+}
+.workspace-page-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aa-spacing-sm);
+  margin-block: var(--aa-spacing-sm);
+}
+.workspace-page-autosave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aa-spacing-xs) var(--aa-spacing-sm);
+}
+.workspace-page-autosave input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+.workspace-page-autosave .aa-field-description {
+  flex-basis: 100%;
+  margin: 0;
+}
+.workspace-page-empty {
+  display: grid;
+  gap: var(--aa-spacing-sm);
+  justify-items: start;
+}
