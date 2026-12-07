@@ -16,6 +16,18 @@ export type FriendConnection = {
   updatedAt: string;
 };
 
+export type FriendConnectionRoleFilter =
+  | "requester"
+  | "recipient"
+  | "participant";
+
+export type DeleteFriendConnectionFilter = {
+  /** Required workflow state before deletion; never deletes `blocked` rows. */
+  readonly status: Exclude<FriendConnectionStatus, "blocked">;
+  /** Required relationship role for the authenticated caller. */
+  readonly role: FriendConnectionRoleFilter;
+};
+
 export interface SocialRepository {
   listConnections(participantId: string): Promise<FriendConnection[]>;
   updateConnectionStatus(
@@ -26,5 +38,6 @@ export interface SocialRepository {
   deleteConnection(
     participantId: string,
     connectionId: string,
+    filter: DeleteFriendConnectionFilter,
   ): Promise<void>;
 }

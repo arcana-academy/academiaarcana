@@ -60,6 +60,10 @@ jobs:
         id: focus_social_tests
         run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/focus_social_privileges.test.sql
 
+      - name: Run friend connection block and status transition RLS tests
+        id: friend_connection_block_rls_tests
+        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/friend_connections_block_rls.test.sql
+
       - name: Run P0 authorization and RLS behavior tests
         id: authorization_rls_tests
         run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/authorization_rls_p0.test.sql
@@ -184,7 +188,7 @@ jobs:
       - name: Report database workflow stage outcomes
         if: failure()
         run: |
-          echo "::error title=Database workflow stage outcomes::node=${{ steps.setup_node.outcome }}; setup-cli=${{ steps.setup_supabase_cli.outcome }}; start=${{ steps.start_local_supabase.outcome }}; migrations=${{ steps.apply_local_migrations.outcome }}; gamification=${{ steps.gamification_tests.outcome }}; workspace=${{ steps.workspace_movement_tests.outcome }}; focus-social=${{ steps.focus_social_tests.outcome }}; authorization-rls=${{ steps.authorization_rls_tests.outcome }}; teacher-class=${{ steps.teacher_class_tests.outcome }}; feedback-privileges=${{ steps.feedback_privileges_tests.outcome }}; feedback-cascade=${{ steps.feedback_cascade_tests.outcome }}; integration-credentials=${{ steps.integration_credentials_tests.outcome }}; external-documents=${{ steps.external_document_sources_tests.outcome }}; education-privileges=${{ steps.educational_core_privileges_tests.outcome }}; education-rls=${{ steps.educational_core_rls_tests.outcome }}; objective-privileges=${{ steps.objective_evidence_privileges_tests.outcome }}; objective-rls=${{ steps.objective_evidence_rls_tests.outcome }}; open-source-ai-rate-limit=${{ steps.ai_rate_limit_tests.outcome }}; shared-api-rate-limit=${{ steps.api_rate_limit_tests.outcome }}; storage-rls=${{ steps.storage_rls_tests.outcome }}"
+          echo "::error title=Database workflow stage outcomes::node=${{ steps.setup_node.outcome }}; setup-cli=${{ steps.setup_supabase_cli.outcome }}; start=${{ steps.start_local_supabase.outcome }}; migrations=${{ steps.apply_local_migrations.outcome }}; gamification=${{ steps.gamification_tests.outcome }}; workspace=${{ steps.workspace_movement_tests.outcome }}; focus-social=${{ steps.focus_social_tests.outcome }}; friend-connection-block-rls=${{ steps.friend_connection_block_rls_tests.outcome }}; authorization-rls=${{ steps.authorization_rls_tests.outcome }}; teacher-class=${{ steps.teacher_class_tests.outcome }}; feedback-privileges=${{ steps.feedback_privileges_tests.outcome }}; feedback-cascade=${{ steps.feedback_cascade_tests.outcome }}; integration-credentials=${{ steps.integration_credentials_tests.outcome }}; external-documents=${{ steps.external_document_sources_tests.outcome }}; education-privileges=${{ steps.educational_core_privileges_tests.outcome }}; education-rls=${{ steps.educational_core_rls_tests.outcome }}; objective-privileges=${{ steps.objective_evidence_privileges_tests.outcome }}; objective-rls=${{ steps.objective_evidence_rls_tests.outcome }}; open-source-ai-rate-limit=${{ steps.ai_rate_limit_tests.outcome }}; shared-api-rate-limit=${{ steps.api_rate_limit_tests.outcome }}; storage-rls=${{ steps.storage_rls_tests.outcome }}"
 
       - name: Stop local Supabase
         if: always()

@@ -67,3 +67,18 @@ The repository standardizes on Node.js 24 (`.nvmrc`, `package.json` `engines`, a
 ## License
 
 Copyright (c) 2026 Academia Arcana. All rights reserved. See [`LICENSE`](LICENSE): this is proprietary software, and no license to use, copy, modify, or distribute it is granted.
+
+## Integration diagnostics and local AI transport
+
+The public `/integracoes` page is a catalog only: it does not read runtime
+credentials or verify external providers. `/api/integrations/status` and
+`/api/integrations/github/verify` require a verified signed-in user and return
+JSON `401` for anonymous requests. Diagnostics use the Next.js server data cache
+with a 60-second revalidation interval; responses to browsers are private and
+not cached. Status verification metadata is omitted. This cache reduces provider
+traffic but is not a durable per-account rate limiter or an authorization to use
+paid providers. Do not configure paid credentials without separate approval.
+
+Open-source AI endpoints require HTTPS. Plain HTTP is accepted only outside
+production for exact loopback hosts (`localhost`, `127.0.0.1`, `[::1]`), not remote
+hosts or internal-network hostnames. Production requires HTTPS even on loopback.

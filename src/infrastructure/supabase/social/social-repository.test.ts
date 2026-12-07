@@ -28,7 +28,12 @@ function createSupabase(options?: {
   const update = vi.fn(() => ({ eq: updateIdEq }));
 
   const deleteParticipantOr = vi.fn(async () => mutationResult);
-  const deleteIdEq = vi.fn(() => ({ or: deleteParticipantOr }));
+  const deleteRoleEq = vi.fn(async () => mutationResult);
+  const deleteStatusEq = vi.fn(() => ({
+    eq: deleteRoleEq,
+    or: deleteParticipantOr,
+  }));
+  const deleteIdEq = vi.fn(() => ({ eq: deleteStatusEq }));
   const remove = vi.fn(() => ({ eq: deleteIdEq }));
 
   const from = vi.fn(() => ({
@@ -51,6 +56,8 @@ function createSupabase(options?: {
     updateMaybeSingle,
     remove,
     deleteIdEq,
+    deleteStatusEq,
+    deleteRoleEq,
     deleteParticipantOr,
   };
 }
@@ -138,19 +145,64 @@ describe("SupabaseSocialRepository", () => {
     expect(supabase.updateMaybeSingle).toHaveBeenCalledTimes(1);
   });
 
-  it("limits deletion to a participant in the connection", async () => {
+  it("scopes deletion of an accepted friendship to either participant", async () => {
     const supabase = createSupabase();
     const repository = new SupabaseSocialRepository(
       supabase.client as never,
     );
 
-    await repository.deleteConnection("user-1", "connection-1");
+    await repository.deleteConnection("user-1", "connection-1", {
+      status: "accepted",
+      role: "participant",
+    });
 
     expect(supabase.remove).toHaveBeenCalledTimes(1);
     expect(supabase.deleteIdEq).toHaveBeenCalledWith("id", "connection-1");
+    expect(supabase.deleteStatusEq).toHaveBeenCalledWith("status", "accepted");
     expect(supabase.deleteParticipantOr).toHaveBeenCalledWith(
       "requester_id.eq.user-1,recipient_id.eq.user-1",
     );
+    expect(supabase.deleteRoleEq).not.toHaveBeenCalled();
+  });
+
+  it("scopes cancellation of a pending request to the requester", async () => {
+    const supabase = createSupabase();
+    const repository = new SupabaseSocialRepository(
+      supabase.client as never,
+    );
+
+    await repository.deleteConnection("requester-1", "connection-1", {
+      status: "pending",
+      role: "requester",
+    });
+
+    expect(supabase.deleteIdEq).toHaveBeenCalledWith("id", "connection-1");
+    expect(supabase.deleteStatusEq).toHaveBeenCalledWith("status", "pending");
+    expect(supabase.deleteRoleEq).toHaveBeenCalledWith(
+      "requester_id",
+      "requester-1",
+    );
+    expect(supabase.deleteParticipantOr).not.toHaveBeenCalled();
+  });
+
+  it("scopes declining a pending request to the recipient", async () => {
+    const supabase = createSupabase();
+    const repository = new SupabaseSocialRepository(
+      supabase.client as never,
+    );
+
+    await repository.deleteConnection("recipient-1", "connection-1", {
+      status: "pending",
+      role: "recipient",
+    });
+
+    expect(supabase.deleteIdEq).toHaveBeenCalledWith("id", "connection-1");
+    expect(supabase.deleteStatusEq).toHaveBeenCalledWith("status", "pending");
+    expect(supabase.deleteRoleEq).toHaveBeenCalledWith(
+      "recipient_id",
+      "recipient-1",
+    );
+    expect(supabase.deleteParticipantOr).not.toHaveBeenCalled();
   });
 
   it("propagates persistence failures instead of masking them", async () => {
@@ -188,7 +240,10 @@ describe("SupabaseSocialRepository", () => {
     ).rejects.toThrow("social mutation failed");
 
     await expect(
-      repository.deleteConnection("user-1", "connection-1"),
+      repository.deleteConnection("user-1", "connection-1", {
+        status: "accepted",
+        role: "participant",
+      }),
     ).rejects.toThrow("social mutation failed");
   });
 });

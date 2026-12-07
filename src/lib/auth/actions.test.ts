@@ -121,4 +121,74 @@ describe("signOut result and scope contract", () => {
     });
     expect(mocks.signOut).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      "AuthSessionMissingError",
+      Object.assign(new Error("Auth session missing!"), {
+        name: "AuthSessionMissingError",
+        status: 400,
+      }),
+    ],
+    [
+      "revoked session_not_found (403)",
+      Object.assign(new Error("Session from session_id claim in JWT does not exist"), {
+        name: "AuthApiError",
+        status: 403,
+        code: "session_not_found",
+      }),
+    ],
+    [
+      "expired bad_jwt (401)",
+      Object.assign(new Error("invalid JWT: token is expired"), {
+        name: "AuthApiError",
+        status: 401,
+        code: "bad_jwt",
+      }),
+    ],
+  ])("classifies %s from getUser as not_authenticated without revoking", async (_label, authError) => {
+    mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: authError });
+    await expect(signOut(subjectId, sessionId, attemptId)).resolves.toEqual({
+      status: "not_authenticated", attemptId,
+    });
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "uncoded AuthApiError 401",
+      Object.assign(new Error("Invalid API key"), {
+        name: "AuthApiError",
+        status: 401,
+      }),
+    ],
+    [
+      "marked auth error with unknown 401 code",
+      Object.assign(new Error("Invalid API key"), {
+        __isAuthError: true, status: 401, code: "invalid_api_key",
+      }),
+    ],
+    [
+      "AuthApiError 500",
+      Object.assign(new Error("server error"), { name: "AuthApiError", status: 500 }),
+    ],
+    [
+      "AuthApiError 403 without unauthenticated code",
+      Object.assign(new Error("forbidden"), {
+        name: "AuthApiError",
+        status: 403,
+        code: "user_banned",
+      }),
+    ],
+    [
+      "AuthRetryableFetchError",
+      Object.assign(new Error("fetch failed"), { name: "AuthRetryableFetchError", status: 0 }),
+    ],
+  ])("keeps %s from getUser as rejected (unconfirmed)", async (_label, authError) => {
+    mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: authError });
+    await expect(signOut(subjectId, sessionId, attemptId)).resolves.toEqual({
+      status: "rejected", sameSessionConfirmed: false, attemptId,
+    });
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
 });

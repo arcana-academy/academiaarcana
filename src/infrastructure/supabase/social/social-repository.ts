@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type {
+  DeleteFriendConnectionFilter,
   FriendConnection,
   FriendConnectionStatus,
   SocialRepository,
@@ -79,14 +80,24 @@ export class SupabaseSocialRepository implements SocialRepository {
   async deleteConnection(
     participantId: string,
     connectionId: string,
+    filter: DeleteFriendConnectionFilter,
   ): Promise<void> {
-    const { error } = await this.supabase
+    const baseQuery = this.supabase
       .from("friend_connections")
       .delete()
       .eq("id", connectionId)
-      .or(
-        `requester_id.eq.${participantId},recipient_id.eq.${participantId}`,
-      );
+      // Scope deletion to the intended non-blocked workflow state and role so
+      // cancel/decline/unfriend actions cannot clear a blocked row or another state.
+      .eq("status", filter.status);
+
+    const { error } =
+      filter.role === "requester"
+        ? await baseQuery.eq("requester_id", participantId)
+        : filter.role === "recipient"
+          ? await baseQuery.eq("recipient_id", participantId)
+          : await baseQuery.or(
+              `requester_id.eq.${participantId},recipient_id.eq.${participantId}`,
+            );
 
     if (error) {
       throw new Error(error.message);

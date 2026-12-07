@@ -23,24 +23,9 @@ test.describe("Tarot integration", () => {
     await expect(launchLink).toHaveAttribute("rel", "noreferrer");
   });
 
-  test("reports Tarot in the public integration status API", async ({
-    request,
-  }) => {
+  test("does not expose the diagnostic catalog anonymously", async ({ request }) => {
     const response = await request.get("/api/integrations/status");
-
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-
-    const tarot = body.entries.find(
-      (entry: { name: string }) => entry.name === "Tarot",
-    );
-
-    expect(tarot).toMatchObject({
-      name: "Tarot",
-      status: "catalogued",
-      executionMode: "catalog-only",
-      verification: null,
-    });
-    expect(tarot.chatgptAppUrl).toContain("chatgpt.com");
+    expect(response.status()).toBe(401);
+    expect(await response.json()).toEqual({ error: "authentication_required" });
   });
 });
