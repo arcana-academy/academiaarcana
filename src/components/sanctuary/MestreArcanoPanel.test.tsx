@@ -116,8 +116,8 @@ describe("MestreArcanoPanel", () => {
       .mockRejectedValueOnce(new TypeError("Falha de rede"))
       .mockResolvedValueOnce(new Response(JSON.stringify({ output: "Nova comparação" }), { status: 200 }));
     render(<MestreArcanoPanel />);
-    const a = screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ });
-    fireEvent.change(a, { target: { value: "A" } });
+    const firstSourceInput = screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ });
+    fireEvent.change(firstSourceInput, { target: { value: "A" } });
     fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "B" } });
     const button = screen.getByRole("button", { name: "Comparar os textos" });
     fireEvent.click(button);

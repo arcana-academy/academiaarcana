@@ -19,8 +19,12 @@ import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user"
 import { consumeApiRateLimit } from "@/application/security/api-rate-limit";
 import { SupabaseApiRateLimitRepository } from "@/infrastructure/supabase/security/api-rate-limit-repository";
 import { apiRateLimitResponse } from "@/lib/http/api-rate-limit-response";
-import { beginComparison, comparisonInputHash, finishComparison } from "@/infrastructure/supabase/intelligence/mestre-comparison-idempotency";
-import type { ComparisonReservation } from "@/infrastructure/supabase/intelligence/mestre-comparison-idempotency";
+import {
+  beginComparison,
+  comparisonInputHash,
+  finishComparison,
+  type ComparisonReservation,
+} from "@/infrastructure/supabase/intelligence/mestre-comparison-idempotency";
 
 export const dynamic = "force-dynamic";
 

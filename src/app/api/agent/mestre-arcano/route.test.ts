@@ -565,7 +565,7 @@ describe("source comparison idempotency", () => {
     expect((await POST(request())).status).toBe(503);
     expect(mocks.consume).not.toHaveBeenCalled();
     const original = rpc.getMockImplementation() as (name: string, args: Record<string, unknown>) => Promise<unknown>;
-    rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => name === "finish_mestre_comparison" ? { data: null, error: { message: "unavailable" } } : original(name, args));
+    rpc.mockImplementation((name: string, args: Record<string, unknown>) => name === "finish_mestre_comparison" ? Promise.resolve({ data: null, error: { message: "unavailable" } }) : original(name, args));
     expect((await POST(request())).status).toBe(503);
     expect((await POST(request())).status).toBe(409);
     expect(mocks.runSourceComparison).toHaveBeenCalledTimes(1);
