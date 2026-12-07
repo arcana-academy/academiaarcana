@@ -510,3 +510,4 @@
 
 ### 07/12/2026 — autorização para publicação do lote de segurança
 - [DOC, 07/12/2026] A Fundadora solicitou abrir um pull request com as alterações desta branch; autorizado commit, push da branch atual e PR draft do lote acima. Merge, migração remota e deploy não autorizados. DRAFT/NO-GO e QA oficial NOT_RUN preservados.
+- [REPO, GitHub, 07/12/2026] Publicação executada: commit `0d75e9d` enviado somente a `arena/6bbf8a9a-academiaarcana`; PR #916 aberto em draft para `main`: https://github.com/arcana-academy/academiaarcana/pull/916. CI ainda não validada nesta etapa; sem merge, migração ou deploy. Este acréscimo registra as ações após sua confirmação.
