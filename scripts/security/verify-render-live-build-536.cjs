@@ -52,19 +52,25 @@ const declaredBuildCommand = (renderYaml) => {
   return command;
 };
 
-/** Check identity, runtime, plan and health metadata for the one expected service. */
+/** Return whether the input is a plain metadata object rather than null or an array. */
+const isMetadataObject = (service) =>
+  service !== null && typeof service === "object" && !Array.isArray(service);
+
+/** Check the service identity, deployment freeze, runtime, plan and health path. */
 const matchesExpectedService = (service) => {
+  if (!isMetadataObject(service)) return false;
+
   const actualValues = [
-    service?.id,
-    service?.ownerId,
-    service?.name,
-    service?.repo,
-    service?.branch,
-    service?.autoDeploy,
-    service?.autoDeployTrigger,
-    service?.serviceDetails?.runtime,
-    service?.serviceDetails?.plan,
-    service?.serviceDetails?.healthCheckPath,
+    service.id,
+    service.ownerId,
+    service.name,
+    service.repo,
+    service.branch,
+    service.autoDeploy,
+    service.autoDeployTrigger,
+    service.serviceDetails?.runtime,
+    service.serviceDetails?.plan,
+    service.serviceDetails?.healthCheckPath,
   ];
   const expectedValues = [
     SERVICE_ID,
@@ -82,25 +88,22 @@ const matchesExpectedService = (service) => {
   return actualValues.every((value, index) => value === expectedValues[index]);
 };
 
+/** Require the live service command to match the entire canonical command. */
+const hasExpectedBuildCommand = (service, declared) => {
+  const actual = service.serviceDetails?.envSpecificDetails?.buildCommand;
+  return typeof actual === "string" && actual === declared;
+};
+
 /**
  * Compare sanitized service metadata with render.yaml.
  * This validates configuration parity only; it does not attest secret isolation.
  */
 const verifyLiveBuildContract = (service, renderYaml) => {
   const declared = declaredBuildCommand(renderYaml);
-  if (
-    service === null ||
-    typeof service !== "object" ||
-    Array.isArray(service) ||
-    !matchesExpectedService(service)
-  ) {
-    refuse();
-  }
+  const validService = matchesExpectedService(service);
+  const validCommand = validService && hasExpectedBuildCommand(service, declared);
 
-  const actual = service.serviceDetails?.envSpecificDetails?.buildCommand;
-  // Compare complete commands: extra shell steps may bypass safeguards even
-  // when the expected guard appears as a substring.
-  if (typeof actual !== "string" || actual !== declared) refuse();
+  if (!validCommand) refuse();
 
   return true;
 };
