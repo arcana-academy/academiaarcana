@@ -25,6 +25,79 @@ export function comparisonInputHash(subjectId: string, input: string): string {
     .digest("hex");
 }
 
+type ComparisonReservationRow = {
+  state?: unknown;
+  response_status?: unknown;
+  response_body?: unknown;
+  retry_after?: unknown;
+};
+
+/** Accept only HTTP statuses supported by the persisted comparison response contract. */
+function isReplayableComparisonStatus(value: unknown): value is number {
+  return typeof value === "number" && [200, 429, 502, 503].includes(value);
+}
+
+/** Validate the optional Retry-After header saved with a completed result. */
+function isValidStoredRetryAfter(value: unknown): value is string | null {
+  return (
+    value === null ||
+    (typeof value === "string" && /^\d{1,6}$/.test(value))
+  );
+}
+
+type StartedComparisonReservationState =
+  | "started"
+  | "pending"
+  | "conflict"
+  | "capacity";
+
+/** Recognize the reservation states that do not contain a cached response. */
+function isStartedComparisonReservationState(
+  value: unknown,
+): value is StartedComparisonReservationState {
+  return (
+    value === "started" ||
+    value === "pending" ||
+    value === "conflict" ||
+    value === "capacity"
+  );
+}
+
+/** Reject completed rows unless the persisted HTTP response is replayable. */
+function parseCompletedComparisonReservation(
+  row: ComparisonReservationRow,
+): ComparisonReservation {
+  const hasValidStatus = isReplayableComparisonStatus(row.response_status);
+  const hasValidBody = row.response_body != null;
+  const retryAfter = row.retry_after;
+  if (
+    !hasValidStatus ||
+    !hasValidBody ||
+    !isValidStoredRetryAfter(retryAfter)
+  ) {
+    throw new Error("Resposta inválida da reserva de comparação.");
+  }
+  return {
+    state: "completed",
+    status: row.response_status as number,
+    body: row.response_body,
+    retryAfter,
+  };
+}
+
+/** Convert a Supabase RPC row into the narrow reservation contract. */
+function parseComparisonReservationRow(
+  row: ComparisonReservationRow,
+): ComparisonReservation {
+  if (isStartedComparisonReservationState(row.state)) {
+    return { state: row.state };
+  }
+  if (row.state === "completed") {
+    return parseCompletedComparisonReservation(row);
+  }
+  throw new Error("Resposta inválida da reserva de comparação.");
+}
+
 /** Reserve or retrieve a 24-hour comparison entry scoped to auth.uid(). */
 export async function beginComparison(
   client: SupabaseClient,
@@ -36,25 +109,10 @@ export async function beginComparison(
     p_input_hash: hash,
   });
   const row = Array.isArray(data) ? data[0] : null;
-  if (error || !row) throw new Error("Falha ao reservar comparação.");
-  if (["started", "pending", "conflict", "capacity"].includes(row.state)) {
-    return { state: row.state } as ComparisonReservation;
+  if (error || !row || typeof row !== "object") {
+    throw new Error("Falha ao reservar comparação.");
   }
-  if (
-    row.state === "completed" &&
-    [200, 429, 502, 503].includes(row.response_status) &&
-    row.response_body != null &&
-    (row.retry_after === null ||
-      (typeof row.retry_after === "string" && /^\d{1,6}$/.test(row.retry_after)))
-  ) {
-    return {
-      state: "completed",
-      status: row.response_status,
-      body: row.response_body,
-      retryAfter: row.retry_after,
-    };
-  }
-  throw new Error("Resposta inválida da reserva de comparação.");
+  return parseComparisonReservationRow(row as ComparisonReservationRow);
 }
 
 /** Store a compact terminal 502 error when a response exceeds the 256 KiB cap. */
@@ -75,6 +133,38 @@ async function persistOversizedFallback(
   return { oversized: true, status: 502, body: fallbackBody };
 }
 
+/** Return true when JSON serialization exceeds the durable response limit. */
+function isOversizedComparisonBody(body: unknown): boolean {
+  const serialized = JSON.stringify(body);
+  return (
+    typeof serialized !== "string" ||
+    Buffer.byteLength(serialized, "utf8") > MAX_COMPARISON_RESPONSE_BYTES
+  );
+}
+
+/** Persist a response body already checked against the durable storage limit. */
+async function persistComparisonResponse(
+  client: SupabaseClient,
+  key: string,
+  hash: string,
+  response: Response,
+  body: unknown,
+): Promise<FinishComparisonResult> {
+  const { data, error } = await client.rpc("finish_mestre_comparison", {
+    p_key: key,
+    p_input_hash: hash,
+    p_status: response.status,
+    p_body: body,
+    p_retry_after: response.headers.get("Retry-After"),
+  });
+  // PostgreSQL jsonb::text adds spacing after punctuation, so a near-limit body can still exceed its SQL limit.
+  if (error && (error as { code?: unknown }).code === "22023") {
+    return persistOversizedFallback(client, key, hash);
+  }
+  if (error || data !== true) throw new Error("Falha ao salvar comparação.");
+  return { oversized: false };
+}
+
 /** Finalize a pending comparison reservation with its HTTP status and JSON body. */
 export async function finishComparison(
   client: SupabaseClient,
@@ -83,25 +173,8 @@ export async function finishComparison(
   response: Response,
 ): Promise<FinishComparisonResult> {
   const body: unknown = await response.clone().json();
-  const serialized = JSON.stringify(body);
-  if (
-    typeof serialized !== "string" ||
-    Buffer.byteLength(serialized, "utf8") > MAX_COMPARISON_RESPONSE_BYTES
-  ) {
+  if (isOversizedComparisonBody(body)) {
     return persistOversizedFallback(client, key, hash);
   }
-  const { data, error } = await client.rpc("finish_mestre_comparison", {
-    p_key: key,
-    p_input_hash: hash,
-    p_status: response.status,
-    p_body: body,
-    p_retry_after: response.headers.get("Retry-After"),
-  });
-  // PostgreSQL jsonb::text adds spacing after punctuation, so a payload near
-  // the ceiling can still trigger SQLSTATE 22023 on the database side.
-  if (error && (error as { code?: unknown }).code === "22023") {
-    return persistOversizedFallback(client, key, hash);
-  }
-  if (error || data !== true) throw new Error("Falha ao salvar comparação.");
-  return { oversized: false };
+  return persistComparisonResponse(client, key, hash, response, body);
 }

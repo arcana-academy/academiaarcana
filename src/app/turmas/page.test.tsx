@@ -47,6 +47,7 @@ const teacherRoom = {
   joinCode: "ABCD2345",
   joinedAt: "2026-12-06T10:00:00Z",
   isOwner: true,
+  hasMoreStudents: true,
   students: [
     { memberId: "s-1", status: "active" as const, joinedAt: "2026-12-06T11:00:00Z" },
     { memberId: "s-2", status: "removed" as const, joinedAt: "2026-12-06T12:00:00Z" },
@@ -130,9 +131,16 @@ describe("Turmas", () => {
   });
 
   it("não renderiza landmark de paginação vazio quando há apenas uma página", async () => {
-    getClassroom.mockResolvedValue({ ...teacherRoom, students: teacherRoom.students.slice(0, 1) });
+    getClassroom.mockResolvedValue({ ...teacherRoom, hasMoreStudents: false, students: teacherRoom.students.slice(0, 1) });
     render(await TurmaPage({ params: Promise.resolve({ id: ROOM }), searchParams: Promise.resolve({ pagina: "1" }) }));
     expect(screen.queryByRole("navigation", { name: "Paginação de alunos" })).not.toBeInTheDocument();
+  });
+
+  it("não oferece próxima página quando o lote está cheio mas é o último", async () => {
+    getClassroom.mockResolvedValue({ ...teacherRoom, hasMoreStudents: false });
+    render(await TurmaPage({ params: Promise.resolve({ id: ROOM }), searchParams: Promise.resolve({ pagina: "2" }) }));
+    expect(screen.getByRole("link", { name: "Página anterior" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Próxima página" })).not.toBeInTheDocument();
   });
 
   it("falha ao ler a turma mostra aviso e oferece tentar de novo, sem detalhes internos", async () => {

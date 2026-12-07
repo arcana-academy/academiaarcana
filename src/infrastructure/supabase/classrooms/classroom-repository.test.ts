@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 
-import { ClassroomArchivedError, MAX_CLASSROOMS, SupabaseClassroomRepository } from "./classroom-repository";
+import { ClassroomArchivedError, MAX_CLASSROOMS, MAX_STUDENTS, SupabaseClassroomRepository } from "./classroom-repository";
 
 type Result = { data: unknown; error: { code?: string; message: string } | null };
 
@@ -66,7 +66,7 @@ describe("SupabaseClassroomRepository", () => {
       teacherQuery as unknown as SupabaseClient,
     ).getClassroom("room-1", "teacher-1");
     expect(asTeacher).toMatchObject({ isOwner: true, students: [{ memberId: "s-1", status: "active" }] });
-    expect(teacherQuery.calls).toContainEqual(["range", [0, 499]]);
+    expect(teacherQuery.calls).toContainEqual(["range", [0, 500]]);
     expect(teacherQuery.calls).toContainEqual(["order", ["member_id", { ascending: true }]]);
     // Vínculo lido só desta turma, desta pessoa e ativo; alunos só desta turma.
     expect(teacherQuery.calls.filter(([method]) => method === "eq")).toEqual([
@@ -93,7 +93,20 @@ describe("SupabaseClassroomRepository", () => {
       { data: [], error: null },
     ]);
     await new SupabaseClassroomRepository(query as unknown as SupabaseClient).getClassroom("room-1", "teacher-1", 2);
-    expect(query.calls).toContainEqual(["range", [500, 999]]);
+    expect(query.calls).toContainEqual(["range", [500, 1000]]);
+  });
+
+  it.each([0, 499, 500, 501])("detecta próxima página com %i alunos retornados", async (count) => {
+    const rows = Array.from({ length: count }, (_, i) => ({
+      member_id: `s-${i}`, membership_role: "student", status: "active", joined_at: "2026-12-06T11:00:00Z",
+    }));
+    const query = queryReturning([
+      { data: { membership_role: "teacher", status: "active", joined_at: "2026-12-06T10:00:00Z", classrooms: room }, error: null },
+      { data: rows, error: null },
+    ]);
+    const detail = await new SupabaseClassroomRepository(query as unknown as SupabaseClient).getClassroom("room-1", "teacher-1");
+    expect(detail?.students).toHaveLength(Math.min(count, MAX_STUDENTS));
+    expect(detail?.hasMoreStudents).toBe(count > MAX_STUDENTS);
   });
 
   it("detalhe devolve null quando a pessoa não está ativa na turma", async () => {

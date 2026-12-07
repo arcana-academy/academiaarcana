@@ -19,7 +19,12 @@ import { getAuthenticatedUserClaims } from "@/lib/auth/get-authenticated-user-cl
 import { consumeApiRateLimit } from "@/application/security/api-rate-limit";
 import { SupabaseApiRateLimitRepository } from "@/infrastructure/supabase/security/api-rate-limit-repository";
 import { apiRateLimitResponse } from "@/lib/http/api-rate-limit-response";
-import { beginComparison, comparisonInputHash, finishComparison } from "@/infrastructure/supabase/intelligence/mestre-comparison-idempotency";
+import {
+  beginComparison,
+  comparisonInputHash,
+  finishComparison,
+  type ComparisonReservation,
+} from "@/infrastructure/supabase/intelligence/mestre-comparison-idempotency";
 
 export const dynamic = "force-dynamic";
 
@@ -614,6 +619,65 @@ async function executeSourceComparison(
   });
 }
 
+type CompletedComparisonReservation = Extract<
+  ComparisonReservation,
+  { state: "completed" }
+>;
+type NonExecutableComparisonState = "pending" | "conflict" | "capacity";
+
+const comparisonReservationResponseBuilders: Record<
+  NonExecutableComparisonState,
+  () => JsonErrorResponse
+> = {
+  conflict: () =>
+    NextResponse.json(
+      { error: "Esta chave já foi usada para outra comparação." },
+      { status: 409, headers: { "Cache-Control": "no-store" } },
+    ),
+  pending: () =>
+    NextResponse.json(
+      { error: "Comparação em andamento ou resultado ainda indisponível. Tente novamente com a mesma chave." },
+      {
+        status: 409,
+        headers: {
+          "Cache-Control": "no-store",
+          "Idempotency-Status": "pending",
+          "Retry-After": "2",
+        },
+      },
+    ),
+  capacity: () =>
+    NextResponse.json(
+      { error: "Não foi possível iniciar outra comparação agora. Tente novamente mais tarde." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    ),
+};
+
+/** Replay a completed comparison response preserving idempotency headers. */
+function completedComparisonResponse(
+  completed: CompletedComparisonReservation,
+): JsonErrorResponse {
+  return NextResponse.json(completed.body, {
+    status: completed.status,
+    headers: {
+      "Cache-Control": "no-store",
+      "Idempotency-Status": "completed",
+      ...(completed.retryAfter ? { "Retry-After": completed.retryAfter } : {}),
+    },
+  });
+}
+
+/** Return the HTTP response for a reservation that does not need execution. */
+function comparisonReservationResponse(
+  reservation: ComparisonReservation,
+): JsonErrorResponse | null {
+  if (reservation.state === "started") return null;
+  if (reservation.state === "completed") {
+    return completedComparisonResponse(reservation);
+  }
+  return comparisonReservationResponseBuilders[reservation.state]();
+}
+
 /** A failed reservation or persistence is fail-closed: never repeat a possibly billed call. */
 async function executeIdempotentComparison(
   supabase: SupabaseServerClient,
@@ -624,41 +688,8 @@ async function executeIdempotentComparison(
   const hash = comparisonInputHash(subjectId, input);
   try {
     const reservation = await beginComparison(supabase, key, hash);
-    if (reservation.state === "conflict") {
-      return NextResponse.json(
-        { error: "Esta chave já foi usada para outra comparação." },
-        { status: 409, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-    if (reservation.state === "pending") {
-      return NextResponse.json(
-        { error: "Comparação em andamento ou resultado ainda indisponível. Tente novamente com a mesma chave." },
-        {
-          status: 409,
-          headers: {
-            "Cache-Control": "no-store",
-            "Idempotency-Status": "pending",
-            "Retry-After": "2",
-          },
-        },
-      );
-    }
-    if (reservation.state === "capacity") {
-      return NextResponse.json(
-        { error: "Não foi possível iniciar outra comparação agora. Tente novamente mais tarde." },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-    if (reservation.state === "completed") {
-      return NextResponse.json(reservation.body, {
-        status: reservation.status,
-        headers: {
-          "Cache-Control": "no-store",
-          "Idempotency-Status": "completed",
-          ...(reservation.retryAfter ? { "Retry-After": reservation.retryAfter } : {}),
-        },
-      });
-    }
+    const cachedResponse = comparisonReservationResponse(reservation);
+    if (cachedResponse) return cachedResponse;
 
     let response: JsonErrorResponse;
     try {
