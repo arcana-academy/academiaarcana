@@ -20,4 +20,20 @@ describe("Trello card request validation", () => {
     expect(response.status).toBe(400);
     expect(mocks.update).not.toHaveBeenCalled();
   });
+  it("rejects a patch with no changes before calling Trello", async () => {
+    const response = await PATCH(new Request("https://example.invalid/", {
+      method: "PATCH", body: JSON.stringify({ cardId: "card-1" }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it.each([{ due: null }, { closed: false }])("accepts explicit clearing or false values", async (changes) => {
+    mocks.update.mockResolvedValue({ output: { id: "card-1" } });
+    const response = await PATCH(new Request("https://example.invalid/", {
+      method: "PATCH", body: JSON.stringify({ cardId: "card-1", ...changes }),
+    }));
+    expect(response.status).toBe(200);
+  });
+
 });

@@ -129,6 +129,12 @@ describe("Turmas", () => {
     expect(screen.getByRole("button", { name: "Remover Aluno 3" })).toBeInTheDocument();
   });
 
+  it("não cria um marco de navegação vazio para uma única página", async () => {
+    getClassroom.mockResolvedValue({ ...teacherRoom, students: teacherRoom.students.slice(0, 1) });
+    render(await TurmaPage({ params: Promise.resolve({ id: ROOM }) }));
+    expect(screen.queryByRole("navigation", { name: "Paginação de alunos" })).not.toBeInTheDocument();
+  });
+
   it("falha ao ler a turma mostra aviso e oferece tentar de novo, sem detalhes internos", async () => {
     getClassroom.mockRejectedValue(new Error("detalhe interno"));
     render(await TurmaPage({ params: Promise.resolve({ id: ROOM }) }));

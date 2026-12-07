@@ -763,6 +763,24 @@ function agentErrorResponse(error: unknown): JsonErrorResponse {
   );
 }
 
+/** Dispatch validated input to the correct metered execution path. */
+async function dispatchAgentRequest(options: {
+  supabase: SupabaseServerClient;
+  subjectId: string;
+  input: string;
+  helpLevel: MestreArcanoHelpLevelValue;
+  isSourceComparison: boolean;
+  idempotencyKey: string | null;
+}): Promise<JsonErrorResponse> {
+  const { supabase, subjectId, input, helpLevel, isSourceComparison, idempotencyKey } = options;
+  if (!isSourceComparison) {
+    return executeAgentConversation({ supabase, subjectId, input, helpLevel });
+  }
+  return idempotencyKey !== null
+    ? executeIdempotentComparison(supabase, subjectId, input, idempotencyKey)
+    : executeSourceComparison(supabase, input);
+}
+
 /**
  * Handler POST do Mestre Arcano: autentica o usuário, delega a validação
  * completa do payload e executa o fluxo correspondente (mensagem livre ou
@@ -790,16 +808,9 @@ export async function POST(request: Request) {
   try {
     const supabase = await createClient();
 
-    return isSourceComparison
-      ? idempotencyKey !== null
-        ? await executeIdempotentComparison(supabase, claims.sub, input, idempotencyKey)
-        : await executeSourceComparison(supabase, input)
-      : await executeAgentConversation({
-          supabase,
-          subjectId: claims.sub,
-          input,
-          helpLevel,
-        });
+    return await dispatchAgentRequest({
+      supabase, subjectId: claims.sub, input, helpLevel, isSourceComparison, idempotencyKey,
+    });
   } catch (error) {
     return agentErrorResponse(error);
   }

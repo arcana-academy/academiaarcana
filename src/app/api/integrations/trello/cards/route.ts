@@ -19,7 +19,9 @@ const updateSchema = z.object({
   cardId: shortText, name: shortText.optional(), description: optionalText,
   due: z.string().max(100).nullable().optional(), listId: shortText.optional(),
   closed: z.boolean().optional(),
-});
+}).refine(({ name, description, due, listId, closed }) =>
+  [name, description, due, listId, closed].some((value) => value !== undefined),
+);
 
 export const dynamic = "force-dynamic";
 

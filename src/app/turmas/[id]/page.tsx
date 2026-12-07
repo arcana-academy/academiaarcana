@@ -118,15 +118,18 @@ function StudentList({ room, studentPage }: { room: ClassroomDetail; studentPage
 
 /** Links for navigating the bounded student list. */
 function StudentPagination({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
+  const hasPrevious = studentPage > 1;
+  const hasNext = room.students.length === MAX_STUDENTS && studentPage < 10_000;
+  if (!hasPrevious && !hasNext) return null;
   return (
-        <nav aria-label="Paginação de alunos">
-          {studentPage > 1 ? (
-            <Link href={`/turmas/${room.id}?pagina=${studentPage - 1}`}>Página anterior</Link>
-          ) : null}{" "}
-          {room.students.length === MAX_STUDENTS && studentPage < 10_000 ? (
-            <Link href={`/turmas/${room.id}?pagina=${studentPage + 1}`}>Próxima página</Link>
-          ) : null}
-        </nav>
+    <nav aria-label="Paginação de alunos">
+      {hasPrevious ? (
+        <Link href={`/turmas/${room.id}?pagina=${studentPage - 1}`}>Página anterior</Link>
+      ) : null}{" "}
+      {hasNext ? (
+        <Link href={`/turmas/${room.id}?pagina=${studentPage + 1}`}>Próxima página</Link>
+      ) : null}
+    </nav>
   );
 }
 

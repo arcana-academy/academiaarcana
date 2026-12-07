@@ -406,7 +406,7 @@ describe("source comparison idempotency", () => {
     vi.clearAllMocks();
     user = "user-a";
     rows = new Map();
-    mocks.getAuthenticatedUserClaims.mockImplementation(async () => ({ sub: user }));
+    mocks.getAuthenticatedUserClaims.mockImplementation(() => Promise.resolve({ sub: user }));
     mocks.consume.mockResolvedValue({ allowed: true, remaining: 9, retryAfterSeconds: 0 });
     mocks.runSourceComparison.mockResolvedValue({ output: "Resultado", responseId: null, model: "model" });
     rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
