@@ -541,3 +541,31 @@ export async function getIntegrationStatusSnapshot({
     serverRuntimeIntegrations,
   };
 }
+
+/** Public catalog: no credential reads, account metadata, or provider requests. */
+export function getPublicIntegrationStatusSnapshot(): IntegrationStatusSnapshot {
+  const entries = buildCatalogEntries({
+    githubEntry: {
+      name: "GitHub", source: "chatgpt-catalog", status: "catalogued",
+      executionMode: "runtime", verification: null,
+    },
+    dataCampEntry: dataCampCatalogEntry(),
+    dropboxEntry: dropboxCatalogEntry(),
+    airtableEntry: airtableCatalogEntry(),
+  });
+  const serverRuntimeIntegrations: IntegrationStatusEntry[] = [
+    PARALLEL_SEARCH_INTEGRATION_DEFINITION, EXA_WEB_RESEARCH_INTEGRATION_DEFINITION,
+  ].map((definition) => ({
+    name: definition.displayName, source: "runtime", status: "catalogued",
+    executionMode: "runtime", providerId: definition.id,
+    capabilities: definition.capabilities, verification: null,
+  }));
+  const allEntries = [...entries, ...serverRuntimeIntegrations];
+  return {
+    generatedAt: new Date().toISOString(), catalogSize: allEntries.length,
+    connectedCount: 0, errorCount: 0,
+    cataloguedCount: allEntries.filter((entry) => entry.status === "catalogued").length,
+    implementedCount: allEntries.filter((entry) => entry.status === "implemented").length,
+    entries: allEntries, runtimeIntegrations: [], serverRuntimeIntegrations,
+  };
+}

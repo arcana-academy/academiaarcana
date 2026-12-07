@@ -58,9 +58,8 @@ function isUnauthenticatedAuthError(error: unknown): boolean {
   ) {
     return true;
   }
-  const isAuthError =
-    candidate.name === "AuthApiError" || candidate.__isAuthError === true;
-  return isAuthError && candidate.status === 401;
+  // A generic 401 may mean invalid project configuration, not a missing session.
+  return false;
 }
 
 /** Subject/session supplied by the client are correlation values, never authority. */

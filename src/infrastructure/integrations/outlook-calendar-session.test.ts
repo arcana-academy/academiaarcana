@@ -19,6 +19,45 @@ import {
 } from "./outlook-calendar-session";
 
 describe("Outlook Calendar credential session", () => {
+  it.each(["short-tag", "short-iv", "extra-segment", "tampered", "invalid-base64"])(
+    "rejects %s ciphertext without returning a credential", async (mutation) => {
+      process.env.OUTLOOK_CALENDAR_SESSION_SECRET =
+        "test-secret-with-at-least-32-characters-long";
+      let ciphertext = "";
+      const upsert = vi.fn(async (row) => {
+        ciphertext = row.access_token_ciphertext;
+        return { error: null };
+      });
+      const query = {
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn(async () => ({ data: {
+          access_token_ciphertext: ciphertext,
+          access_expires_at: "2099-01-01T00:00:00.000Z",
+        }, error: null })),
+      };
+      mocks.createClient.mockResolvedValue({
+        from: vi.fn(() => ({ upsert, select: vi.fn(() => query) })),
+        auth: { getClaims: vi.fn(async () => ({ data: { claims: { sub: "user-1" } }, error: null })) },
+      });
+      await storeOutlookTokens("user-1", {
+        accessToken: "synthetic-access", refreshToken: "synthetic-refresh",
+        expiresAt: "2099-01-01T00:00:00.000Z",
+      });
+      const parts = ciphertext.split(".");
+      if (mutation === "short-tag") parts[1] = Buffer.from(parts[1], "base64url").subarray(0, 4).toString("base64url");
+      if (mutation === "short-iv") parts[0] = Buffer.alloc(8).toString("base64url");
+      if (mutation === "extra-segment") parts.push("extra");
+      if (mutation === "invalid-base64") parts[2] += "!";
+      if (mutation === "tampered") {
+        const bytes = Buffer.from(parts[2], "base64url");
+        bytes[0] ^= 1;
+        parts[2] = bytes.toString("base64url");
+      }
+      ciphertext = parts.join(".");
+      await expect(getOutlookAccessToken()).rejects.toThrow();
+    },
+  );
+
   it("persists encrypted token material instead of plaintext", async () => {
     process.env.OUTLOOK_CALENDAR_SESSION_SECRET =
       "test-secret-with-at-least-32-characters-long";
