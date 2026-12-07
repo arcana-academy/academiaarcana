@@ -14,6 +14,7 @@ afterEach(() => {
 
 describe("open-source AI gateway outbound boundary", () => {
   it("uses a timeout, disables redirects, and returns only provider content", async () => {
+    vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/");
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ choices: [{ message: { content: "Resposta" } }] }), {
@@ -58,7 +59,7 @@ describe("open-source AI gateway outbound boundary", () => {
   });
 
   it("does not include provider response text in errors", async () => {
-    vi.stubEnv("OLLAMA_BASE_URL", "http://127.0.0.1:11434");
+    vi.stubEnv("OLLAMA_BASE_URL", "https://provider.example.test");
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(new Response("credential=private", { status: 500 })),
@@ -68,7 +69,7 @@ describe("open-source AI gateway outbound boundary", () => {
   });
 
   it("rejects oversized provider responses", async () => {
-    vi.stubEnv("OLLAMA_BASE_URL", "http://127.0.0.1:11434");
+    vi.stubEnv("OLLAMA_BASE_URL", "https://provider.example.test");
     const huge = "x".repeat(1024 * 1024 + 1);
     vi.stubGlobal(
       "fetch",

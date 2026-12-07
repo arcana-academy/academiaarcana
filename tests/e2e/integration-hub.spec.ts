@@ -9,7 +9,7 @@ test.describe("integration hub", () => {
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Hub de integrações da Academia Arcana" })).toBeVisible();
     await expect(page.getByText("120 integrações registradas")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Conexões verificadas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Verificações neste catálogo" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Ferramentas aplicadas ao ciclo de criação" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Laboratório de simulação e robótica" })).toBeVisible();
     await expect(page.getByText("NVIDIA · Physical AI", { exact: true })).toBeVisible();
@@ -48,7 +48,7 @@ test.describe("integration hub", () => {
     await expect(githubCard.getByText("Catalogado", { exact: true })).toBeVisible();
     await expect(
       githubCard.getByText(
-        "O adapter de runtime existe; a conexão de conta é verificada no contexto autenticado.",
+        "Recurso de runtime catalogado; nenhuma conexão foi verificada nesta página.",
         { exact: true },
       ),
     ).toBeVisible();

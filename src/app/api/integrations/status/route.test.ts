@@ -6,6 +6,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 beforeEach(() => {
+  vi.clearAllMocks();
   getUser.mockResolvedValue({ data: { user: { id: "synthetic-user" } }, error: null });
 });
 
@@ -48,6 +49,10 @@ describe("integration status route", () => {
       cataloguedCount: 113,
       errorCount: 0,
       serverRuntimeIntegrations: [],
+      runtimeIntegrations: [{
+        providerId: "openai-agents", status: "connected",
+        verification: { model: "synthetic-private-model", verifiedAt: "synthetic-private-time" },
+      }],
       entries: [
         {
           name: "GitHub",
@@ -70,6 +75,8 @@ describe("integration status route", () => {
     expect(body.connectedCount).toBe(1);
     expect(body.entries[0].status).toBe("connected");
     expect(body.entries[0].verification).toBeNull();
+    expect(body.runtimeIntegrations[0].verification).toBeNull();
+    expect(JSON.stringify(body)).not.toContain("synthetic-private");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 

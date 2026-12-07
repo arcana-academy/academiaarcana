@@ -13,6 +13,7 @@ const getCachedSnapshot = unstable_cache(async () => {
   return {
     ...snapshot,
     entries: snapshot.entries.map(redact),
+    runtimeIntegrations: snapshot.runtimeIntegrations.map((entry) => ({ ...entry, verification: null })),
     serverRuntimeIntegrations: snapshot.serverRuntimeIntegrations.map(redact),
   };
 }, ["integration-diagnostics-v1"], { revalidate: 60 });

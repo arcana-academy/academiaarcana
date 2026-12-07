@@ -48,7 +48,7 @@ function statusDescription(
       return "O adapter de runtime está implementado; a conexão externa ainda não foi verificada para esta conta.";
     default:
       return executionMode === "runtime"
-        ? "O adapter de runtime existe; a conexão de conta é verificada no contexto autenticado."
+        ? "Recurso de runtime catalogado; nenhuma conexão foi verificada nesta página."
         : "O nome está no catálogo, mas nenhuma conexão externa foi verificada.";
   }
 }
@@ -118,26 +118,7 @@ export default async function IntegracoesPage() {
             permanece fora do navegador e a conexão só é marcada como verificada
             após uma checagem real do modelo configurado.
           </p>
-          {snapshot.runtimeIntegrations.map((integration) => (
-            <div key={integration.providerId}>
-              <strong>
-                {integration.status === "connected"
-                  ? "Conectado"
-                  : integration.status === "not_configured"
-                    ? "Aguardando configuração"
-                    : "Erro na conexão"}
-              </strong>
-              <span
-                style={{
-                  color: "var(--aa-text-secondary)",
-                  display: "block",
-                  marginTop: "0.35rem",
-                }}
-              >
-                Modelo: {integration.model ?? "não definido"}
-              </span>
-            </div>
-          ))}
+          <p>Catalogado — configuração e conexão não consultadas nesta página.</p>
           <a
             className="aa-button aa-button-secondary"
             href="https://platform.openai.com/docs/guides/agents"
@@ -366,7 +347,6 @@ export default async function IntegracoesPage() {
             }}
           >
             {snapshot.serverRuntimeIntegrations.map((integration) => {
-              const configured = integration.configuration === "configured";
               return (
                 <article key={integration.providerId} className="aa-card aa-card-default">
                   <div
@@ -378,8 +358,8 @@ export default async function IntegracoesPage() {
                     }}
                   >
                     <h3 style={{ margin: 0 }}>{integration.name}</h3>
-                    <span aria-label={configured ? "Provider configurado" : "Provider não configurado"}>
-                      {configured ? "Configurado" : "Não configurado"}
+                    <span aria-label="Configuração do provider não consultada">
+                      Configuração não consultada
                     </span>
                   </div>
                   <p style={{ color: "var(--aa-text-secondary)", marginBottom: 0 }}>
@@ -407,7 +387,7 @@ export default async function IntegracoesPage() {
           <p>{snapshot.catalogSize} integrações registradas</p>
         </div>
         <div className="aa-card aa-card-default">
-          <h2>Conexões verificadas</h2>
+          <h2>Verificações neste catálogo</h2>
           <p>{snapshot.connectedCount}</p>
         </div>
         <div className="aa-card aa-card-default">
@@ -597,7 +577,7 @@ export default async function IntegracoesPage() {
         <div>
           <h2 id="integrations-list-title">Plugins do catálogo</h2>
           <p style={{ color: "var(--aa-text-secondary)" }}>
-            Última verificação: {snapshot.generatedAt}
+            Catálogo gerado em: {snapshot.generatedAt}
           </p>
         </div>
 
