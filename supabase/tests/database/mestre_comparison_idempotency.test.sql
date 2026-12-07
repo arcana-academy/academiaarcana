@@ -9,25 +9,25 @@ values
 
 select extensions.ok(
     has_function_privilege(
-    'authenticated',
-    'public.begin_mestre_comparison(text, text)',
-    'EXECUTE'
+        'authenticated',
+        'public.begin_mestre_comparison(text, text)',
+        'EXECUTE'
     ),
     'authenticated can reserve'
 );
 select extensions.ok(
     not has_function_privilege(
-    'anon',
-    'public.begin_mestre_comparison(text, text)',
-    'EXECUTE'
+        'anon',
+        'public.begin_mestre_comparison(text, text)',
+        'EXECUTE'
     ),
     'anon cannot reserve'
 );
 select extensions.ok(
     not has_table_privilege(
-    'authenticated',
-    'private.mestre_comparison_requests',
-    'SELECT'
+        'authenticated',
+        'private.mestre_comparison_requests',
+        'SELECT'
     ),
     'results are private'
 );
@@ -73,22 +73,22 @@ select extensions.throws_ok(
 );
 select extensions.is(
     public.finish_mestre_comparison(
-    'key',
-    repeat('a', 64),
-    429,
-    '{"error":"limited"}'::jsonb,
-    '17'
+        'key',
+        repeat('a', 64),
+        429,
+        '{"error":"limited"}'::jsonb,
+        '17'
     ),
     true,
     'finish stores response'
 );
 select extensions.is(
     public.finish_mestre_comparison(
-    'key',
-    repeat('a', 64),
-    200,
-    '{"output":"overwrite"}'::jsonb,
-    null
+        'key',
+        repeat('a', 64),
+        200,
+        '{"output":"overwrite"}'::jsonb,
+        null
     ),
     false,
     'finished result cannot be overwritten'
@@ -100,24 +100,24 @@ select extensions.is(
 );
 select extensions.is(
     (
-    select response_status
-    from public.begin_mestre_comparison('key', repeat('a', 64))
+        select response_status
+        from public.begin_mestre_comparison('key', repeat('a', 64))
     ),
     429,
     'status is replayed'
 );
 select extensions.is(
     (
-    select response_body
-    from public.begin_mestre_comparison('key', repeat('a', 64))
+        select response_body
+        from public.begin_mestre_comparison('key', repeat('a', 64))
     ),
     '{"error":"limited"}'::jsonb,
     'body is replayed'
 );
 select extensions.is(
     (
-    select retry_after
-    from public.begin_mestre_comparison('key', repeat('a', 64))
+        select retry_after
+        from public.begin_mestre_comparison('key', repeat('a', 64))
     ),
     '17',
     'retry-after is replayed'
