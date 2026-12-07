@@ -97,8 +97,8 @@ set local role authenticated;
 -- AA-008: exercise the trigger and the CAS predicate used by the app.
 select extensions.is(
     (
-      select revision from public.pages
-      where id = '40000000-0000-4000-8000-000000000001'
+        select revision from public.pages
+        where id = '40000000-0000-4000-8000-000000000001'
     ),
     0::bigint, 'nova página começa na revisão zero'
 );
@@ -106,8 +106,8 @@ update public.pages set revision = 999, position = 10
 where id = '40000000-0000-4000-8000-000000000001';
 select extensions.is(
     (
-      select revision from public.pages
-      where id = '40000000-0000-4000-8000-000000000001'
+        select revision from public.pages
+        where id = '40000000-0000-4000-8000-000000000001'
     ),
     0::bigint, 'reordenação e revisão enviada não alteram a revisão'
 );
@@ -133,25 +133,25 @@ select extensions.is(
 );
 select extensions.is(
     (
-      select revision from public.pages
-      where id = '40000000-0000-4000-8000-000000000001'
+        select revision from public.pages
+        where id = '40000000-0000-4000-8000-000000000001'
     ),
     1::bigint, 'gatilho controla revisão de alteração de conteúdo'
 );
 select extensions.is(
     (
-      select title from public.pages
-      where id = '40000000-0000-4000-8000-000000000001'
+        select title from public.pages
+        where id = '40000000-0000-4000-8000-000000000001'
     ),
     'Saved', 'conteúdo salvo é preservado após CAS antigo'
 );
 
 select set_config(
-  'move_test.result',
-  public.move_workspace_page(
-    '40000000-0000-4000-8000-000000000001', 'down'
-  )::text,
-  true
+    'move_test.result',
+    public.move_workspace_page(
+        '40000000-0000-4000-8000-000000000001', 'down'
+    )::text,
+    true
 );
 select extensions.is(
   current_setting('move_test.result')::jsonb #>> '{moved_page,id}',

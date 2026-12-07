@@ -108,6 +108,7 @@ function parseChunks(chunks: Uint8Array[], total: number): BoundedJsonResult {
   }
 }
 
+/** Collect at most maxBytes before decoding the request body. */
 async function readChunks(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   maxBytes: number,
