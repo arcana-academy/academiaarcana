@@ -57,11 +57,72 @@ import { POST } from "./route";
 /** Espelha BODY_READ_TIMEOUT_MS (privado) de ./route para o fake timer. */
 const BODY_READ_TIMEOUT_MS = 10_000;
 
+type ComparisonRow = {
+  hash: string;
+  status?: number;
+  body?: unknown;
+  retryAfter?: string | null;
+};
+
 function post(body: unknown) {
   return new Request("https://example.test/api/agent/mestre-arcano", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+  });
+}
+
+function beginComparisonRpc(
+  id: string,
+  row: ComparisonRow | undefined,
+  inputHash: string,
+  rows: Map<string, ComparisonRow>,
+): Promise<unknown> {
+  if (!row) {
+    rows.set(id, { hash: inputHash });
+    return Promise.resolve({ data: [{ state: "started" }], error: null });
+  }
+  if (row.hash !== inputHash) {
+    return Promise.resolve({ data: [{ state: "conflict" }], error: null });
+  }
+  const result = row.status
+    ? {
+        state: "completed",
+        response_status: row.status,
+        response_body: row.body,
+        retry_after: row.retryAfter,
+      }
+    : { state: "pending" };
+  return Promise.resolve({ data: [result], error: null });
+}
+
+function finishComparisonRpc(
+  row: ComparisonRow | undefined,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  if (!row) return Promise.resolve({ data: null, error: { message: "failed" } });
+  Object.assign(row, {
+    status: args.p_status,
+    body: args.p_body,
+    retryAfter: args.p_retry_after,
+  });
+  return Promise.resolve({ data: true, error: null });
+}
+
+function createIdempotencyRpc(
+  getCurrentUser: () => string,
+  rows: Map<string, ComparisonRow>,
+) {
+  return vi.fn((name: string, args: Record<string, unknown>) => {
+    const id = `${getCurrentUser()}:${String(args.p_key)}`;
+    const row = rows.get(id);
+    if (name === "begin_mestre_comparison") {
+      return beginComparisonRpc(id, row, args.p_input_hash as string, rows);
+    }
+    if (name === "finish_mestre_comparison") {
+      return finishComparisonRpc(row, args);
+    }
+    return Promise.resolve({ data: null, error: { message: "failed" } });
   });
 }
 
@@ -395,7 +456,7 @@ describe("Mestre Arcano POST JSON validation", () => {
 describe("source comparison idempotency", () => {
   const body = { mode: "source-comparison", sourceA: "A", sourceB: "B" };
   const key = "request-123";
-  let rows: Map<string, { hash: string; status?: number; body?: unknown; retryAfter?: string | null }>;
+  let rows: Map<string, ComparisonRow>;
   let user: string;
   let rpc: ReturnType<typeof vi.fn>;
   const request = (payload: unknown = body, requestKey = key) => new Request("https://example.test/api/agent/mestre-arcano", {
@@ -409,23 +470,7 @@ describe("source comparison idempotency", () => {
     mocks.getAuthenticatedUserClaims.mockImplementation(() => Promise.resolve({ sub: user }));
     mocks.consume.mockResolvedValue({ allowed: true, remaining: 9, retryAfterSeconds: 0 });
     mocks.runSourceComparison.mockResolvedValue({ output: "Resultado", responseId: null, model: "model" });
-    rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
-      const id = `${user}:${args.p_key}`;
-      const row = rows.get(id);
-      if (name === "begin_mestre_comparison") {
-        if (!row) {
-          rows.set(id, { hash: args.p_input_hash as string });
-          return { data: [{ state: "started" }], error: null };
-        }
-        if (row.hash !== args.p_input_hash) return { data: [{ state: "conflict" }], error: null };
-        return { data: [row.status ? { state: "completed", response_status: row.status, response_body: row.body, retry_after: row.retryAfter } : { state: "pending" }], error: null };
-      }
-      if (name === "finish_mestre_comparison" && row) {
-        Object.assign(row, { status: args.p_status, body: args.p_body, retryAfter: args.p_retry_after });
-        return { data: true, error: null };
-      }
-      return { data: null, error: { message: "failed" } };
-    });
+    rpc = createIdempotencyRpc(() => user, rows);
     mocks.createClient.mockResolvedValue({ rpc });
   });
 
@@ -509,10 +554,10 @@ describe("source comparison idempotency", () => {
   it("finalizes with a compact 502 when PostgreSQL rejects a near-limit jsonb payload with 22023", async () => {
     const original = rpc.getMockImplementation() as (name: string, args: Record<string, unknown>) => Promise<unknown>;
     let rejectedOnce = false;
-    rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+    rpc.mockImplementation((name: string, args: Record<string, unknown>) => {
       if (name === "finish_mestre_comparison" && !rejectedOnce) {
         rejectedOnce = true;
-        return { data: null, error: { code: "22023", message: "Resposta inválida." } };
+        return Promise.resolve({ data: null, error: { code: "22023", message: "Resposta inválida." } });
       }
       return original(name, args);
     });
@@ -528,7 +573,7 @@ describe("source comparison idempotency", () => {
     expect((await POST(request())).status).toBe(503);
     expect(mocks.consume).not.toHaveBeenCalled();
     const original = rpc.getMockImplementation() as (name: string, args: Record<string, unknown>) => Promise<unknown>;
-    rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => name === "finish_mestre_comparison" ? { data: null, error: { message: "unavailable" } } : original(name, args));
+    rpc.mockImplementation((name: string, args: Record<string, unknown>) => name === "finish_mestre_comparison" ? Promise.resolve({ data: null, error: { message: "unavailable" } }) : original(name, args));
     expect((await POST(request())).status).toBe(503);
     expect((await POST(request())).status).toBe(409);
     expect(mocks.runSourceComparison).toHaveBeenCalledTimes(1);

@@ -608,3 +608,31 @@
   - `vitest run` direcionado (11 arquivos cobrindo Mestre Arcano, feedback, IA aberta, Asana, Notion, Trello, Turmas e prazos): **127 testes** aprovados antes dos ajustes; após os ajustes finais, reexecutados os 3 arquivos alterados (**49 testes**) e `test:a11y` (**10 arquivos / 54 testes**). Build, E2E e pgTAP em Supabase local validados pela CI deste PR.
 - **Produção Render:** sem alteração (permanece no commit `c844e33`, deploy automático desligado).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
+
+---
+
+## 07/12/2026 — conclusão do PR #922, 2 migrações de Turmas/Amizades aplicadas e PRs #923 + #924
+
+- [DOC, 07/12/2026] **Autorizações da Fundadora:** (1) aplicar **somente** as 2 migrações revisadas de Turmas (`20261207010000`) e Amizades (`20261207123000`) no Supabase de produção (`fichnalpbcfjywwhixid`); (2) consolidar, corrigir, validar na CI, mesclar na `main` e fechar os 2 PRs recentes (`#923` e `#924`) junto com este checkpoint pela branch `arena/9bc78ff7-academiaarcana`; (3) manter intocados os 16 PRs antigos (`#842`–`#867`), as 3 migrações mais antigas ausentes e o Render (sem deploy). Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 07/12/2026] **Desfecho anterior na `main`:** PR `#922` (incorporação do `#919`) mesclado por squash às 16:25 UTC → **`3a0eb2a7d44d01af423a210bd3a3cadfaba6e35b`** (`#919` fechado como substituído; todos os 6 checks obrigatórios aprovados: `Quality Gate` 7m00s, `Database Tests` 1m40s, `CodeQL JS/TS`, `CodeQL actions`, `Secret scan`, `Dependency Review`). Na sequência, o PR `#921` (`docs/security/issue-535-braces-reassessment-2026-12-07.md`) foi mesclado na `main` → **`44d01653b5cab73c5a7f9ab44d2e0aaf5faac881`** (base deste PR).
+- [EXEC, conector Supabase, 07/12/2026] **Ações externas — 2 migrações aplicadas em `fichnalpbcfjywwhixid` (`ACTIVE_HEALTHY`, PostgreSQL 17.12, total de 32 migrações remotas):**
+  1. `supabase/migrations/20261207010000_classroom_hardening.sql` (PR `#913`, `e3f078c`) → aplicada como `classroom_hardening` (**versão remota `20261207165640`**).
+  2. `supabase/migrations/20261207123000_harden_friend_connection_block_and_transitions.sql` (PR `#915`, `f108159`) → aplicada como `harden_friend_connection_block_and_transitions` (**versão remota `20261207165708`**).
+  - **Conferência pré/pós-aplicação (somente leitura):** `public.classrooms`, `public.classroom_members`, `private.classroom_join_attempts` e `public.friend_connections` com **0 linhas** (RLS ativo, `anon` sem leitura). As 4 funções `private.*` (`create_classroom`, `join_classroom`, `leave_classroom`, `set_classroom_student_status`) preservam dono `postgres`, `SECURITY DEFINER`, `search_path=""` e `EXECUTE` apenas para `authenticated` (`anon = false`, `service_role = false`), com os novos corpos (`FOR SHARE`, `on conflict do nothing`, `joined_at = now()`, `FOR UPDATE`, `AA409`, `pg_advisory_xact_lock`, janela de 10 s). Em `public.friend_connections`, `friend_connections_delete_participant` agora restringe exclusão de `status = 'blocked'` apenas a `recipient_id`, e `friend_connections_update_recipient` restringe `USING` a `pending`/`accepted` e `WITH CHECK` a `accepted`/`blocked`. As notas anteriores que listavam essas 2 migrações como pendentes ficam superadas.
+  - **3 migrações ainda ausentes do histórico remoto (fora deste lote, exigem autorização própria):**
+    - `20261021201427_restrict_grimoire_cover_move_folder.sql`: **confirmada ausente** na política `grimoire covers are updatable by owner` em `storage.objects` (ainda sem `storage.foldername(name)[1] = auth.uid()::text`).
+    - `20261024180000_durable_open_source_ai_rate_limit.sql` e `20261024181000_api_rate_limit.sql` (nenhuma tabela/função `rate_limit` presente).
+  - **Rollback das 2 migrações (se necessário):** reaplicar as 4 definições anteriores de `private.*` via `create or replace function` e recriar as 2 políticas RLS anteriores em `public.friend_connections`.
+- [REPO, 07/12/2026] **Consolidação dos PRs `#923` (`2c11d29`) e `#924` (`40601df`):**
+  - `#924` (*Corrige navegação da lista de alunos em turmas*): consulta `MAX_STUDENTS + 1` (`.range(offset, offset + MAX_STUDENTS)`) em `SupabaseClassroomRepository.listStudents`, expõe `hasMoreStudents` em `ClassroomDetail` e evita exibir link "Próxima página" quando o último lote está exatamente cheio (com testes em `classroom-repository.test.ts` e `turmas/page.test.tsx`). **Mesclado diretamente na `main` às 17:03 UTC** (`be8430149f32516210ac19a2a83fa3c24bccdc72`) enquanto a CI do `#925` rodava; deduplicado sem conflito ao atualizar a branch com `origin/main`.
+  - `#923` (*chore: corrigir achados DeepSource da consolidação #920*): refatorações de clareza/complexidade sem mudança de comportamento em `MestreArcanoPanel.tsx`, `MestreArcanoPanel.test.tsx`, `PageEditor.tsx`, `mestre-comparison-idempotency.ts`, `mestre-arcano/route.ts`, `mestre-arcano/route.test.ts` e formatação de `mestre_comparison_idempotency.test.sql` (`plan(16)`). Incorporado neste PR (`#925`).
+  - **Correções aplicadas na consolidação:**
+    - `src/app/api/agent/mestre-arcano/route.ts`: corrigido erro real de compilação TypeScript (`TS2345`) introduzido no commit `2c11d29` do `#923` em `comparisonReservationResponse`, extraindo `completedComparisonResponse` e estreitando `NonExecutableComparisonState` (`pending | conflict | capacity`) sem *type assertions* (`as`).
+    - `src/app/api/agent/mestre-arcano/route.test.ts`: resolvido conflito de rebase com `#922`, preservando `mocks.getAuthenticatedUserClaims`.
+- [EXEC, 07/12/2026] **Verificações locais (Node `v22.22.3`; CI executa Node `24.x`):**
+  - `git diff --check`: limpo (quebra de linha final única verificada nos 11 arquivos de código/teste).
+  - `tsc --noEmit`: aprovado (0 erros).
+  - `eslint . --ignore-pattern welcome-to-docker/**`: aprovado (0 erros/avisos).
+  - `vitest run` direcionado: **8/8 arquivos / 148/148 testes aprovados** (`PageEditor` 42, `mestre-arcano/route` 35, `MestreArcanoPanel` 19, `classroom-repository` 18, `turmas/actions` 14, `turmas/page` 10, `social-repository` 8, `Workspace` 2).
+- **Produção Render:** sem alteração (permanece no commit `c844e33`, deploy automático desligado).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
