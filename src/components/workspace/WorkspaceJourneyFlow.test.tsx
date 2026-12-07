@@ -215,19 +215,23 @@ describe("Workspace journey with synthetic persisted-action fixtures", () => {
       title: "Resumo da aula 1",
       content: { type: "document", blocks: [{ type: "paragraph", content: "" }] },
     };
-    const onCreateQuickPage = vi.fn(async () => ({
-      notebook: quickNotebook,
-      notebookCreated: true,
-      chapter: quickChapter,
-      chapterCreated: true,
-      page: quickPage,
-    }));
-    const onSavePage = vi.fn(async (input: { id: string; title: string; content: Page["content"] }) => ({
-      ...quickPage,
-      title: input.title,
-      content: input.content,
-      revision: 1,
-    }));
+    const onCreateQuickPage = vi.fn(() =>
+      Promise.resolve({
+        notebook: quickNotebook,
+        notebookCreated: true,
+        chapter: quickChapter,
+        chapterCreated: true,
+        page: quickPage,
+      }),
+    );
+    const onSavePage = vi.fn((input: { id: string; title: string; content: Page["content"] }) =>
+      Promise.resolve({
+        ...quickPage,
+        title: input.title,
+        content: input.content,
+        revision: 1,
+      }),
+    );
 
     render(
       <WorkspaceShell
@@ -243,8 +247,8 @@ describe("Workspace journey with synthetic persisted-action fixtures", () => {
         onRenameGrimoire={vi.fn()}
         onRenameNotebook={vi.fn()}
         onRenameChapter={vi.fn()}
-        onMovePage={vi.fn(async () => ({ movedPage: quickPage, swappedPage: null }))}
-        onDeletePage={vi.fn(async () => undefined)}
+        onMovePage={vi.fn(() => Promise.resolve({ movedPage: quickPage, swappedPage: null }))}
+        onDeletePage={vi.fn(() => Promise.resolve(undefined))}
         onSavePage={onSavePage}
       />,
     );

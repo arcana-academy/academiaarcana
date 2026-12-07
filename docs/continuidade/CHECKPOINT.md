@@ -495,3 +495,17 @@
 - Reversão: deploy anterior `dep-dcapfsm7bikc73darkcg` (a3ec09e). A migração é aditiva; não é revertida pelo rollback do Render. [REPO]
 - Pendências para o próximo lote (revisão Sourcery/Codex, issuecomment-7465552188): entrada simultânea (ON CONFLICT), trava da turma ao arquivar durante entrada, `joined_at` na reentrada, repetição idempotente de sair/remover, bloquear mudança de aluno em turma arquivada, criação duplicada, paginação, tela de erro no detalhe, ADR do limite desatualizado. [HIP]
 - Estados preservados: projeto DRAFT/NO-GO, QA oficial NOT_RUN. [DOC]
+
+## Lote "Grimórios: do grimório ao texto" + salvamento automático — 07/12/2026
+
+- **Base:** `main` e3f078c [REPO, 07/12/2026]. Branch `claude/project-thread-5w3l8l`, PR rascunho #914. Sem merge, sem deploy, sem migração.
+- **Problema relatado pela Fundadora:** não conseguiu criar página dentro de um grimório. Diagnóstico [EXEC, 07/12/2026, logs Supabase/Render + consulta somente leitura]: grimório e caderno foram criados em 06/12; em seguida o caderno foi renomeado; nenhum capítulo nem página existe no banco; sem erros 4xx/5xx. Causa: interface (o formulário de renomear aparecia antes do "Novo capítulo" e a página nova abria sem caixa de texto). Banco, permissões (RLS) e `pages.revision` corretos.
+- **Correções (código candidato):**
+  - `Workspace.tsx`: próximo passo (caderno/capítulo/página) em destaque; renomear e "Criar outro grimório" em seções recolhíveis; atalho "Criar página direto".
+  - `actions.ts`: `createWorkspaceQuickPage` reaproveita/cria caderno e capítulo "Geral" (confere que o caderno é do grimório); página nova nasce com um bloco de texto.
+  - `PageEditor.tsx`: botão "Começar a escrever" em página sem blocos; "Salvar página" logo abaixo do texto; cópias/prévia em seção recolhível.
+  - **Salvamento automático** (escolhido pela Fundadora em 07/12/2026): a página salva sozinha 2 s depois da última edição, pelo mesmo caminho com verificação de revisão (AA-008). Não repete sozinho um conflito nem um erro; não sobrepõe um salvamento em andamento; ignora título vazio. Caixa "Salvar automaticamente" (ligada por padrão) guarda a escolha só no aparelho (`localStorage`, sem dado pessoal).
+  - Ajustes de revisão automática (DeepSource): sem asserções `!` no Workspace; mocks de teste sem `async` vazio.
+- **Testes executados** [EXEC, 07/12/2026, Node 24, container]: `tsc --noEmit` OK; `eslint` nos arquivos do Workspace OK; `vitest run` completo 320 arquivos / 2247 testes OK (antes do arquivo novo); depois, `src/components/workspace` + `src/app/workspace` 22 arquivos / 196 testes OK, incluindo `PageEditor.autosave.test.tsx` (5 testes novos). Teste ponta a ponta com login real: não executado (QA NOT_RUN).
+- **Achado à parte (sem ação):** produção não tem as migrações 20261024180000 e 20261024181000 (limites de IA/API); o Mestre Arcano recusa sempre. Aplicar exige autorização. IAs pagas seguem BLOCKED-COST.
+- **Próximo passo:** merge em lote do #914 e deploy único, somente com autorização da Fundadora; depois ela repete grimório → página → escrever.

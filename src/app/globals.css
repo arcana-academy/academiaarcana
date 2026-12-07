@@ -2931,6 +2931,20 @@ html[data-aa-contrast="high"] .workspace-page-editor[data-aa-paper-style] {
   gap: var(--aa-spacing-sm);
   margin-block: var(--aa-spacing-sm);
 }
+.workspace-page-autosave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aa-spacing-xs) var(--aa-spacing-sm);
+}
+.workspace-page-autosave input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+.workspace-page-autosave .aa-field-description {
+  flex-basis: 100%;
+  margin: 0;
+}
 .workspace-page-empty {
   display: grid;
   gap: var(--aa-spacing-sm);

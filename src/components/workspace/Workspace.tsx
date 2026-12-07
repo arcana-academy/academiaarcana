@@ -427,6 +427,11 @@ export function Workspace({
     document.getElementById("workspace-new-grimoire-title")?.focus();
   };
 
+  // Only the deepest selected level (without a page open) can be renamed here.
+  const renameGrimoireId = !state.notebookId && !state.chapterId ? state.grimoireId : null;
+  const renameNotebookId = !state.chapterId ? state.notebookId : null;
+  const renameChapterId = !state.pageId ? state.chapterId : null;
+
   return (
     <div className="workspace-shell">
       <WorkspaceHeader title={title} />
@@ -486,7 +491,7 @@ export function Workspace({
             />
           ) : null}
 
-          {state.grimoireId && !state.notebookId && !state.chapterId ? (
+          {renameGrimoireId ? (
             <RenameDisclosure itemLabel="grimório">
               <WorkspaceTitleEditor
                 key={`grimoire-${state.grimoireId}`}
@@ -494,7 +499,7 @@ export function Workspace({
                 itemLabel="grimório"
                 onSave={async (nextTitle) => {
                   await onRenameGrimoire({
-                    id: state.grimoireId!,
+                    id: renameGrimoireId,
                     title: nextTitle,
                   });
                 }}
@@ -502,7 +507,7 @@ export function Workspace({
             </RenameDisclosure>
           ) : null}
 
-          {state.notebookId && !state.chapterId ? (
+          {renameNotebookId ? (
             <RenameDisclosure itemLabel="caderno">
               <WorkspaceTitleEditor
                 key={`notebook-${state.notebookId}`}
@@ -510,7 +515,7 @@ export function Workspace({
                 itemLabel="caderno"
                 onSave={async (nextTitle) => {
                   await onRenameNotebook({
-                    id: state.notebookId!,
+                    id: renameNotebookId,
                     title: nextTitle,
                   });
                 }}
@@ -518,7 +523,7 @@ export function Workspace({
             </RenameDisclosure>
           ) : null}
 
-          {state.chapterId && !state.pageId ? (
+          {renameChapterId ? (
             <RenameDisclosure itemLabel="capítulo">
               <WorkspaceTitleEditor
                 key={`chapter-${state.chapterId}`}
@@ -526,7 +531,7 @@ export function Workspace({
                 itemLabel="capítulo"
                 onSave={async (nextTitle) => {
                   await onRenameChapter({
-                    id: state.chapterId!,
+                    id: renameChapterId,
                     title: nextTitle,
                   });
                 }}

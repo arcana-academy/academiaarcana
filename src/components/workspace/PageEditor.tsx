@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { GuidedPageReading } from "@/components/education/GuidedPageReading";
 import { SavedBlockStudyChecklist } from "@/components/education/SavedBlockStudyChecklist";
 import { StudyStrategies } from "@/components/education/StudyStrategies";
@@ -303,6 +303,41 @@ function PageMoveControls({
 
 type PageSaveState = "idle" | "saving" | "saved" | "error" | "unconfirmed" | "conflict";
 
+/** Default pause after the last edit before the page saves itself. */
+export const PAGE_AUTOSAVE_DELAY_MS = 2000;
+const PAGE_AUTOSAVE_PREFERENCE_KEY = "aa:workspace:page-autosave";
+const PAGE_AUTOSAVE_PREFERENCE_EVENT = "aa:workspace:page-autosave-change";
+
+/** Subscribe to autosave preference changes from this tab and from other tabs. */
+function subscribeAutosavePreference(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(PAGE_AUTOSAVE_PREFERENCE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(PAGE_AUTOSAVE_PREFERENCE_EVENT, onChange);
+  };
+}
+
+/** Autosave is on unless the learner turned it off on this device. */
+function readAutosavePreference(): boolean {
+  try {
+    return window.localStorage.getItem(PAGE_AUTOSAVE_PREFERENCE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/** Remember the learner's autosave choice only on this device (no personal data). */
+function writeAutosavePreference(enabled: boolean) {
+  try {
+    if (enabled) window.localStorage.removeItem(PAGE_AUTOSAVE_PREFERENCE_KEY);
+    else window.localStorage.setItem(PAGE_AUTOSAVE_PREFERENCE_KEY, "off");
+  } catch {
+    // Storage can be blocked; the choice then lasts only until the next event.
+  }
+  window.dispatchEvent(new Event(PAGE_AUTOSAVE_PREFERENCE_EVENT));
+}
+
 type PageSaveStatusProps = {
   status: PageSaveState;
   /** AA-008: a refused save stays unresolved until a save succeeds or the learner reloads. */
@@ -385,6 +420,8 @@ type PageEditorProps = {
   }) => Promise<Page | PageSaveConflict>;
   progressStatus?: PageProgressStatus;
   onSetProgress?: (status: PageProgressStatus) => Promise<void>;
+  /** Pause after the last edit before an automatic save; tests may shorten it. */
+  autosaveDelayMs?: number;
 };
 
 /** Edit and persist the currently selected learning page. */
@@ -399,6 +436,7 @@ export function PageEditor({
   onSave,
   progressStatus = "not-started",
   onSetProgress = async () => undefined,
+  autosaveDelayMs = PAGE_AUTOSAVE_DELAY_MS,
 }: PageEditorProps) {
   const samePageDraft = initialDraft?.pageId === page.id ? initialDraft : null;
   const [dismissedConflictRevision, setDismissedConflictRevision] = useState<number | null>(null);
@@ -700,6 +738,30 @@ export function PageEditor({
     }
   };
 
+  const autosaveEnabled = useSyncExternalStore(
+    subscribeAutosavePreference,
+    readAutosavePreference,
+    () => true,
+  );
+  // The timer always calls the newest save, which reads the newest refs.
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+  /**
+   * Autosave: a few seconds after the learner stops editing, save through the
+   * same CAS path as the button (AA-008). Never retries a conflict or an error
+   * on its own, never overlaps an in-flight save, and skips an empty title.
+   */
+  useEffect(() => {
+    if (!autosaveEnabled || !hasUnsavedChanges || status !== "idle" || conflictOpen) return;
+    if (!titleValue.current.trim()) return;
+    const timer = window.setTimeout(() => {
+      void saveRef.current();
+    }, autosaveDelayMs);
+    return () => window.clearTimeout(timer);
+  }, [autosaveEnabled, hasUnsavedChanges, status, conflictOpen, renderedEditRevision, autosaveDelayMs]);
+
   /** Add a new paragraph block and generate its stable local key. */
   const addBlock = () => {
     markEdited();
@@ -825,6 +887,20 @@ export function PageEditor({
         <button type="button" onClick={addBlock} className="aa-button aa-button-secondary">
           Adicionar bloco
         </button>
+      </div>
+      <div className="workspace-page-autosave">
+        <input
+          id="workspace-page-autosave"
+          type="checkbox"
+          checked={autosaveEnabled}
+          aria-describedby="workspace-page-autosave-hint"
+          onChange={(event) => writeAutosavePreference(event.target.checked)}
+        />
+        <label htmlFor="workspace-page-autosave">Salvar automaticamente</label>
+        <p id="workspace-page-autosave-hint" className="aa-field-description">
+          A página é salva sozinha alguns segundos depois que você para de escrever. O botão
+          “Salvar página” continua funcionando a qualquer momento.
+        </p>
       </div>
       <PageSaveStatus status={status} conflictOpen={conflictOpen} />
 
