@@ -172,3 +172,13 @@ describe("Notion pages: user-bound expired token recovery", () => {
     expect(mockRefresh).toHaveBeenCalledOnce();
   });
 });
+
+describe("Notion invalid page requests", () => {
+  it.each([null, { parentPageId: 123, title: "x" }, { parentPageId: "p", title: [] }])("rejects bad input", async (body) => {
+    mockContext.mockResolvedValue({ cookieStore, credentials: originalCredentials });
+    mockCreate.mockClear();
+    const response = await POST(new Request("https://example.invalid/", { method: "POST", body: JSON.stringify(body) }));
+    expect(response.status).toBe(400);
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+});

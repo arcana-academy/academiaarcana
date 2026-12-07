@@ -232,6 +232,7 @@ export async function exchangeAsanaAuthorizationCode(input: {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
     cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
     body: new URLSearchParams({
       client_id: getAsanaClientId(),
       client_secret: getAsanaClientSecret(),
@@ -268,6 +269,7 @@ export async function refreshAsanaCredentials(credentials: AsanaCredentials): Pr
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
     cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
     body: new URLSearchParams({
       client_id: getAsanaClientId(),
       client_secret: getAsanaClientSecret(),
@@ -316,7 +318,7 @@ async function asanaRequest<T>(path: string, token: string, init: RequestInit = 
   headers.set("Accept", "application/json");
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
 
-  const response = await fetch(`${ASANA_API_BASE_URL}${path}`, { ...init, headers, cache: "no-store" });
+  const response = await fetch(`${ASANA_API_BASE_URL}${path}`, { ...init, headers, cache: "no-store", signal: init.signal ?? AbortSignal.timeout(30_000) });
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
@@ -396,6 +398,7 @@ export async function revokeAsanaAccessToken(token: string): Promise<void> {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
     cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
     body: new URLSearchParams({ token: token.trim() }),
   });
   if (!response.ok && response.status !== 400) {

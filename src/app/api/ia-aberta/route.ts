@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const parsedBody = await readBoundedJsonRequest(request);
     if (!parsedBody.ok) {
       return NextResponse.json(
-        { error: parsedBody.status === 413 ? "Solicitação excede o limite permitido." : "JSON inválido." },
+        { error: parsedBody.status === 413 ? "Solicitação excede o limite permitido." : parsedBody.status === 408 ? "A leitura da solicitação expirou." : "JSON inválido." },
         { status: parsedBody.status },
       );
     }

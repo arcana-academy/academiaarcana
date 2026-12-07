@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  requireAuthenticatedUser: vi.fn(),
+  getAuthenticatedUserClaims: vi.fn(),
   executeMestreArcano: vi.fn(),
   runSourceComparison: vi.fn(),
   consume: vi.fn(),
@@ -11,8 +11,8 @@ const mocks = vi.hoisted(() => ({
   getValidCredentials: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/require-authenticated-user", () => ({
-  requireAuthenticatedUser: mocks.requireAuthenticatedUser,
+vi.mock("@/lib/auth/get-authenticated-user-claims", () => ({
+  getAuthenticatedUserClaims: mocks.getAuthenticatedUserClaims,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -68,7 +68,7 @@ function post(body: unknown) {
 describe("POST /api/agent/mestre-arcano", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.requireAuthenticatedUser.mockResolvedValue({
+    mocks.getAuthenticatedUserClaims.mockResolvedValue({
       sub: "97000000-0000-4000-8000-000000000001",
     });
     mocks.createClient.mockResolvedValue({ from: vi.fn() });
@@ -85,6 +85,14 @@ describe("POST /api/agent/mestre-arcano", () => {
       remaining: 9,
       retryAfterSeconds: 0,
     });
+  });
+
+  it("returns JSON 401 for anonymous callers without invoking the model", async () => {
+    mocks.getAuthenticatedUserClaims.mockResolvedValueOnce(null);
+    const response = await POST(post({ input: "Olá" }));
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "Autenticação necessária." });
+    expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
   });
 
   it("reaches the model only when the quota allows it", async () => {
@@ -398,7 +406,7 @@ describe("source comparison idempotency", () => {
     vi.clearAllMocks();
     user = "user-a";
     rows = new Map();
-    mocks.requireAuthenticatedUser.mockImplementation(async () => ({ sub: user }));
+    mocks.getAuthenticatedUserClaims.mockImplementation(() => Promise.resolve({ sub: user }));
     mocks.consume.mockResolvedValue({ allowed: true, remaining: 9, retryAfterSeconds: 0 });
     mocks.runSourceComparison.mockResolvedValue({ output: "Resultado", responseId: null, model: "model" });
     rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {

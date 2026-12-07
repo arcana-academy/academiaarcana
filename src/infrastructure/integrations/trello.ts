@@ -298,6 +298,7 @@ async function trelloRequest<T>(path: string, token: string, init: RequestInit =
     ...init,
     headers,
     cache: "no-store",
+    signal: init.signal ?? AbortSignal.timeout(30_000),
   });
 
   if (!response.ok) {
@@ -323,6 +324,7 @@ export async function exchangeTrelloAuthorizationCode(input: {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
     body: JSON.stringify({
       grant_type: "authorization_code",
       client_id: getTrelloClientId(),
@@ -364,6 +366,7 @@ export async function refreshTrelloCredentials(
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
     body: JSON.stringify({
       grant_type: "refresh_token",
       client_id: getTrelloClientId(),
