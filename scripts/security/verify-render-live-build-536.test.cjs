@@ -37,6 +37,21 @@ describe("P0 #536: actual Render build contract vs versioned blueprint", () => {
     rejects(() => verifyLiveBuildContract(service(observed), yaml()));
   });
 
+  it("rejects duplicate build commands, malformed blueprints and invalid service metadata", () => {
+    const duplicateYaml = `${yaml()}    buildCommand: ${canonical}\n`;
+
+    rejects(() => declaredBuildCommand(duplicateYaml));
+    rejects(() => declaredBuildCommand(null));
+    rejects(() => verifyLiveBuildContract(null, yaml()));
+    rejects(() => verifyLiveBuildContract([], yaml()));
+    rejects(() =>
+      verifyLiveBuildContract(
+        { ...service(), serviceDetails: { runtime: "node" } },
+        yaml(),
+      ),
+    );
+  });
+
   it("rejects missing, reordered, or ineffective early guards", () => {
     for (const command of [
       canonical.replace("node scripts/security/assert-build-secret-isolation-536.cjs && ", ""),
@@ -47,7 +62,7 @@ describe("P0 #536: actual Render build contract vs versioned blueprint", () => {
   });
 
   it("rejects unexpected added shell steps or a different dependency rebuild", () => {
-    rejects(() => verifyLiveBuildContract(service(canonical + " && echo unsafe"), yaml()));
+    rejects(() => verifyLiveBuildContract(service(`${canonical} && echo unsafe`), yaml()));
     rejects(() => verifyLiveBuildContract(service(observed), yaml(observed)));
   });
 

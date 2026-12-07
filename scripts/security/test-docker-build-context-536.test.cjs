@@ -72,14 +72,14 @@ function c145VerifyPrSecurityWorkflow(source) {
     ".github/workflows/fallback-validation-536.yml",
     "scripts/security/test-docker-build-context-536.test.cjs",
   ]) {
-    assert.ok(watched.includes(filename), "CI security gate not triggered by " + filename);
+    assert.ok(watched.includes(filename), `CI security gate not triggered by ${filename}`);
   }
-  assert.match(source, /^          ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}$/m);
-  assert.match(source, /^          persist-credentials: false$/m);
-  assert.match(source, /^        run: test "\$\(git rev-parse HEAD\)" = "\$EXPECTED_SHA"$/m);
-  assert.match(source, /^        run: test "\$HEAD_REPO" = "\$GITHUB_REPOSITORY"$/m);
+  assert.match(source, /^ {10}ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}$/m);
+  assert.match(source, /^ {10}persist-credentials: false$/m);
+  assert.match(source, /^ {8}run: test "\$\(git rev-parse HEAD\)" = "\$EXPECTED_SHA"$/m);
+  assert.match(source, /^ {8}run: test "\$HEAD_REPO" = "\$GITHUB_REPOSITORY"$/m);
   assert.match(source,
-    /^        run: node --test scripts\/security\/test-build-secret-isolation-536\.test\.cjs scripts\/security\/test-docker-build-context-536\.test\.cjs scripts\/security\/verify-render-live-build-536\.test\.cjs$/m);
+    /^ {8}run: node --test scripts\/security\/test-build-secret-isolation-536\.test\.cjs scripts\/security\/test-docker-build-context-536\.test\.cjs scripts\/security\/verify-render-live-build-536\.test\.cjs$/m);
 }
 
 function c145VerifyFallbackBuildGate(source) {
@@ -91,8 +91,8 @@ function c145VerifyFallbackBuildGate(source) {
   const gate = source.slice(start, nextStep);
   assert.match(source, /^      STABLE_SHA: 17fb81477fbd3eed14b93103641004a766eb9ac1$/m);
   assert.match(source, /^      BASELINE_SHA: cc17653dfe79c44dd83ba1ced8cb065383b11ca9$/m);
-  assert.match(gate, /^          test "\$\(git -C stable rev-parse HEAD\)" = "\$STABLE_SHA"$/m);
-  assert.match(gate, /^          test "\$\(git -C reviewed-recipe rev-parse HEAD\)" = "\$BASELINE_SHA"$/m);
+  assert.match(gate, /^ {10}test "\$\(git -C stable rev-parse HEAD\)" = "\$STABLE_SHA"$/m);
+  assert.match(gate, /^ {10}test "\$\(git -C reviewed-recipe rev-parse HEAD\)" = "\$BASELINE_SHA"$/m);
   const recipeCopy = gate.indexOf("cp reviewed-recipe/.dockerignore stable/.dockerignore");
   const recipeCompare = gate.indexOf("cmp reviewed-recipe/.dockerignore stable/.dockerignore");
   const overrideGuard = gate.indexOf("test ! -e stable/Dockerfile.dockerignore");
@@ -106,10 +106,10 @@ function c145VerifyFallbackBuildGate(source) {
     hash > postChecks, "Fallback security checks must precede build and preserve historical recipe provenance");
   const patterns = gate.slice(overlay, overlayEnd).split(/\r?\n/).map((line) => line.trim());
   for (const filename of ["**/.npmrc", "**/.env", "**/.env.*"]) {
-    assert.ok(patterns.includes(filename), "Fallback overlay missing recursive rule: " + filename);
+    assert.ok(patterns.includes(filename), `Fallback overlay missing recursive rule: ${filename}`);
   }
-  assert.match(gate, /^            grep -Fxq -- "\$pattern" stable\/\.dockerignore$/m);
-  assert.match(gate, /^          test -z "\$\(git -C stable diff --name-only\)"$/m);
+  assert.match(gate, /^ {12}grep -Fxq -- "\$pattern" stable\/\.dockerignore$/m);
+  assert.match(gate, /^ {10}test -z "\$\(git -C stable diff --name-only\)"$/m);
   const refuse = "if grep -Eq '^[[:space:]]*!' stable/.dockerignore; then";
   const blocks = gate.split(refuse).slice(1);
   assert.equal(blocks.length, 2, "Require negation checks before and after overlay");
