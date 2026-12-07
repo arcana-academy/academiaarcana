@@ -25,6 +25,57 @@ export function comparisonInputHash(subjectId: string, input: string): string {
     .digest("hex");
 }
 
+type ComparisonReservationRow = {
+  state?: unknown;
+  response_status?: unknown;
+  response_body?: unknown;
+  retry_after?: unknown;
+};
+
+/** Accept only HTTP statuses supported by the persisted comparison response contract. */
+function isReplayableComparisonStatus(value: unknown): value is number {
+  return typeof value === "number" && [200, 429, 502, 503].includes(value);
+}
+
+/** Validate the optional Retry-After header saved with a completed result. */
+function isValidStoredRetryAfter(value: unknown): value is string | null {
+  return (
+    value === null ||
+    (typeof value === "string" && /^\d{1,6}$/.test(value))
+  );
+}
+
+/** Convert a Supabase RPC row into the narrow reservation contract. */
+function parseComparisonReservationRow(
+  row: ComparisonReservationRow,
+): ComparisonReservation {
+  const state = row.state;
+  if (
+    state === "started" ||
+    state === "pending" ||
+    state === "conflict" ||
+    state === "capacity"
+  ) {
+    return { state };
+  }
+  if (state === "completed") {
+    if (
+      !isReplayableComparisonStatus(row.response_status) ||
+      row.response_body == null ||
+      !isValidStoredRetryAfter(row.retry_after)
+    ) {
+      throw new Error("Resposta inválida da reserva de comparação.");
+    }
+    return {
+      state: "completed",
+      status: row.response_status,
+      body: row.response_body,
+      retryAfter: row.retry_after,
+    };
+  }
+  throw new Error("Resposta inválida da reserva de comparação.");
+}
+
 /** Reserve or retrieve a 24-hour comparison entry scoped to auth.uid(). */
 export async function beginComparison(
   client: SupabaseClient,
@@ -36,25 +87,10 @@ export async function beginComparison(
     p_input_hash: hash,
   });
   const row = Array.isArray(data) ? data[0] : null;
-  if (error || !row) throw new Error("Falha ao reservar comparação.");
-  if (["started", "pending", "conflict", "capacity"].includes(row.state)) {
-    return { state: row.state } as ComparisonReservation;
+  if (error || !row || typeof row !== "object") {
+    throw new Error("Falha ao reservar comparação.");
   }
-  if (
-    row.state === "completed" &&
-    [200, 429, 502, 503].includes(row.response_status) &&
-    row.response_body != null &&
-    (row.retry_after === null ||
-      (typeof row.retry_after === "string" && /^\d{1,6}$/.test(row.retry_after)))
-  ) {
-    return {
-      state: "completed",
-      status: row.response_status,
-      body: row.response_body,
-      retryAfter: row.retry_after,
-    };
-  }
-  throw new Error("Resposta inválida da reserva de comparação.");
+  return parseComparisonReservationRow(row as ComparisonReservationRow);
 }
 
 /** Store a compact terminal 502 error when a response exceeds the 256 KiB cap. */
@@ -75,6 +111,15 @@ async function persistOversizedFallback(
   return { oversized: true, status: 502, body: fallbackBody };
 }
 
+/** Return true when JSON serialization exceeds the durable response limit. */
+function isOversizedComparisonBody(body: unknown): boolean {
+  const serialized = JSON.stringify(body);
+  return (
+    typeof serialized !== "string" ||
+    Buffer.byteLength(serialized, "utf8") > MAX_COMPARISON_RESPONSE_BYTES
+  );
+}
+
 /** Finalize a pending comparison reservation with its HTTP status and JSON body. */
 export async function finishComparison(
   client: SupabaseClient,
@@ -83,11 +128,7 @@ export async function finishComparison(
   response: Response,
 ): Promise<FinishComparisonResult> {
   const body: unknown = await response.clone().json();
-  const serialized = JSON.stringify(body);
-  if (
-    typeof serialized !== "string" ||
-    Buffer.byteLength(serialized, "utf8") > MAX_COMPARISON_RESPONSE_BYTES
-  ) {
+  if (isOversizedComparisonBody(body)) {
     return persistOversizedFallback(client, key, hash);
   }
   const { data, error } = await client.rpc("finish_mestre_comparison", {

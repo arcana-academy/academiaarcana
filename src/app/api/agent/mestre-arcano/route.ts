@@ -20,6 +20,7 @@ import { consumeApiRateLimit } from "@/application/security/api-rate-limit";
 import { SupabaseApiRateLimitRepository } from "@/infrastructure/supabase/security/api-rate-limit-repository";
 import { apiRateLimitResponse } from "@/lib/http/api-rate-limit-response";
 import { beginComparison, comparisonInputHash, finishComparison } from "@/infrastructure/supabase/intelligence/mestre-comparison-idempotency";
+import type { ComparisonReservation } from "@/infrastructure/supabase/intelligence/mestre-comparison-idempotency";
 
 export const dynamic = "force-dynamic";
 
@@ -614,23 +615,17 @@ async function executeSourceComparison(
   });
 }
 
-/** A failed reservation or persistence is fail-closed: never repeat a possibly billed call. */
-async function executeIdempotentComparison(
-  supabase: SupabaseServerClient,
-  subjectId: string,
-  input: string,
-  key: string,
-): Promise<JsonErrorResponse> {
-  const hash = comparisonInputHash(subjectId, input);
-  try {
-    const reservation = await beginComparison(supabase, key, hash);
-    if (reservation.state === "conflict") {
+/** Return the HTTP response for a reservation that does not need execution. */
+function comparisonReservationResponse(
+  reservation: ComparisonReservation,
+): JsonErrorResponse | null {
+  switch (reservation.state) {
+    case "conflict":
       return NextResponse.json(
         { error: "Esta chave já foi usada para outra comparação." },
         { status: 409, headers: { "Cache-Control": "no-store" } },
       );
-    }
-    if (reservation.state === "pending") {
+    case "pending":
       return NextResponse.json(
         { error: "Comparação em andamento ou resultado ainda indisponível. Tente novamente com a mesma chave." },
         {
@@ -642,14 +637,12 @@ async function executeIdempotentComparison(
           },
         },
       );
-    }
-    if (reservation.state === "capacity") {
+    case "capacity":
       return NextResponse.json(
         { error: "Não foi possível iniciar outra comparação agora. Tente novamente mais tarde." },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
-    }
-    if (reservation.state === "completed") {
+    case "completed":
       return NextResponse.json(reservation.body, {
         status: reservation.status,
         headers: {
@@ -658,7 +651,23 @@ async function executeIdempotentComparison(
           ...(reservation.retryAfter ? { "Retry-After": reservation.retryAfter } : {}),
         },
       });
-    }
+    case "started":
+      return null;
+  }
+}
+
+/** A failed reservation or persistence is fail-closed: never repeat a possibly billed call. */
+async function executeIdempotentComparison(
+  supabase: SupabaseServerClient,
+  subjectId: string,
+  input: string,
+  key: string,
+): Promise<JsonErrorResponse> {
+  const hash = comparisonInputHash(subjectId, input);
+  try {
+    const reservation = await beginComparison(supabase, key, hash);
+    const cachedResponse = comparisonReservationResponse(reservation);
+    if (cachedResponse) return cachedResponse;
 
     let response: JsonErrorResponse;
     try {
@@ -690,7 +699,6 @@ async function executeIdempotentComparison(
     );
   }
 }
-
 /**
  * Executa a conversa com o agente (mensagem livre): resolve as credenciais
  * SharePoint do usuário, consome a cota de rate limit e só então chama o

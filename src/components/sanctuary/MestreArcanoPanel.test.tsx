@@ -93,8 +93,8 @@ describe("MestreArcanoPanel", () => {
       }))
       .mockResolvedValue(new Response(JSON.stringify({ output: "Comparação pronta" }), { status: 200 }));
     render(<MestreArcanoPanel />);
-    const a = screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ });
-    fireEvent.change(a, { target: { value: "A" } });
+    const firstSourceInput = screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ });
+    fireEvent.change(firstSourceInput, { target: { value: "A" } });
     fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "B" } });
     const button = screen.getByRole("button", { name: "Comparar os textos" });
     fireEvent.click(button);

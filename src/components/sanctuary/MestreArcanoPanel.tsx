@@ -101,21 +101,30 @@ async function hashComparisonPayload(
   }
 }
 
+type StoredComparisonKey = { fingerprint: string; key: string };
+
+/** Validate stored data before reusing a pending comparison key. */
+function isStoredComparisonKey(
+  value: unknown,
+  fingerprint: string,
+): value is StoredComparisonKey {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const stored = value as Record<string, unknown>;
+  return (
+    stored.fingerprint === fingerprint &&
+    typeof stored.key === "string" &&
+    /^[A-Za-z0-9._~-]{1,128}$/.test(stored.key)
+  );
+}
+
 /** Read the pending idempotency key from sessionStorage if its hash matches. */
 function readStoredComparisonKey(fingerprint: string | null): string | null {
   if (!fingerprint) return null;
   try {
     const raw = globalThis.sessionStorage?.getItem(PENDING_COMPARISON_KEY_STORAGE);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { fingerprint?: unknown; key?: unknown };
-    if (
-      parsed.fingerprint === fingerprint &&
-      typeof parsed.key === "string" &&
-      /^[A-Za-z0-9._~-]{1,128}$/.test(parsed.key)
-    ) {
-      return parsed.key;
-    }
-    return null;
+    const parsed: unknown = JSON.parse(raw);
+    return isStoredComparisonKey(parsed, fingerprint) ? parsed.key : null;
   } catch {
     return null;
   }
@@ -143,13 +152,70 @@ function clearStoredComparisonKey(): void {
   }
 }
 
+/** Identify the known rollout response that is safe to retry once. */
+function isLegacyRolloutValidation(
+  body: Record<string, unknown>,
+  response: Response,
+  payload: AgentResponse | null,
+): boolean {
+  return (
+    body.mode === "source-comparison" &&
+    response.status === 400 &&
+    payload?.error === LEGACY_MISSING_MESSAGE_ERROR
+  );
+}
+
+/** Whether the comparison result may exist even though this response is not definitive. */
+function isUncertainComparisonResponse(
+  response: Response,
+  payload: AgentResponse | null,
+): boolean {
+  return (
+    payload === null ||
+    response.headers.get("Idempotency-Status") === "pending" ||
+    (response.status >= 500 &&
+      response.headers.get("Idempotency-Status") !== "completed")
+  );
+}
+
+/**
+ * Sends one request. A null result means only that a legacy instance rejected
+ * validation before quota/model access, so the caller may retry once safely.
+ */
+async function sendMestreArcanoRequest(
+  body: Record<string, unknown>,
+  fallbackError: string,
+  idempotencyKey: string | undefined,
+  headers: Record<string, string>,
+  serializedBody: string,
+): Promise<string | null> {
+  let response: Response;
+  try {
+    response = await fetch("/api/agent/mestre-arcano", {
+      method: "POST",
+      headers,
+      body: serializedBody,
+    });
+  } catch (error) {
+    if (idempotencyKey) throw new UncertainComparisonError(fallbackError);
+    throw error;
+  }
+
+  const payload = await parseAgentResponse(response);
+  if (hasAgentOutput(response, payload)) return payload.output;
+  if (isLegacyRolloutValidation(body, response, payload)) return null;
+
+  const error = agentResponseError(payload, fallbackError);
+  if (idempotencyKey && isUncertainComparisonResponse(response, payload)) {
+    throw new UncertainComparisonError(error.message);
+  }
+  throw error;
+}
+
 /**
  * Envia um payload JSON ao endpoint do Mestre Arcano e devolve a resposta
- * textual do agente. Em `source-comparison`, repete uma única vez se uma
- * instância antiga devolver o erro de validação de mensagem ausente (antes de
- * consumir cota ou chamar o modelo), exibindo mensagem amigável de atualização
- * caso o erro persista. Demais erros conhecidos da API são propagados com a
- * mensagem do servidor; respostas inesperadas usam `fallbackError`.
+ * textual do agente. Reenvia uma vez apenas quando uma instância antiga rejeita
+ * a validação antes de consumir cota ou chamar o modelo.
  */
 async function postMestreArcanoRequest(
   body: Record<string, unknown>,
@@ -161,57 +227,21 @@ async function postMestreArcanoRequest(
     ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
   };
   const serializedBody = JSON.stringify(body);
+  const firstResult = await sendMestreArcanoRequest(
+    body, fallbackError, idempotencyKey, headers, serializedBody,
+  );
+  if (firstResult !== null) return firstResult;
 
-  // Apenas a resposta de validação da versão anterior é segura para retry
-  // automático: ela rejeita a requisição antes de consumir cota ou chamar o modelo.
-  for (let attempt = 0; attempt < 2; attempt++) {
-    let response: Response;
-    try {
-      response = await fetch("/api/agent/mestre-arcano", {
-        method: "POST",
-        headers,
-        body: serializedBody,
-      });
-    } catch (error) {
-      if (idempotencyKey) throw new UncertainComparisonError(fallbackError);
-      throw error;
-    }
-
-    const payload = await parseAgentResponse(response);
-    if (hasAgentOutput(response, payload)) {
-      return payload.output;
-    }
-
-    const isLegacyRolloutValidation =
-      body.mode === "source-comparison" &&
-      response.status === 400 &&
-      payload?.error === LEGACY_MISSING_MESSAGE_ERROR;
-    if (isLegacyRolloutValidation) {
-      if (attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        continue;
-      }
-      throw new Error(ROLLOUT_UNAVAILABLE_ERROR);
-    }
-
-    const error = agentResponseError(payload, fallbackError);
-    // Network/proxy failures and an in-flight operation have an uncertain
-    // outcome. The comparison form retains its key for a manual retry.
-    if (
-      idempotencyKey &&
-      (payload === null ||
-        response.headers.get("Idempotency-Status") === "pending" ||
-        (response.status >= 500 &&
-          response.headers.get("Idempotency-Status") !== "completed"))
-    ) {
-      throw new UncertainComparisonError(error.message);
-    }
-    throw error;
-  }
-
-  throw new Error(fallbackError);
+  // This legacy validation happens before quota/model access, so one retry is safe.
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  const retryResult = await sendMestreArcanoRequest(
+    body, fallbackError, idempotencyKey, headers, serializedBody,
+  );
+  if (retryResult !== null) return retryResult;
+  throw new Error(ROLLOUT_UNAVAILABLE_ERROR);
 }
 
+/** The comparison outcome is uncertain; retain the same idempotency key for retry. */
 class UncertainComparisonError extends Error {}
 
 /**

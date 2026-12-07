@@ -159,11 +159,136 @@ type PageBlocksProps = {
   onStartWriting?: () => void;
 };
 
-/** Render page blocks while keeping block editing separate from PageEditor orchestration. */
-function PageBlocks({ blocks, blockKeys, onChange, onAccessibilityChange, onStartWriting }: PageBlocksProps) {
+type PageBlockItemProps = {
+  block: PageBlock;
+  index: number;
+  onChange: PageBlocksProps["onChange"];
+  onAccessibilityChange: PageBlocksProps["onAccessibilityChange"];
+};
+
+/** Render the text editor for one page block. */
+function PageBlockItem({
+  block,
+  index,
+  onChange,
+  onAccessibilityChange,
+}: PageBlockItemProps) {
   return (
-    <div role="group" aria-label="Blocos da página">
-      {blocks.length === 0 ? (
+    <div className="workspace-page-block">
+      <label htmlFor={`workspace-page-block-${index}`}>
+        Bloco {index + 1}
+      </label>
+      <textarea
+        id={`workspace-page-block-${index}`}
+        className="workspace-page-block-text"
+        rows={8}
+        placeholder={index === 0 ? "Escreva aqui seu resumo, suas anotações ou ideias…" : "Continue escrevendo…"}
+        value={block.content}
+        onChange={(event) => onChange(index, { content: event.target.value })}
+      />
+      <PageBlockAccessibility
+        block={block}
+        index={index}
+        onChange={onChange}
+        onAccessibilityChange={onAccessibilityChange}
+      />
+    </div>
+  );
+}
+
+type PageBlockAccessibilityProps = Pick<
+  PageBlocksProps,
+  "onChange" | "onAccessibilityChange"
+> & {
+  block: PageBlock;
+  index: number;
+};
+
+/** Render the non-content settings and alternative text for one block. */
+function PageBlockAccessibility({
+  block,
+  index,
+  onChange,
+  onAccessibilityChange,
+}: PageBlockAccessibilityProps) {
+  const isImageBlock = block.type === "image";
+  const isDecorativeImage = isImageBlock && block.accessibility?.decorative === true;
+
+  return (
+    <details className="workspace-block-accessibility">
+      <summary>Acessibilidade do bloco {index + 1}</summary>
+      <label htmlFor={`workspace-block-kind-${index}`}>
+        Tipo do bloco {index + 1}
+      </label>
+      <select
+        className="aa-input"
+        id={`workspace-block-kind-${index}`}
+        value={block.type}
+        onChange={(event) => onChange(index, { type: event.target.value })}
+      >
+        {!isKnownBlockType(block.type) ? (
+          <option value={block.type}>Tipo existente: {block.type}</option>
+        ) : null}
+        {KNOWN_BLOCK_TYPES.map(({ id, label }) => (
+          <option key={id} value={id}>{label}</option>
+        ))}
+      </select>
+      {isImageBlock ? (
+        <label htmlFor={`workspace-block-decorative-${index}`}>
+          <input
+            id={`workspace-block-decorative-${index}`}
+            type="checkbox"
+            checked={isDecorativeImage}
+            onChange={(event) =>
+              onAccessibilityChange(index, {
+                decorative: event.target.checked,
+                ...(event.target.checked ? { description: "" } : {}),
+              })
+            }
+          />
+          Imagem decorativa (sem informação essencial)
+        </label>
+      ) : null}
+      {isDecorativeImage ? (
+        <p>Imagens decorativas não devem comunicar informações essenciais.</p>
+      ) : (
+        <>
+          <label htmlFor={`workspace-block-description-${index}`}>
+            {accessibilityFieldLabel(block.type)}
+          </label>
+          <textarea
+            id={`workspace-block-description-${index}`}
+            value={block.accessibility?.description ?? ""}
+            onChange={(event) =>
+              onAccessibilityChange(index, {
+                description: event.target.value,
+                decorative: false,
+              })
+            }
+          />
+        </>
+      )}
+      {block.type !== "paragraph" ? (
+        <p>
+          Os blocos de mídia armazenam referências textuais e alternativas.
+          Este editor ainda não envia nem reproduz arquivos.
+        </p>
+      ) : null}
+    </details>
+  );
+}
+
+/** Render page blocks while keeping block editing separate from PageEditor orchestration. */
+function PageBlocks({
+  blocks,
+  blockKeys,
+  onChange,
+  onAccessibilityChange,
+  onStartWriting,
+}: PageBlocksProps) {
+  if (blocks.length === 0) {
+    return (
+      <div role="group" aria-label="Blocos da página">
         <div className="workspace-page-empty">
           <p>Esta página ainda não possui conteúdo.</p>
           {onStartWriting ? (
@@ -172,81 +297,21 @@ function PageBlocks({ blocks, blockKeys, onChange, onAccessibilityChange, onStar
             </button>
           ) : null}
         </div>
-      ) : (
-        blocks.map((block, index) => (
-          <div key={blockKeys[index]} className="workspace-page-block">
-            <label htmlFor={`workspace-page-block-${index}`}>
-              Bloco {index + 1}
-            </label>
-            <textarea
-              id={`workspace-page-block-${index}`}
-              className="workspace-page-block-text"
-              rows={8}
-              placeholder={index === 0 ? "Escreva aqui seu resumo, suas anotações ou ideias…" : "Continue escrevendo…"}
-              value={block.content}
-              onChange={(event) => onChange(index, { content: event.target.value })}
-            />
-            <details className="workspace-block-accessibility">
-              <summary>Acessibilidade do bloco {index + 1}</summary>
-              <label htmlFor={"workspace-block-kind-" + index}>
-                Tipo do bloco {index + 1}
-              </label>
-              <select
-                className="aa-input"
-                id={"workspace-block-kind-" + index}
-                value={block.type}
-                onChange={(event) => onChange(index, { type: event.target.value })}
-              >
-                {!isKnownBlockType(block.type) ? (
-                  <option value={block.type}>Tipo existente: {block.type}</option>
-                ) : null}
-                {KNOWN_BLOCK_TYPES.map(({ id, label }) => (
-                  <option key={id} value={id}>{label}</option>
-                ))}
-              </select>
-              {block.type === "image" ? (
-                <label htmlFor={"workspace-block-decorative-" + index}>
-                  <input
-                    id={"workspace-block-decorative-" + index}
-                    type="checkbox"
-                    checked={block.accessibility?.decorative === true}
-                    onChange={(event) =>
-                      onAccessibilityChange(index, {
-                        decorative: event.target.checked,
-                        ...(event.target.checked ? { description: "" } : {}),
-                      })
-                    }
-                  />
-                  Imagem decorativa (sem informação essencial)
-                </label>
-              ) : null}
-              {block.type === "image" && block.accessibility?.decorative ? (
-                <p>Imagens decorativas não devem comunicar informações essenciais.</p>
-              ) : (
-                <>
-                  <label htmlFor={"workspace-block-description-" + index}>
-                    {accessibilityFieldLabel(block.type)}
-                  </label>
-                  <textarea
-                    id={"workspace-block-description-" + index}
-                    value={block.accessibility?.description ?? ""}
-                    onChange={(event) =>
-                      onAccessibilityChange(index, {
-                        description: event.target.value,
-                        decorative: false,
-                      })
-                    }
-                  />
-                </>
-              )}
-              {block.type !== "paragraph" ? (
-                <p>Os blocos de mídia armazenam referências textuais e alternativas.
-                  Este editor ainda não envia nem reproduz arquivos.</p>
-              ) : null}
-            </details>
-          </div>
-        ))
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div role="group" aria-label="Blocos da página">
+      {blocks.map((block, index) => (
+        <PageBlockItem
+          key={blockKeys[index]}
+          block={block}
+          index={index}
+          onChange={onChange}
+          onAccessibilityChange={onAccessibilityChange}
+        />
+      ))}
     </div>
   );
 }
