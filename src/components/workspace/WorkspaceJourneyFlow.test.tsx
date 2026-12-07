@@ -248,7 +248,7 @@ describe("Workspace journey with synthetic persisted-action fixtures", () => {
         onRenameNotebook={vi.fn()}
         onRenameChapter={vi.fn()}
         onMovePage={vi.fn(() => Promise.resolve({ movedPage: quickPage, swappedPage: null }))}
-        onDeletePage={vi.fn(() => Promise.resolve(undefined))}
+        onDeletePage={vi.fn(() => Promise.resolve())}
         onSavePage={onSavePage}
       />,
     );

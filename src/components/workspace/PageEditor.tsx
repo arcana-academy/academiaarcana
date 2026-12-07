@@ -753,14 +753,16 @@ export function PageEditor({
    * same CAS path as the button (AA-008). Never retries a conflict or an error
    * on its own, never overlaps an in-flight save, and skips an empty title.
    */
+  const autosaveReady = autosaveEnabled && hasUnsavedChanges && status === "idle" && !conflictOpen;
   useEffect(() => {
-    if (!autosaveEnabled || !hasUnsavedChanges || status !== "idle" || conflictOpen) return;
-    if (!titleValue.current.trim()) return;
-    const timer = window.setTimeout(() => {
-      void saveRef.current();
-    }, autosaveDelayMs);
+    let timer: number | undefined;
+    if (autosaveReady && titleValue.current.trim()) {
+      timer = window.setTimeout(() => {
+        saveRef.current().catch(() => undefined);
+      }, autosaveDelayMs);
+    }
     return () => window.clearTimeout(timer);
-  }, [autosaveEnabled, hasUnsavedChanges, status, conflictOpen, renderedEditRevision, autosaveDelayMs]);
+  }, [autosaveReady, renderedEditRevision, autosaveDelayMs]);
 
   /** Add a new paragraph block and generate its stable local key. */
   const addBlock = () => {
