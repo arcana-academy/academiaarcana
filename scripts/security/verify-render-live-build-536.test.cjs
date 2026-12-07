@@ -38,7 +38,7 @@ describe("P0 #536: actual Render build contract vs versioned blueprint", () => {
   });
 
   it("rejects duplicate build commands, malformed blueprints and invalid service metadata", () => {
-    const duplicateYaml = `${yaml()}    buildCommand: ${canonical}\\n`;
+    const duplicateYaml = `${yaml()}    buildCommand: ${canonical}\n`;
 
     rejects(() => declaredBuildCommand(duplicateYaml));
     rejects(() => declaredBuildCommand(null));
