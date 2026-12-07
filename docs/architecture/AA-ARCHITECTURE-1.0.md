@@ -287,7 +287,14 @@ src/core/architecture/data-ownership.test.ts
 | public.educational_practice_attempts | table | education |
 | public.integration_credentials | table | infrastructure |
 | public.external_document_sources | table | infrastructure |
+| public.open_source_ai_rate_limits | table | infrastructure |
+| private.api_rate_limit_policies | table | infrastructure |
+| private.api_rate_limit_counters | table | infrastructure |
 | public.complete_study_task_with_reward | database-rpc | cross-domain |
+| public.consume_open_source_ai_rate_limit | database-rpc | infrastructure |
+| public.consume_api_rate_limit | database-rpc | infrastructure |
+| public.record_educational_practice_attempt | database-rpc | cross-domain (education, learning) |
+| public.record_criterion_referenced_practice_attempt | database-rpc | cross-domain (education, learning) |
 | public.move_workspace_page | database-rpc | learning |
 | storage.grimoire-covers | storage-bucket | learning |
 
@@ -324,6 +331,10 @@ The current implementation inventory is intentionally evidence-based.
 **Gamification**
 - Complete study task / reward orchestration
 
+**Education**
+- Criterion-referenced practice and evidence recording
+- Cloze practice, block sequencing, concept comparison, review queue and study itinerary
+
 **Intelligence**
 - Execute Mestre Arcano
 
@@ -339,7 +350,6 @@ The current implementation inventory is intentionally evidence-based.
 
 ### Domains with canonical contracts but no dedicated application use-case implementation currently visible
 
-- education
 - social
 - adaptive
 - trust
@@ -887,25 +897,19 @@ When the axes disagree, record the divergence explicitly and resolve it through 
 
 For architecture-local records this repository uses the **AA-ARCH-XXX** namespace. The Constitution's **AA-ADR-XXX** namespace remains authoritative whenever a decision has constitutional/global scope. Existing AA-ARCH records are not retroactively renamed solely for naming consistency.
 
-### 25.6 CI/CD semantic ordering
+### 25.6 CI/CD semantic ordering — historical incident and current freeze
 
-The canonical delivery semantics are:
+**Historical sequence examined on 2026-10-23 (not the active release policy):**
 
 ```text
-commit
-  ↓
-GitHub Actions — pre-deploy Quality Gate
-  ↓
-Render — commit promotion (main only receives gated merges)
-  ↓
-Application runtime
-  ↓
-Production Smoke — post-deploy verification
+commit → GitHub Actions Quality Gate → Render commit promotion → runtime → Production Smoke
 ```
 
-Production Smoke is evidence about the deployed runtime; it is not an input to the same Render promotion decision. Any future change that introduces a reverse dependency must be treated as an architecture regression and explicitly reviewed.
+Production Smoke is post-deployment evidence; it must never be used to trigger the very deployment it verifies.
 
-> **Implementation note (2026-10-23).** Render's `checksPass` trigger makes every check on the commit an input to the promotion decision, which includes Production Smoke and therefore reverses this ordering. The reverse dependency reproduced on `b808779`: the smoke saw the previous deployment, failed, and Render then withheld the deploy permanently. The Blueprint now uses `autoDeployTrigger: commit`, which is the only trigger that matches the canonical semantics above. See `docs/engineering/2026-10-23-render-promotion-deadlock.md`.
+> **Historical implementation note (2026-10-23; superseded as a release trigger).** Render's `checksPass` trigger made Production Smoke a prerequisite for promotion and reproduced a deadlock on `b808779`. At that time `autoDeployTrigger: commit` was considered to avoid the reverse dependency. See `docs/engineering/2026-10-23-render-promotion-deadlock.md`. This is incident history, **not** permission to enable automatic deployment.
+
+**Current policy:** `render.yaml` declares `autoDeployTrigger: "off"`. GitHub Actions may validate commits and candidates, but deployment is a separate manually authorized event **after** protected release gates. Until then, **NO-GO**: no automatic commit promotion, image publication or production smoke presented as evidence of a new release. Source configuration does not, by itself, attest to the live Render service setting.
 
 
 ## 26. Current canonical state
@@ -942,3 +946,14 @@ CONSOLIDAR
 ```
 
 The architecture remains a living system, but changes must be explicit, traceable and subordinate to the Constitution Master.
+
+
+---
+
+## 27. C136 SQL ownership and import boundaries (DRAFT / NO-GO)
+
+Consolidated from draft PR `#845` onto `main` on 2026-12-07 (`DRAFT/NO-GO`; does not authorize deployment or waive protected release gates):
+
+- Registers the five durable rate-limit SQL resources (`public.open_source_ai_rate_limits`, `private.api_rate_limit_policies`, `private.api_rate_limit_counters`, `public.consume_open_source_ai_rate_limit`, `public.consume_api_rate_limit`) under **`infrastructure`** ownership, and keeps Education practice tables owned by **`education`** with atomic attempt-to-progress RPCs marked **`cross-domain (education, learning)`** in `src/core/architecture/data-ownership.ts`.
+- Enforces static import boundaries in `src/core/architecture/import-boundaries.test.ts` so `src/core`, `src/domains` and `src/application` use cases (excluding React composition in `src/application/providers`) cannot directly import `src/infrastructure`, `src/lib/supabase` or `@supabase/*` SDKs.
+- Keeps Render `autoDeployTrigger: "off"` and **NO-GO** release governance unchanged; consult `docs/continuidade/CHECKPOINT.md` for current hosted migration status and deployment state.
