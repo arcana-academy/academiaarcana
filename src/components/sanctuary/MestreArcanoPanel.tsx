@@ -86,18 +86,27 @@ async function postMestreArcanoRequest(
   body: Record<string, unknown>,
   fallbackError: string,
 ): Promise<string> {
-  const response = await fetch("/api/agent/mestre-arcano", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  // Apenas a resposta de validação da versão anterior é segura para retry:
+  // ela rejeita a requisição antes de consumir cota ou chamar o modelo.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await fetch("/api/agent/mestre-arcano", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const payload = await parseAgentResponse(response);
+    if (hasAgentOutput(response, payload)) return payload.output;
 
-  const payload = await parseAgentResponse(response);
-  if (!hasAgentOutput(response, payload)) {
-    throw agentResponseError(payload, fallbackError);
+    const oldServer = body.mode === "source-comparison" && response.status === 400 &&
+      payload?.error === "Informe uma mensagem para o Mestre Arcano.";
+    if (!oldServer) throw agentResponseError(payload, fallbackError);
+    if (attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      continue;
+    }
+    throw new Error("A comparação está temporariamente indisponível durante uma atualização. Tente novamente em instantes.");
   }
-
-  return payload.output;
+  throw new Error(fallbackError);
 }
 
 /**

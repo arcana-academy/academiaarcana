@@ -126,6 +126,34 @@ describe("MestreArcanoPanel", () => {
     fetchMock.mockRestore();
   });
 
+  it.each([true, false])("tenta uma vez após rejeição da API antiga (sucesso: %s)", async (success) => {
+    const oldResponse = () => new Response(JSON.stringify({ error: "Informe uma mensagem para o Mestre Arcano." }), { status: 400 });
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(oldResponse())
+      .mockResolvedValueOnce(success ? new Response(JSON.stringify({ output: "Comparação pronta." }), { status: 200 }) : oldResponse());
+    render(<MestreArcanoPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ }), { target: { value: "Texto A" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "Texto B" } });
+    fireEvent.click(screen.getByRole("button", { name: "Comparar os textos" }));
+    expect(await screen.findByText(success ? "Comparação pronta." : /temporariamente indisponível durante uma atualização/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][1]).toEqual(fetchMock.mock.calls[1][1]);
+    fetchMock.mockRestore();
+  });
+
+  it("não repete outros erros de comparação", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: "Fonte inválida." }), { status: 400 }),
+    );
+    render(<MestreArcanoPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ }), { target: { value: "Texto A" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "Texto B" } });
+    fireEvent.click(screen.getByRole("button", { name: "Comparar os textos" }));
+    expect(await screen.findByText("Fonte inválida.")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockRestore();
+  });
+
   it("preenche uma sugestão sem enviar automaticamente", () => {
     render(<MestreArcanoPanel />);
 
