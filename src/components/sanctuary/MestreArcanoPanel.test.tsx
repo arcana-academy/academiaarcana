@@ -1,9 +1,20 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MestreArcanoPanel } from "./MestreArcanoPanel";
 
+function readIdempotencyKey(call: [RequestInfo | URL, RequestInit?]): string | undefined {
+  const headers = call[1]?.headers;
+  if (!headers || typeof headers !== "object" || Array.isArray(headers) || headers instanceof Headers) {
+    return undefined;
+  }
+  return (headers as Record<string, string>)["Idempotency-Key"];
+}
+
 describe("MestreArcanoPanel", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
   it("keeps the text comparison collapsed and free of internal test labels", () => {
     const { container } = render(<MestreArcanoPanel />);
 
@@ -70,6 +81,122 @@ describe("MestreArcanoPanel", () => {
         }),
       }),
     );
+    fetchMock.mockRestore();
+  });
+
+  it("reusa a chave após falha de rede e estado pendente até a conclusão", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("Falha de rede"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "Em andamento" }), {
+        status: 409,
+        headers: { "Idempotency-Status": "pending" },
+      }))
+      .mockResolvedValue(new Response(JSON.stringify({ output: "Comparação pronta" }), { status: 200 }));
+    render(<MestreArcanoPanel />);
+    const a = screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ });
+    fireEvent.change(a, { target: { value: "A" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "B" } });
+    const button = screen.getByRole("button", { name: "Comparar os textos" });
+    fireEvent.click(button);
+    await screen.findByText("Não foi possível comparar as fontes.");
+    fireEvent.click(button);
+    await screen.findByText("Em andamento");
+    fireEvent.click(button);
+    await screen.findByText("Comparação pronta");
+    const keys = fetchMock.mock.calls.map((call) => readIdempotencyKey(call));
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toBe(keys[0]);
+    expect(window.sessionStorage.getItem("aa:mestre-comparison-pending-key")).toBeNull();
+    fetchMock.mockRestore();
+  });
+
+  it("gera nova chave ao editar os textos enquanto o resultado ainda é incerto", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("Falha de rede"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ output: "Nova comparação" }), { status: 200 }));
+    render(<MestreArcanoPanel />);
+    const a = screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ });
+    fireEvent.change(a, { target: { value: "A" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "B" } });
+    const button = screen.getByRole("button", { name: "Comparar os textos" });
+    fireEvent.click(button);
+    await screen.findByText("Não foi possível comparar as fontes.");
+    // Edita antes de qualquer resposta definitiva para exercitar o reset da chave incerta.
+    fireEvent.change(a, { target: { value: "A modificado" } });
+    fireEvent.click(button);
+    await screen.findByText("Nova comparação");
+    const firstKey = readIdempotencyKey(fetchMock.mock.calls[0]);
+    const secondKey = readIdempotencyKey(fetchMock.mock.calls[1]);
+    expect(firstKey).toBeTruthy();
+    expect(secondKey).toBeTruthy();
+    expect(secondKey).not.toBe(firstKey);
+    fetchMock.mockRestore();
+  });
+
+  it("reaproveita a chave pendente após remontar o painel sem gravar os textos brutos", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("Falha de rede"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ output: "Recuperada" }), { status: 200 }));
+    const firstRender = render(<MestreArcanoPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ }), { target: { value: "Fonte sigilosa A" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "Fonte sigilosa B" } });
+    fireEvent.click(screen.getByRole("button", { name: "Comparar os textos" }));
+    await screen.findByText("Não foi possível comparar as fontes.");
+
+    const persisted = window.sessionStorage.getItem("aa:mestre-comparison-pending-key") ?? "";
+    expect(persisted).not.toContain("Fonte sigilosa");
+    firstRender.unmount();
+
+    render(<MestreArcanoPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ }), { target: { value: "Fonte sigilosa A" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "Fonte sigilosa B" } });
+    fireEvent.click(screen.getByRole("button", { name: "Comparar os textos" }));
+    await screen.findByText("Recuperada");
+    expect(readIdempotencyKey(fetchMock.mock.calls[1])).toBe(readIdempotencyKey(fetchMock.mock.calls[0]));
+    fetchMock.mockRestore();
+  });
+
+  it.each([true, false])("tenta uma vez após rejeição da API antiga (sucesso: %s)", async (success) => {
+    const oldResponse = () =>
+      new Response(JSON.stringify({ error: "Informe uma mensagem para o Mestre Arcano." }), { status: 400 });
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(oldResponse())
+      .mockResolvedValueOnce(
+        success
+          ? new Response(JSON.stringify({ output: "Comparação pronta." }), { status: 200 })
+          : oldResponse(),
+      );
+    render(<MestreArcanoPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ }), { target: { value: "Texto A" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "Texto B" } });
+    fireEvent.click(screen.getByRole("button", { name: "Comparar os textos" }));
+    expect(
+      await screen.findByText(
+        success ? "Comparação pronta." : /temporariamente indisponível durante uma atualização/,
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/agent/mestre-arcano");
+    expect(fetchMock.mock.calls[1][0]).toBe("/api/agent/mestre-arcano");
+    expect(fetchMock.mock.calls[0][1]).toEqual(fetchMock.mock.calls[1][1]);
+    expect(readIdempotencyKey(fetchMock.mock.calls[0])).toBeTruthy();
+    expect(readIdempotencyKey(fetchMock.mock.calls[1])).toBe(readIdempotencyKey(fetchMock.mock.calls[0]));
+    fetchMock.mockRestore();
+  });
+
+  it("não repete outros erros de comparação", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: "Fonte inválida." }), { status: 400 }),
+    );
+    render(<MestreArcanoPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: /Primeiro texto.*Obrigatória/ }), { target: { value: "Texto A" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Segundo texto.*Obrigatória/ }), { target: { value: "Texto B" } });
+    fireEvent.click(screen.getByRole("button", { name: "Comparar os textos" }));
+    expect(await screen.findByText("Fonte inválida.")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     fetchMock.mockRestore();
   });
 

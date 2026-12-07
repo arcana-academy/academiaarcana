@@ -5,7 +5,7 @@
 ## Último checkpoint: 06/12/2026
 
 **`main`:** `be992b6` (PR #908, squash, 06/12/2026) antes do merge desta atualização [REPO, GitHub, verificado em 06/12/2026]. Os registros de cada lote ficam mais abaixo, em ordem.
-**Atenção:** a PR #885 (AA-007) está no `main` (`58e577a`) com os 2 defeitos confirmados na revisão de 04/12; correção pendente de autorização.
+**AA-007:** os 2 defeitos da #885 foram corrigidos pela PR #894 (`14582d2`, 05/12/2026), que está no `main` e em produção desde `a3ec09e` (produção atual: `c844e33`); conferido com testes em 06/12/2026 (ver "Lote “Corrigir AA-007”" abaixo).
 **Produção:** Render no commit `a3ec09e` desde o deploy de 06/12/2026 17:17 UTC (ver "Atualização 06/12/2026 (deploy único do lote, autorizado)"); o PR #906 não está em produção; deploy automático desligado [REPO, registro de 06/12/2026].
 
 ## Estado em 04/12/2026
@@ -17,7 +17,7 @@
 ### Frentes abertas
 | Frente | Estado | Onde |
 |---|---|---|
-| AA-007 (logout único + `attemptId`, rascunhos) | Incorporada ao `main` pela PR #885 (`58e577a`, 05/12/2026) com 2 defeitos confirmados; correção pendente | PR #885; registro de 04/12 |
+| AA-007 (logout único + `attemptId`, rascunhos) | No `main` pela PR #885 (`58e577a`); os 2 defeitos confirmados foram corrigidos pela PR #894 (`14582d2`), em produção desde `a3ec09e` | PRs #885 e #894; registros de 04/12 e 06/12 |
 | AA-015 (`/privacidade`, `/termos`) | Rotas candidatas incorporadas ao `main` pela PR #883 (`fcf40ab`); produção não atualizada | PR #883 |
 | AA-001/002/003/005 | UNKNOWN (limites de API) | — |
 | Lacunas técnicas | 23 registradas | `docs/specs/AA-SPEC-GAP-REGISTER.md` |
@@ -520,3 +520,67 @@
 - [REPO, 07/12/2026] Correção adicional da análise estática: imports de Vitest movidos antes do uso em `src/app/api/integrations/{status,github/verify}/route.test.ts`. Os imports ES eram içados em runtime, mas a ordem textual gerava avisos major do DeepSource. Após ajuste: 8 testes de rotas, typecheck e lint aprovados. Commit anterior `177bd79` enviado; publicação desta correção segue na mesma branch autorizada.
 - [REPO, 07/12/2026] CI no commit `97e9c86`: Quality Gate aprovado (run `47841125834`, 7m34s), incluindo e2e, e demais checks obrigatórios aprovados. PR marcado pronto; tentativa normal `gh pr merge 916 --squash` bloqueada por política da base (conversas abertas). Não usado --admin.
 - [REPO, 07/12/2026] Revisão das conversas identificou ajustes adicionais dentro do lote: ocultar verification de runtimeIntegrations no status; mostrar configuração pública como não consultada e horário como geração do catálogo; estado estático do Mestre Arcano; fixture público sem diagnóstico; testes HTTP com modo explícito e limpeza de mocks. Alterados página/fixture/e2e do Hub, status/fixture e teste do gateway. 18 testes relacionados, typecheck e lint aprovados após ajustes; CI completa novamente pendente do push deste commit. Estado DRAFT/NO-GO, QA oficial NOT_RUN.
+
+---
+
+## Lote "Corrigir AA-007" (06/12/2026 — incorporado da PR #911)
+
+**Autorização:** 06/12/2026, "Corrigir AA-007" [DOC: conversa com a Fundadora].
+**`main` no início:** `3f614cb` (PR #909) [REPO, GitHub, verificado em 06/12/2026].
+
+### O que foi verificado
+- Os 2 defeitos confirmados em 04/12 já estavam corrigidos pela PR #894 (`14582d2`, merge em 05/12/2026 22:43 UTC, outra frente) [REPO, GitHub]:
+  1. Sessão não identificada: a área de saída mostra "Entrar novamente", que leva ao login sem chamar a ação de saída, depois de avisar para copiar o texto não salvo.
+  2. Sessão já encerrada (`not_authenticated`): a aba isola os rascunhos visíveis e vai ao login, sem a mensagem de saída não confirmada.
+- A #894 está em produção: `14582d2` é ancestral de `a3ec09e`, o commit no ar [REPO, `git merge-base`, 06/12/2026].
+- `/login` não redireciona quem ainda tem sessão (`src/app/login/page.tsx`), então "Entrar novamente" não cria vai-e-volta [REPO].
+- Nenhuma mudança de código foi necessária neste lote.
+
+### Testes realmente executados (local, Node 24)
+- `vitest run` em `src/components/layout/`, `src/lib/auth/actions.test.ts` e nos testes do armazenamento de rascunhos: 11 arquivos / 54 testes passaram, incluindo os 2 testes que cobrem os defeitos [EXEC, 06/12/2026].
+- Suíte completa, typecheck, lint, build e E2E: não executados (lote só de documentação); a cargo da CI.
+
+### Observações (não são defeitos confirmados)
+- "Entrar novamente" não apaga os cookies de sessão do navegador. Se a sessão ainda existir no servidor e a falha de identificação tiver sido passageira, quem usa um computador compartilhado pode achar que saiu sem ter saído. Avaliar com a Fundadora se vale um lote próprio.
+- Pendências de revisão da #885 ainda não tratadas: atrito da revisão em toda saída comum e dois botões com a mesma ação ("Cancelar e continuar estudando" e "Voltar para verificar meus estudos").
+- Correção do registro de 05/12: depois do merge da #892, o `main` passou a `f20d9a5` (o registro cita `bec61d7`, anterior ao merge) [REPO, GitHub].
+
+### Estados
+- DRAFT/NO-GO e QA oficial NOT_RUN mantidos. Sem ações no Supabase ou no Render. Custo incremental: R$ 0.
+
+---
+
+## Lote "Grimórios: do grimório ao texto" + salvamento automático (07/12/2026 — incorporado da PR #914)
+
+- **Base da PR original:** branch `claude/project-thread-5w3l8l` criada em `e3f078c`, reconciliada com `main` em `259bc83` (commits até `0bd587e`, incluindo criação atômica `33ed841`) [REPO, GitHub, 07/12/2026].
+- **Problema relatado pela Fundadora:** não conseguiu criar página dentro de um grimório. Diagnóstico [EXEC, 07/12/2026, consulta somente leitura]: grimório e caderno foram criados em 06/12; em seguida o caderno foi renomeado; nenhum capítulo nem página existe no banco; sem erros 4xx/5xx. Causa identificada: fluxo de interface e ausência de bloco de texto inicial.
+- **Mudanças incorporadas:**
+  - `Workspace.tsx`, `WorkspaceShell.tsx`, `page.tsx`, `globals.css`: próximo passo (caderno/capítulo/página) em destaque; renomear e "Criar outro grimório" em seções recolhíveis; atalho "Criar página direto".
+  - `PageEditor.tsx`: botão "Começar a escrever" em página sem blocos; "Salvar página" logo abaixo do texto; cópias/prévia em seção recolhível; salvamento automático após 2 s pelo caminho com verificação de revisão (AA-008), sem repetir automaticamente conflito ou erro; preferência salva só no aparelho (`localStorage`, sem dado pessoal).
+  - `actions.ts`, `workspace-creation-repository.ts`, `supabase/migrations/20261207160000_workspace_creation_atomicity.sql` e `supabase/tests/database/move_workspace_page_test.sql`: RPCs `SECURITY INVOKER` transacionais (`create_workspace_notebook`, `create_workspace_chapter`, `create_workspace_page`, `create_workspace_quick_page`) com bloqueio do registro pai para alocação de posição e rollback atômico.
+- **Achado à parte (sem ação):** produção não tem as migrações `20261024180000` e `20261024181000` (limites de IA/API); aplicar exige autorização própria. IAs pagas seguem BLOCKED-COST.
+
+---
+
+## 07/12/2026 — lote consolidado: PRs #911, #914, #917 e #918
+
+- [DOC, 07/12/2026] **Autorizações da Fundadora:** (1) escopo: os 4 PRs recentes (`#911`, `#914`, `#917` e `#918`); (2) modo: consolidar na branch atual (`arena/d2754841-academiaarcana`), resolver conflitos, corrigir problemas reais de revisão, validar os 6 checks obrigatórios da CI, fazer merge por squash na `main` e fechar os PRs substituídos; (3) banco de dados: **somente incluir os arquivos de migração no código, sem aplicar no Supabase de produção agora**; (4) os 16 PRs antigos de out/nov (`#842`–`#867`, incluindo `#863` PostHog pendente de LGPD) permanecem abertos e intocados. Nenhum deploy no Render autorizado. Custo incremental pago: R$ 0,00.
+- [REPO, 07/12/2026] **Base:** `main` em `259bc8388d24904cd982b781af0e659162367737` (relido de `origin/main` antes do registro). Referências incorporadas: `#911` (`25412ca`), `#914` (`0bd587e`, incluindo `33ed841`), `#917` (`9e8325d`, fecha `#881`) e `#918` (`2128d04`, fecha `#882`).
+- [REPO, 07/12/2026] **Correções aplicadas na consolidação:**
+  - `supabase/tests/database/move_workspace_page_test.sql`: corrigidas 6 citações dólar quebradas (`$` → `$$`) introduzidas no commit `33ed841` da `#914` que impediriam o PostgreSQL de executar o teste pgTAP.
+  - `.github/workflows/database-tests.yml`: registrada a nova suíte `supabase/tests/database/mestre_comparison_idempotency.test.sql` (16 asserções, incluindo rejeição de corpo acima de 256 KiB).
+  - `supabase/migrations/20261207140000_mestre_arcano_comparison_idempotency.sql` e teste SQL: incluído `create schema if not exists private;` e formatação limpa (evitando dezenas de alertas de estilo SQL).
+  - `src/infrastructure/supabase/intelligence/mestre-comparison-idempotency.ts` e `src/app/api/agent/mestre-arcano/route.ts`: hash SHA-256 com separação de domínio por `subject_id` (sem exigir segredo novo no ambiente); finalização com erro `502` compacto quando o corpo exceder 262.144 bytes (ou receber SQLSTATE `22023`), evitando reserva travada em `pending` por 24 h.
+  - `src/components/sanctuary/MestreArcanoPanel.tsx`: integração de `#917` (chave `Idempotency-Key` mantida em resultados incertos) + `#918` (1 nova tentativa automática após 1 s exclusivamente para o erro 400 legado de mensagem ausente, antes de cota/modelo, reutilizando a mesma chave); persistência da chave pendente em `sessionStorage` apenas com impressão digital SHA-256 + UUID (nunca os textos das fontes); JSDoc alinhado.
+  - `src/app/workspace/actions.ts`: `createWorkspaceQuickPage` reutiliza `normalizeQuickPageTitle`.
+  - Testes: `MestreArcanoPanel.test.tsx` (19 testes — sem asserções `!`, testa redefinição da chave ao editar durante resultado incerto, reaproveitamento após remontagem sem gravar textos brutos, URL e `Idempotency-Key` na repetição de rollout) e `route.test.ts` (34 testes — descrição fiel do escopo do mock, hash distinto por usuário, finalização de respostas acima de 256 KiB e SQLSTATE `22023`).
+- [EXEC, 07/12/2026] **Verificações locais (Node v22.22.3 / npm 10.9.8; o projeto pede Node 24.x, usado pela CI):**
+  - `tsc --noEmit`: aprovado (0 erros).
+  - `eslint . --ignore-pattern welcome-to-docker/**`: aprovado (0 erros/avisos).
+  - `vitest run` direcionado (Workspace, arquitetura e Mestre Arcano): 32 arquivos / 333 testes antes dos ajustes finais; após os ajustes finais, reexecutados 11 arquivos / 170 testes (`MestreArcanoPanel.test.tsx`, `route.test.ts` e Workspace) e `test:a11y` (10 arquivos / 54 testes). `npm run build`, `test:e2e` e pgTAP em Supabase local ficam a cargo dos checks obrigatórios da CI (Node 24).
+- **Atenção obrigatória antes do próximo deploy no Render (migrações ainda NÃO aplicadas no Supabase de produção):**
+  1. `supabase/migrations/20261207140000_mestre_arcano_comparison_idempotency.sql` (tabela `private.mestre_comparison_requests` e RPCs `begin_mestre_comparison` / `finish_mestre_comparison` — inclui nota de manutenção opcional para limpeza física de linhas expiradas em períodos sem tráfego).
+  2. `supabase/migrations/20261207160000_workspace_creation_atomicity.sql` (RPCs `create_workspace_notebook`, `create_workspace_chapter`, `create_workspace_page`, `create_workspace_quick_page`).
+  - Sem aplicar essas migrações no Supabase de produção, o próximo deploy falhará ao criar cadernos/capítulos/páginas e ao usar comparações idempotentes do Mestre Arcano. A produção atual (`c844e33`) **não** foi alterada.
+- **Rollback candidato:** reverter o commit squash deste PR na `main` (nenhuma migração foi aplicada em produção; nenhum deploy foi feito).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.

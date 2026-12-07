@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { GuidedPageReading } from "@/components/education/GuidedPageReading";
 import { SavedBlockStudyChecklist } from "@/components/education/SavedBlockStudyChecklist";
 import { StudyStrategies } from "@/components/education/StudyStrategies";
@@ -155,14 +155,23 @@ type PageBlocksProps = {
   blockKeys: string[];
   onChange: (index: number, changes: Partial<PageBlock>) => void;
   onAccessibilityChange: (index: number, changes: NonNullable<PageBlock["accessibility"]>) => void;
+  /** Adds the first text block from the empty state. */
+  onStartWriting?: () => void;
 };
 
 /** Render page blocks while keeping block editing separate from PageEditor orchestration. */
-function PageBlocks({ blocks, blockKeys, onChange, onAccessibilityChange }: PageBlocksProps) {
+function PageBlocks({ blocks, blockKeys, onChange, onAccessibilityChange, onStartWriting }: PageBlocksProps) {
   return (
     <div role="group" aria-label="Blocos da página">
       {blocks.length === 0 ? (
-        <p>Esta página ainda não possui conteúdo.</p>
+        <div className="workspace-page-empty">
+          <p>Esta página ainda não possui conteúdo.</p>
+          {onStartWriting ? (
+            <button type="button" className="aa-button aa-button-primary" onClick={onStartWriting}>
+              Começar a escrever
+            </button>
+          ) : null}
+        </div>
       ) : (
         blocks.map((block, index) => (
           <div key={blockKeys[index]} className="workspace-page-block">
@@ -171,6 +180,9 @@ function PageBlocks({ blocks, blockKeys, onChange, onAccessibilityChange }: Page
             </label>
             <textarea
               id={`workspace-page-block-${index}`}
+              className="workspace-page-block-text"
+              rows={8}
+              placeholder={index === 0 ? "Escreva aqui seu resumo, suas anotações ou ideias…" : "Continue escrevendo…"}
               value={block.content}
               onChange={(event) => onChange(index, { content: event.target.value })}
             />
@@ -291,6 +303,41 @@ function PageMoveControls({
 
 type PageSaveState = "idle" | "saving" | "saved" | "error" | "unconfirmed" | "conflict";
 
+/** Default pause after the last edit before the page saves itself. */
+export const PAGE_AUTOSAVE_DELAY_MS = 2000;
+const PAGE_AUTOSAVE_PREFERENCE_KEY = "aa:workspace:page-autosave";
+const PAGE_AUTOSAVE_PREFERENCE_EVENT = "aa:workspace:page-autosave-change";
+
+/** Subscribe to autosave preference changes from this tab and from other tabs. */
+function subscribeAutosavePreference(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(PAGE_AUTOSAVE_PREFERENCE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(PAGE_AUTOSAVE_PREFERENCE_EVENT, onChange);
+  };
+}
+
+/** Autosave is on unless the learner turned it off on this device. */
+function readAutosavePreference(): boolean {
+  try {
+    return window.localStorage.getItem(PAGE_AUTOSAVE_PREFERENCE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/** Remember the learner's autosave choice only on this device (no personal data). */
+function writeAutosavePreference(enabled: boolean) {
+  try {
+    if (enabled) window.localStorage.removeItem(PAGE_AUTOSAVE_PREFERENCE_KEY);
+    else window.localStorage.setItem(PAGE_AUTOSAVE_PREFERENCE_KEY, "off");
+  } catch {
+    // Storage can be blocked; the choice then lasts only until the next event.
+  }
+  window.dispatchEvent(new Event(PAGE_AUTOSAVE_PREFERENCE_EVENT));
+}
+
 type PageSaveStatusProps = {
   status: PageSaveState;
   /** AA-008: a refused save stays unresolved until a save succeeds or the learner reloads. */
@@ -373,6 +420,8 @@ type PageEditorProps = {
   }) => Promise<Page | PageSaveConflict>;
   progressStatus?: PageProgressStatus;
   onSetProgress?: (status: PageProgressStatus) => Promise<void>;
+  /** Pause after the last edit before an automatic save; tests may shorten it. */
+  autosaveDelayMs?: number;
 };
 
 /** Edit and persist the currently selected learning page. */
@@ -387,6 +436,7 @@ export function PageEditor({
   onSave,
   progressStatus = "not-started",
   onSetProgress = async () => undefined,
+  autosaveDelayMs = PAGE_AUTOSAVE_DELAY_MS,
 }: PageEditorProps) {
   const samePageDraft = initialDraft?.pageId === page.id ? initialDraft : null;
   const [dismissedConflictRevision, setDismissedConflictRevision] = useState<number | null>(null);
@@ -688,6 +738,34 @@ export function PageEditor({
     }
   };
 
+  const autosaveEnabled = useSyncExternalStore(
+    subscribeAutosavePreference,
+    readAutosavePreference,
+    () => true,
+  );
+  // The timer always calls the newest save, which reads the newest refs.
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+  /**
+   * Autosave: a few seconds after the learner stops editing, save through the
+   * same CAS path as the button (AA-008). Never retries a conflict or an error
+   * on its own, never overlaps an in-flight save, and skips an empty title.
+   */
+  const autosaveReady = autosaveEnabled && hasUnsavedChanges && status === "idle" && !conflictOpen;
+  useEffect(() => {
+    let timer: number | undefined;
+    if (autosaveReady && titleValue.current.trim()) {
+      timer = window.setTimeout(() => {
+        saveRef.current().catch(() => undefined);
+      }, autosaveDelayMs);
+    }
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [autosaveReady, renderedEditRevision, autosaveDelayMs]);
+
   /** Add a new paragraph block and generate its stable local key. */
   const addBlock = () => {
     markEdited();
@@ -797,6 +875,39 @@ export function PageEditor({
 
       <ReadingToolbar />
 
+      <PageBlocks
+        blocks={content.blocks}
+        blockKeys={blockKeys}
+        onChange={updateBlock}
+        onAccessibilityChange={updateAccessibility}
+        onStartWriting={addBlock}
+      />
+
+
+      <div className="workspace-page-primary-actions">
+        <button type="button" disabled={saveIsPending} onClick={save} className="aa-button aa-button-primary">
+          {getSaveLabel(status)}
+        </button>
+        <button type="button" onClick={addBlock} className="aa-button aa-button-secondary">
+          Adicionar bloco
+        </button>
+      </div>
+      <div className="workspace-page-autosave">
+        <input
+          id="workspace-page-autosave"
+          type="checkbox"
+          checked={autosaveEnabled}
+          aria-describedby="workspace-page-autosave-hint"
+          onChange={(event) => writeAutosavePreference(event.target.checked)}
+        />
+        <label htmlFor="workspace-page-autosave">Salvar automaticamente</label>
+        <p id="workspace-page-autosave-hint" className="aa-field-description">
+          A página é salva sozinha alguns segundos depois que você para de escrever. O botão
+          “Salvar página” continua funcionando a qualquer momento.
+        </p>
+      </div>
+      <PageSaveStatus status={status} conflictOpen={conflictOpen} />
+
       <section aria-label="Modelos iniciais de página" className="workspace-page-template-controls">
         <label htmlFor="workspace-page-starter">Modelo inicial</label>
         <select
@@ -822,19 +933,15 @@ export function PageEditor({
         </p>
       </section>
 
-      <PageBlocks
-        blocks={content.blocks}
-        blockKeys={blockKeys}
-        onChange={updateBlock}
-        onAccessibilityChange={updateAccessibility}
-      />
-
-      <details className="workspace-reading-preview-disclosure">
-        <summary>Ver prévia de leitura acessível (rascunho local)</summary>
-        <AccessiblePageReadingPreview content={content} />
+      <details className="workspace-page-copies-disclosure" open={saveIsPending || undefined}>
+        <summary>Baixar uma cópia ou ver a prévia acessível</summary>
+        <details className="workspace-reading-preview-disclosure">
+          <summary>Ver prévia de leitura acessível (rascunho local)</summary>
+          <AccessiblePageReadingPreview content={content} />
+        </details>
+        <AccessiblePageTextExport title={title} content={content} />
+        <AccessiblePageStructuredExport title={title} content={content} />
       </details>
-      <AccessiblePageTextExport title={title} content={content} />
-      <AccessiblePageStructuredExport title={title} content={content} />
       {saveIsPending ? (
         <section aria-label="Recuperação manual do rascunho">
           <p role="status" className="aa-state-copy">
@@ -855,14 +962,6 @@ export function PageEditor({
           )}
         </section>
       ) : null}
-
-      <button type="button" onClick={addBlock}>
-        Adicionar bloco
-      </button>
-
-      <button type="button" disabled={saveIsPending} onClick={save}>
-        {getSaveLabel(status)}
-      </button>
       <button
         type="button"
         className="aa-button aa-button-secondary"
@@ -956,7 +1055,6 @@ export function PageEditor({
         onDelete={onDelete}
       />
 
-      <PageSaveStatus status={status} conflictOpen={conflictOpen} />
     </article>
   );
 }

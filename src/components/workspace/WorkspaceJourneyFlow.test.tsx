@@ -94,8 +94,8 @@ describe("Workspace journey with synthetic persisted-action fixtures", () => {
         onRenameGrimoire={onRenameGrimoire}
         onRenameNotebook={onRenameNotebook}
         onRenameChapter={onRenameChapter}
-        onMovePage={vi.fn(async () => ({ movedPage: page, swappedPage: null }))}
-        onDeletePage={vi.fn(async () => undefined)}
+        onMovePage={vi.fn(() => Promise.resolve({ movedPage: page, swappedPage: null }))}
+        onDeletePage={vi.fn(() => Promise.resolve())}
         onSavePage={onSavePage}
       />,
     );
@@ -203,5 +203,76 @@ describe("Workspace journey with synthetic persisted-action fixtures", () => {
       "/missoes",
     );
     expect(screen.getByText(/abrir esta página não gera XP/)).toBeTruthy();
+  });
+
+  it("goes from a new grimoire straight to writing a page with one shortcut", async () => {
+    const quickNotebook: Notebook = { ...notebook, id: "n-geral", title: "Geral" };
+    const quickChapter: Chapter = { ...chapter, id: "c-geral", notebookId: "n-geral", title: "Geral" };
+    const quickPage: Page = {
+      ...page,
+      id: "p-quick",
+      chapterId: "c-geral",
+      title: "Resumo da aula 1",
+      content: { type: "document", blocks: [{ type: "paragraph", content: "" }] },
+    };
+    const onCreateQuickPage = vi.fn(() =>
+      Promise.resolve({
+        notebook: quickNotebook,
+        notebookCreated: true,
+        chapter: quickChapter,
+        chapterCreated: true,
+        page: quickPage,
+      }),
+    );
+    const onSavePage = vi.fn((input: { id: string; title: string; content: Page["content"] }) =>
+      Promise.resolve({
+        ...quickPage,
+        title: input.title,
+        content: input.content,
+        revision: 1,
+      }),
+    );
+
+    render(
+      <WorkspaceShell
+        subjectId="learner-synthetic"
+        sessionId="journey-session-quick"
+        tree={{ grimoires: [{ ...grimoire, notebooks: [] }] }}
+        initialState={{ grimoireId: grimoire.id, notebookId: null, chapterId: null, pageId: null }}
+        onCreateGrimoire={vi.fn()}
+        onCreateNotebook={vi.fn()}
+        onCreateChapter={vi.fn()}
+        onCreatePage={vi.fn()}
+        onCreateQuickPage={onCreateQuickPage}
+        onRenameGrimoire={vi.fn()}
+        onRenameNotebook={vi.fn()}
+        onRenameChapter={vi.fn()}
+        onMovePage={vi.fn(() => Promise.resolve({ movedPage: quickPage, swappedPage: null }))}
+        onDeletePage={vi.fn(() => Promise.resolve())}
+        onSavePage={onSavePage}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Ou crie uma página direto"), {
+      target: { value: "Resumo da aula 1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Criar página direto" }));
+
+    await waitFor(() =>
+      expect(onCreateQuickPage).toHaveBeenCalledWith({
+        grimoireId: grimoire.id,
+        notebookId: null,
+        title: "Resumo da aula 1",
+      }),
+    );
+    // The new page opens with a text box ready for writing.
+    const text = await screen.findByLabelText("Bloco 1");
+    fireEvent.change(text, { target: { value: "Ideias principais da aula." } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+    expect(await screen.findByText("Página salva.")).toBeTruthy();
+    expect(onSavePage).toHaveBeenCalledWith(expect.objectContaining({
+      id: "p-quick",
+      content: { type: "document", blocks: [{ type: "paragraph", content: "Ideias principais da aula." }] },
+    }));
   });
 });
