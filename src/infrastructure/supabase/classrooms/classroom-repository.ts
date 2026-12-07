@@ -29,6 +29,8 @@ export type ClassroomDetail = ClassroomSummary & {
   isOwner: boolean;
   /** Lista de alunos; vazia para quem não ensina na sala. */
   students: ClassroomStudent[];
+  /** Indica se existe pelo menos mais um aluno após esta página. */
+  hasMoreStudents: boolean;
 };
 
 export type JoinClassroomResult =
@@ -38,7 +40,7 @@ export type JoinClassroomResult =
   | { status: "removed" }
   | { status: "already_teacher" };
 
-/** Limites das listas (o banco não devolve mais que isso de uma vez). */
+/** Limites exibidos; alunos incluem uma linha extra na consulta para detectar a próxima página. */
 export const MAX_CLASSROOMS = 200;
 export const MAX_STUDENTS = 500;
 
@@ -173,13 +175,14 @@ export class SupabaseClassroomRepository {
     const room = firstClassroom(row.classrooms);
     if (!summary || !room) return null;
 
-    const students =
-      summary.role === "teacher" ? await this.listStudents(classroomId, studentPage) : [];
-    return { ...summary, isOwner: room.owner_id === memberId, students };
+    const page = summary.role === "teacher"
+      ? await this.listStudents(classroomId, studentPage)
+      : { students: [], hasMoreStudents: false };
+    return { ...summary, isOwner: room.owner_id === memberId, ...page };
   }
 
   /** Alunos da turma, na ordem de entrada. O RLS só libera para quem ensina. */
-  private async listStudents(classroomId: string, page: number): Promise<ClassroomStudent[]> {
+  private async listStudents(classroomId: string, page: number): Promise<{ students: ClassroomStudent[]; hasMoreStudents: boolean }> {
     const safePage = Number.isSafeInteger(page) && page >= 1 && page <= 10_000 ? page : 1;
     const offset = (safePage - 1) * MAX_STUDENTS;
     const { data, error } = await this.supabase
@@ -189,14 +192,18 @@ export class SupabaseClassroomRepository {
       .eq("membership_role", "student")
       .order("joined_at", { ascending: true })
       .order("member_id", { ascending: true })
-      .range(offset, offset + MAX_STUDENTS - 1);
+      .range(offset, offset + MAX_STUDENTS);
 
     failIfError(error);
-    return ((data ?? []) as MemberRow[]).map((member) => ({
-      memberId: member.member_id,
-      status: member.status,
-      joinedAt: member.joined_at,
-    }));
+    const rows = (data ?? []) as MemberRow[];
+    return {
+      hasMoreStudents: rows.length > MAX_STUDENTS,
+      students: rows.slice(0, MAX_STUDENTS).map((member) => ({
+        memberId: member.member_id,
+        status: member.status,
+        joinedAt: member.joined_at,
+      })),
+    };
   }
 
   /** Cria a turma (a pessoa vira professora dela) e devolve o identificador. */
