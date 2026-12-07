@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArcanaPage } from "@/components/layout/ArcanaPage";
 import { AuthenticatedShell } from "@/components/layout/AuthenticatedShell";
 import {
+  MAX_STUDENTS,
   SupabaseClassroomRepository,
   type ClassroomDetail,
   type ClassroomStudent,
@@ -120,6 +121,11 @@ function TeacherSection({ room }: { room: ClassroomDetail }) {
           Por privacidade, nomes e e-mails dos alunos ainda não aparecem aqui. Eles
           dependem da revisão de proteção de dados de menores (AA-011).
         </p>
+        {room.students.length >= MAX_STUDENTS ? (
+          <p className="aa-field-description">
+            Mostrando os primeiros {MAX_STUDENTS} alunos, em ordem de entrada.
+          </p>
+        ) : null}
         {room.students.length === 0 ? (
           <p className="aa-state-copy">Nenhum aluno entrou ainda.</p>
         ) : (
@@ -184,6 +190,33 @@ function pageCopy(room: ClassroomDetail) {
   };
 }
 
+/** Falha ao ler a turma: avisa sem detalhes internos e oferece tentar de novo. */
+function TurmaUnavailable({ id }: { id: string }) {
+  return (
+    <AuthenticatedShell currentPath="/turmas">
+      <ArcanaPage
+        eyebrow="Turma"
+        title="Turma indisponível agora"
+        description="Houve uma falha ao ler os dados da turma."
+      >
+        <div role="alert">
+          <p className="aa-state-copy">
+            Não foi possível carregar esta turma. Tente de novo em instantes.
+          </p>
+        </div>
+        <p>
+          <Link href={`/turmas/${id}`} className="aa-button aa-button-primary">
+            Tentar de novo
+          </Link>{" "}
+          <Link href="/turmas" className="aa-button aa-button-secondary">
+            Voltar para Turmas
+          </Link>
+        </p>
+      </ArcanaPage>
+    </AuthenticatedShell>
+  );
+}
+
 /** Página /turmas/[id]: detalhes de uma turma em que a pessoa participa. */
 export default async function TurmaPage({ params, searchParams }: TurmaPageProps) {
   const claims = await requireAuthenticatedUser();
@@ -192,7 +225,12 @@ export default async function TurmaPage({ params, searchParams }: TurmaPageProps
   if (!UUID_PATTERN.test(id)) notFound();
 
   const supabase = await createClient();
-  const room = await new SupabaseClassroomRepository(supabase).getClassroom(id, claims.sub);
+  let room: ClassroomDetail | null;
+  try {
+    room = await new SupabaseClassroomRepository(supabase).getClassroom(id, claims.sub);
+  } catch {
+    return <TurmaUnavailable id={id} />;
+  }
   if (!room) notFound();
 
   const Section = room.role === "teacher" ? TeacherSection : StudentSection;

@@ -38,6 +38,18 @@ export type JoinClassroomResult =
   | { status: "removed" }
   | { status: "already_teacher" };
 
+/** Limites das listas (o banco não devolve mais que isso de uma vez). */
+export const MAX_CLASSROOMS = 200;
+export const MAX_STUDENTS = 500;
+
+/** A turma está arquivada: alunos não podem mais ser removidos ou readmitidos. */
+export class ClassroomArchivedError extends Error {
+  constructor() {
+    super("Turma arquivada.");
+    this.name = "ClassroomArchivedError";
+  }
+}
+
 type ClassroomRow = {
   id: string;
   title: string;
@@ -127,7 +139,8 @@ export class SupabaseClassroomRepository {
       )
       .eq("member_id", memberId)
       .eq("status", "active")
-      .order("joined_at", { ascending: false });
+      .order("joined_at", { ascending: false })
+      .limit(MAX_CLASSROOMS);
 
     failIfError(error);
 
@@ -171,7 +184,8 @@ export class SupabaseClassroomRepository {
       .select("member_id, membership_role, status, joined_at")
       .eq("classroom_id", classroomId)
       .eq("membership_role", "student")
-      .order("joined_at", { ascending: true });
+      .order("joined_at", { ascending: true })
+      .limit(MAX_STUDENTS);
 
     failIfError(error);
     return ((data ?? []) as MemberRow[]).map((member) => ({
@@ -224,6 +238,7 @@ export class SupabaseClassroomRepository {
       p_student_id: studentId,
       p_status: status,
     });
+    if (error?.code === "AA409") throw new ClassroomArchivedError();
     failIfError(error);
   }
 

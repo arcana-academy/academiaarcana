@@ -23,6 +23,10 @@ export const TURMAS_NOTICES = {
     text: "Sua entrada nesta turma não está liberada. Fale com quem ensina na turma.",
   },
   "ja-professor": { tone: "error", text: "Você já ensina nesta turma." },
+  "turma-arquivada": {
+    tone: "error",
+    text: "Esta turma está arquivada: não dá mais para remover ou readmitir alunos.",
+  },
   erro: { tone: "error", text: "Não foi possível concluir agora. Tente de novo em instantes." },
 } as const;
 
