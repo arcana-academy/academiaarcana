@@ -19,6 +19,7 @@ import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user"
 import { consumeApiRateLimit } from "@/application/security/api-rate-limit";
 import { SupabaseApiRateLimitRepository } from "@/infrastructure/supabase/security/api-rate-limit-repository";
 import { apiRateLimitResponse } from "@/lib/http/api-rate-limit-response";
+import { beginComparison, comparisonInputHash, finishComparison } from "@/infrastructure/supabase/intelligence/mestre-comparison-idempotency";
 
 export const dynamic = "force-dynamic";
 
@@ -613,6 +614,47 @@ async function executeSourceComparison(
   });
 }
 
+/** A failed reservation or persistence is fail-closed: never repeat a possibly billed call. */
+async function executeIdempotentComparison(
+  supabase: SupabaseServerClient, input: string, key: string,
+): Promise<JsonErrorResponse> {
+  const hash = comparisonInputHash(input);
+  try {
+    const reservation = await beginComparison(supabase, key, hash);
+    if (reservation.state === "conflict") {
+      return NextResponse.json({ error: "Esta chave já foi usada para outra comparação." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
+    if (reservation.state === "pending") {
+      return NextResponse.json({ error: "Comparação em andamento ou resultado ainda indisponível. Tente novamente com a mesma chave." }, { status: 409, headers: { "Cache-Control": "no-store", "Idempotency-Status": "pending", "Retry-After": "2" } });
+    }
+    if (reservation.state === "capacity") {
+      return NextResponse.json({ error: "Não foi possível iniciar outra comparação agora. Tente novamente mais tarde." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+    if (reservation.state === "completed") {
+      return NextResponse.json(reservation.body, { status: reservation.status, headers: {
+        "Cache-Control": "no-store", "Idempotency-Status": "completed",
+        ...(reservation.retryAfter ? { "Retry-After": reservation.retryAfter } : {}),
+      } });
+    }
+
+    let response: JsonErrorResponse;
+    try {
+      response = await executeSourceComparison(supabase, input);
+    } catch (error) {
+      response = agentErrorResponse(error);
+    }
+    await finishComparison(supabase, key, hash, response);
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Idempotency-Status", "completed");
+    return response;
+  } catch (error) {
+    console.error("Mestre Arcano comparison idempotency failed:", error);
+    return NextResponse.json({ error: "Não foi possível confirmar o resultado da comparação. Tente novamente com a mesma chave." }, {
+      status: 503, headers: { "Cache-Control": "no-store", "Idempotency-Status": "pending" },
+    });
+  }
+}
+
 /**
  * Executa a conversa com o agente (mensagem livre): resolve as credenciais
  * SharePoint do usuário, consome a cota de rate limit e só então chama o
@@ -699,12 +741,18 @@ export async function POST(request: Request) {
   }
 
   const { input, helpLevel, isSourceComparison } = validated.value;
+  const idempotencyKey = request.headers.get("Idempotency-Key");
+  if (isSourceComparison && idempotencyKey !== null && !/^[A-Za-z0-9._~-]{1,128}$/.test(idempotencyKey)) {
+    return NextResponse.json({ error: "Chave de idempotência inválida." }, { status: 400 });
+  }
 
   try {
     const supabase = await createClient();
 
     return isSourceComparison
-      ? await executeSourceComparison(supabase, input)
+      ? idempotencyKey !== null
+        ? await executeIdempotentComparison(supabase, input, idempotencyKey)
+        : await executeSourceComparison(supabase, input)
       : await executeAgentConversation({
           supabase,
           subjectId: claims.sub,

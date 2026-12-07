@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 
 import type { MestreArcanoHelpLevel } from "@/domains/intelligence";
 
@@ -85,20 +85,36 @@ function agentResponseError(
 async function postMestreArcanoRequest(
   body: Record<string, unknown>,
   fallbackError: string,
+  idempotencyKey?: string,
 ): Promise<string> {
-  const response = await fetch("/api/agent/mestre-arcano", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  let response: Response;
+  try {
+    response = await fetch("/api/agent/mestre-arcano", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    if (idempotencyKey) throw new UncertainComparisonError(fallbackError);
+    throw error;
+  }
 
   const payload = await parseAgentResponse(response);
   if (!hasAgentOutput(response, payload)) {
-    throw agentResponseError(payload, fallbackError);
+    const error = agentResponseError(payload, fallbackError);
+    // Network/proxy failures and an in-flight operation have an uncertain
+    // outcome. The comparison form retains its key for a manual retry.
+    if (idempotencyKey && (payload === null || response.headers.get("Idempotency-Status") === "pending" ||
+      (response.status >= 500 && response.headers.get("Idempotency-Status") !== "completed"))) {
+      throw new UncertainComparisonError(error.message);
+    }
+    throw error;
   }
 
   return payload.output;
 }
+
+class UncertainComparisonError extends Error {}
 
 /**
  * Monta o corpo da requisição do modo `source-comparison`, incluindo a
@@ -218,6 +234,7 @@ function MestreSourceComparisonSection() {
   const [comparisonOutput, setComparisonOutput] = useState<string | null>(null);
   const [comparisonError, setComparisonError] = useState<string | null>(null);
   const [comparisonPending, setComparisonPending] = useState(false);
+  const comparisonKey = useRef<string | null>(null);
   const hasBothSources = Boolean(sourceA.trim() && sourceB.trim());
 
   /**
@@ -226,6 +243,7 @@ function MestreSourceComparisonSection() {
    * corresponde mais aos textos preenchidos.
    */
   function clearComparisonFeedback() {
+    comparisonKey.current = null;
     setComparisonOutput(null);
     setComparisonError(null);
   }
@@ -246,6 +264,8 @@ function MestreSourceComparisonSection() {
     setComparisonError(null);
     setComparisonOutput(null);
 
+    const key = comparisonKey.current ?? crypto.randomUUID();
+    comparisonKey.current = key;
     try {
       const output = await postMestreArcanoRequest(
         comparisonRequestBody(
@@ -254,9 +274,15 @@ function MestreSourceComparisonSection() {
           normalizedOrigin,
         ),
         "Não foi possível comparar as fontes.",
+        key,
       );
+      comparisonKey.current = null;
       setComparisonOutput(output);
     } catch (requestError) {
+      // Keep the key until a definitive response, or until the student edits the input.
+      if (!(requestError instanceof UncertainComparisonError)) {
+        comparisonKey.current = null;
+      }
       setComparisonError(
         requestErrorMessage(requestError, "Não foi possível comparar as fontes."),
       );
