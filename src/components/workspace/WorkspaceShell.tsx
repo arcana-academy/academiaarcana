@@ -48,6 +48,7 @@ type CreationOrigin = {
   draft: WorkspaceDraftState | null;
 };
 
+/** Compare every selected hierarchy identifier before applying local navigation changes. */
 function sameWorkspaceSelection(a: WorkspaceState, b: WorkspaceState): boolean {
   return a.grimoireId === b.grimoireId && a.notebookId === b.notebookId &&
     a.chapterId === b.chapterId && a.pageId === b.pageId;
@@ -182,7 +183,7 @@ export function WorkspaceShell({
   onDeletePage,
   onSavePage,
   initialPageProgress = {},
-  onSetPageProgress = async () => undefined,
+  onSetPageProgress = () => Promise.resolve(),
 }: WorkspaceShellProps) {
 
   const [state, setState] = useState<WorkspaceState>(initialState);
