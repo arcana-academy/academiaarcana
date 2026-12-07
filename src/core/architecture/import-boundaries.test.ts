@@ -29,10 +29,14 @@ function isInside(path: string, root: string): boolean {
 
 // React providers are application composition, not business use cases.
 // Next routes and Server Actions live under src/app and are not scanned here.
-function isProtectedSource(file: string): boolean {
-  return domainRoots.some((root) => isInside(file, root)) ||
-    (isInside(file, applicationRoot) && !isInside(file, reactProvidersRoot));
-}
+const isDomainLayerSource = (file: string): boolean =>
+  domainRoots.some((root) => isInside(file, root));
+
+const isApplicationUseCaseSource = (file: string): boolean =>
+  isInside(file, applicationRoot) && !isInside(file, reactProvidersRoot);
+
+const isProtectedSource = (file: string): boolean =>
+  isDomainLayerSource(file) || isApplicationUseCaseSource(file);
 
 function forbiddenConcreteImports(file: string, source: string): string[] {
   if (!isProtectedSource(file)) return [];
