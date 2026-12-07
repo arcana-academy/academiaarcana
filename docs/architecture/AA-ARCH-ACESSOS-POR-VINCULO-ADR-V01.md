@@ -51,5 +51,5 @@ As propostas C16–C19 tinham como hipótese um modelo **institucional** (instit
 ## 5. Limitações conhecidas
 
 - O convite de mentoria usa o identificador da outra conta; a tela que permite achar a pessoa (por código ou link) é do lote 7.
-- O código de sala tem 8 caracteres (cerca de 1 trilhão de combinações). Limite de tentativas na rota do site entra no lote 2, reaproveitando `consume_api_rate_limit`.
+- O código de sala tem 8 caracteres (cerca de 1 trilhão de combinações). Atualização 07/12/2026: o limite de tentativas ficou no próprio banco, não na rota do site e sem `consume_api_rate_limit` (que não está em produção). `private.join_classroom` conta cada tentativa em `private.classroom_join_attempts` (10 por conta a cada 15 minutos, janela fixa, erro `AA429`); código inexistente devolve NULL para a contagem não ser desfeita. Migração `20261206180000_classroom_join_rate_limit` (lote 2). O lote 3 (`20261207010000_classroom_hardening`) trava a turma durante a entrada, torna repetições sem erro e recusa mudar alunos de turma arquivada (`AA409`).
 - Sem trilha de auditoria própria além de `updated_at`; registrar quem removeu/readmitiu fica para o lote 2 (DEP-C17-03, parte de auditoria).

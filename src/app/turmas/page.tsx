@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArcanaPage } from "@/components/layout/ArcanaPage";
 import { AuthenticatedShell } from "@/components/layout/AuthenticatedShell";
 import {
+  MAX_CLASSROOMS,
   SupabaseClassroomRepository,
   type ClassroomSummary,
 } from "@/infrastructure/supabase/classrooms/classroom-repository";
@@ -137,6 +138,11 @@ export default async function TurmasPage({ searchParams }: TurmasPageProps) {
         <section className="aa-surface aa-sanctuary-section" aria-labelledby="turmas-minhas">
           <h2 id="turmas-minhas">Suas turmas</h2>
           {rooms === null ? <ClassroomsUnavailable /> : <ClassroomList rooms={rooms} />}
+          {rooms && rooms.length >= MAX_CLASSROOMS ? (
+            <p className="aa-field-description">
+              Mostrando as {MAX_CLASSROOMS} turmas mais recentes.
+            </p>
+          ) : null}
         </section>
 
         <section className="aa-surface aa-sanctuary-section" aria-labelledby="turmas-entrar">

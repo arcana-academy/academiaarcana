@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 
-import { SupabaseClassroomRepository } from "./classroom-repository";
+import { ClassroomArchivedError, MAX_CLASSROOMS, SupabaseClassroomRepository } from "./classroom-repository";
 
 type Result = { data: unknown; error: { code?: string; message: string } | null };
 
@@ -11,7 +11,7 @@ function queryReturning(results: Result[]) {
   const make = () => {
     const result = results.shift() ?? { data: null, error: null };
     const builder: Record<string, unknown> = {};
-    for (const method of ["select", "eq", "order"]) {
+    for (const method of ["select", "eq", "order", "limit"]) {
       builder[method] = (...args: unknown[]) => {
         calls.push([method, args]);
         return builder;
@@ -119,5 +119,23 @@ describe("SupabaseClassroomRepository", () => {
     const repository = new SupabaseClassroomRepository({ rpc } as unknown as SupabaseClient);
     expect(await repository.createClassroom("Física")).toBe("room-9");
     expect(rpc).toHaveBeenCalledWith("create_classroom", { p_title: "Física" });
+  });
+
+  it("turma arquivada vira erro próprio ao mudar aluno; outros erros sobem", async () => {
+    const archived = vi.fn(() => Promise.resolve({ data: null, error: { code: "AA409", message: "arquivada" } }));
+    await expect(
+      new SupabaseClassroomRepository({ rpc: archived } as unknown as SupabaseClient).setStudentStatus("r", "s", "removed"),
+    ).rejects.toBeInstanceOf(ClassroomArchivedError);
+
+    const other = vi.fn(() => Promise.resolve({ data: null, error: { code: "42501", message: "negado" } }));
+    await expect(
+      new SupabaseClassroomRepository({ rpc: other } as unknown as SupabaseClient).setStudentStatus("r", "s", "removed"),
+    ).rejects.not.toBeInstanceOf(ClassroomArchivedError);
+  });
+
+  it("listas têm limite de tamanho", async () => {
+    const query = queryReturning([{ data: [], error: null }]);
+    await new SupabaseClassroomRepository(query as unknown as SupabaseClient).listMyClassrooms("p");
+    expect(query.calls).toContainEqual(["limit", [MAX_CLASSROOMS]]);
   });
 });

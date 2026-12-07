@@ -21,6 +21,7 @@ vi.mock("@/lib/auth/require-authenticated-user", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
 vi.mock("@/infrastructure/supabase/classrooms/classroom-repository", () => ({
+  ClassroomArchivedError: class ClassroomArchivedError extends Error {},
   SupabaseClassroomRepository: vi.fn(function () {
     return {
       createClassroom: mocks.createClassroom,
@@ -40,6 +41,7 @@ import {
   setStudentStatusAction,
 } from "./actions";
 import { normalizeJoinCode } from "./join-code";
+import { ClassroomArchivedError } from "@/infrastructure/supabase/classrooms/classroom-repository";
 
 const ROOM = "6f1c2b3a-1111-4222-8333-944455556666";
 const STUDENT = "7a2b3c4d-1111-4222-8333-944455556666";
@@ -152,5 +154,14 @@ describe("ações de Turmas", () => {
     expect(mocks.archiveClassroom).toHaveBeenCalledWith(ROOM);
     expect(mocks.setStudentStatus).toHaveBeenNthCalledWith(1, ROOM, STUDENT, "removed");
     expect(mocks.setStudentStatus).toHaveBeenNthCalledWith(2, ROOM, STUDENT, "active");
+  });
+
+  it("turma arquivada: remover ou readmitir mostra aviso próprio", async () => {
+    mocks.setStudentStatus.mockRejectedValue(new ClassroomArchivedError());
+    expect(
+      await redirectOf(
+        setStudentStatusAction(form({ classroomId: ROOM, studentId: STUDENT, status: "removed" })),
+      ),
+    ).toBe(`/turmas/${ROOM}?aviso=turma-arquivada`);
   });
 });

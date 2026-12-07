@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
+  ClassroomArchivedError,
   SupabaseClassroomRepository,
   type JoinClassroomResult,
 } from "@/infrastructure/supabase/classrooms/classroom-repository";
@@ -63,8 +64,11 @@ async function runOnClassroom(
   const repository = await repositoryForAuthenticatedUser();
   try {
     await operation(repository);
-  } catch {
-    goTo(`/turmas/${classroomId}`, "erro");
+  } catch (error) {
+    goTo(
+      `/turmas/${classroomId}`,
+      error instanceof ClassroomArchivedError ? "turma-arquivada" : "erro",
+    );
   }
 }
 

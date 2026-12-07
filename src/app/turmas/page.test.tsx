@@ -20,6 +20,8 @@ vi.mock("@/lib/auth/require-authenticated-user", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(() => Promise.resolve({})) }));
 vi.mock("@/infrastructure/supabase/classrooms/classroom-repository", () => ({
+  MAX_CLASSROOMS: 2,
+  MAX_STUDENTS: 2,
   SupabaseClassroomRepository: vi.fn(function () {
     return { listMyClassrooms, getClassroom };
   }),
@@ -116,6 +118,20 @@ describe("Turmas", () => {
     expect(screen.queryByText(/Aluno 1|Aluno 2/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Remover|Readmitir/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sair da turma" })).toBeInTheDocument();
+  });
+
+  it("avisa quando a lista de alunos chega ao limite", async () => {
+    getClassroom.mockResolvedValue(teacherRoom);
+    render(await TurmaPage({ params: Promise.resolve({ id: ROOM }) }));
+    expect(screen.getByText("Mostrando os primeiros 2 alunos, em ordem de entrada.")).toBeInTheDocument();
+  });
+
+  it("falha ao ler a turma mostra aviso e oferece tentar de novo, sem detalhes internos", async () => {
+    getClassroom.mockRejectedValue(new Error("detalhe interno"));
+    render(await TurmaPage({ params: Promise.resolve({ id: ROOM }) }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível carregar esta turma");
+    expect(screen.getByRole("link", { name: "Tentar de novo" })).toHaveAttribute("href", `/turmas/${ROOM}`);
+    expect(screen.queryByText(/detalhe interno/)).not.toBeInTheDocument();
   });
 
   it("identificador inválido ou turma inacessível dá 404", async () => {
