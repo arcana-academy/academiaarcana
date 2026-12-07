@@ -21,6 +21,7 @@ import {
   renameWorkspaceGrimoire,
   renameWorkspaceNotebook,
   createWorkspacePage,
+  createWorkspaceQuickPage,
   deleteWorkspacePage,
   moveWorkspacePage,
   updateWorkspacePage,
@@ -225,6 +226,7 @@ export default async function WorkspacePage({
         onRenameChapter={renameWorkspaceChapter}
         onCreateChapter={createWorkspaceChapter}
         onCreatePage={createWorkspacePage}
+        onCreateQuickPage={createWorkspaceQuickPage}
         onMovePage={moveWorkspacePage}
         onDeletePage={deleteWorkspacePage}
         onSavePage={updateWorkspacePage}

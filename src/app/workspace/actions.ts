@@ -16,6 +16,7 @@ import { createChapterRepository } from "@/infrastructure/supabase/workspace/cha
 import { createGrimoireRepository } from "@/infrastructure/supabase/workspace/grimoire-repository";
 import { createNotebookRepository } from "@/infrastructure/supabase/workspace/notebook-repository";
 import { createPageRepository } from "@/infrastructure/supabase/workspace/page-repository";
+import { createWorkspaceCreationRepository } from "@/infrastructure/supabase/workspace/workspace-creation-repository";
 import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user";
 import { createClient } from "@/lib/supabase/server";
 import { revalidateLearningViews } from "@/lib/learning/revalidate-learning-views";
@@ -115,35 +116,16 @@ export async function createWorkspacePage(
   input: CreatePageInput,
 ): Promise<Page> {
   await requireAuthenticatedUser();
+  const title = normalizeQuickPageTitle(input.title);
 
   const supabase = await createClient();
-  const repository = createPageRepository(
-    supabase as unknown as RepositoryClient,
+  const repository = createWorkspaceCreationRepository(
+    supabase as unknown as Parameters<typeof createWorkspaceCreationRepository>[0],
   );
-
-  const title = input.title.trim();
-  if (!title) {
-    throw new Error("O título da página é obrigatório.");
-  }
-
-  const existingPages = await repository.listByChapter(input.chapterId);
-  const position =
-    existingPages.length === 0
-      ? 0
-      : Math.max(...existingPages.map((page) => page.position)) + 1;
-  const now = new Date().toISOString();
-
-  const created = await repository.create({
+  const created = await repository.createPage({
     id: globalThis.crypto.randomUUID(),
     chapterId: input.chapterId,
     title,
-    content: {
-      type: "document",
-      blocks: [],
-    },
-    position,
-    createdAt: now,
-    updatedAt: now,
   });
   revalidateLearningViews("learning-hierarchy-changed");
   return created;
@@ -167,31 +149,17 @@ export async function createWorkspaceChapter(
   input: CreateChapterInput,
 ): Promise<Chapter> {
   await requireAuthenticatedUser();
+  const title = input.title.trim();
+  if (!title) throw new Error("O título do capítulo é obrigatório.");
 
   const supabase = await createClient();
-  const repository = createChapterRepository(
-    supabase as unknown as Parameters<typeof createChapterRepository>[0],
+  const repository = createWorkspaceCreationRepository(
+    supabase as unknown as Parameters<typeof createWorkspaceCreationRepository>[0],
   );
-
-  const title = input.title.trim();
-  if (!title) {
-    throw new Error("O título do capítulo é obrigatório.");
-  }
-
-  const existingChapters = await repository.listByNotebook(input.notebookId);
-  const position =
-    existingChapters.length === 0
-      ? 0
-      : Math.max(...existingChapters.map((chapter) => chapter.position)) + 1;
-  const now = new Date().toISOString();
-
-  const created = await repository.create({
+  const created = await repository.createChapter({
     id: globalThis.crypto.randomUUID(),
     notebookId: input.notebookId,
     title,
-    position,
-    createdAt: now,
-    updatedAt: now,
   });
   revalidateLearningViews("learning-hierarchy-changed");
   return created;
@@ -203,31 +171,17 @@ export async function createWorkspaceNotebook(
   input: CreateNotebookInput,
 ): Promise<Notebook> {
   await requireAuthenticatedUser();
+  const title = input.title.trim();
+  if (!title) throw new Error("O título do caderno é obrigatório.");
 
   const supabase = await createClient();
-  const repository = createNotebookRepository(
-    supabase as unknown as Parameters<typeof createNotebookRepository>[0],
+  const repository = createWorkspaceCreationRepository(
+    supabase as unknown as Parameters<typeof createWorkspaceCreationRepository>[0],
   );
-
-  const title = input.title.trim();
-  if (!title) {
-    throw new Error("O título do caderno é obrigatório.");
-  }
-
-  const existingNotebooks = await repository.listByGrimoire(input.grimoireId);
-  const position =
-    existingNotebooks.length === 0
-      ? 0
-      : Math.max(...existingNotebooks.map((notebook) => notebook.position)) + 1;
-  const now = new Date().toISOString();
-
-  const created = await repository.create({
+  const created = await repository.createNotebook({
     id: globalThis.crypto.randomUUID(),
     grimoireId: input.grimoireId,
     title,
-    position,
-    createdAt: now,
-    updatedAt: now,
   });
   revalidateLearningViews("learning-hierarchy-changed");
   return created;
@@ -381,4 +335,46 @@ export async function renameWorkspaceChapter(
   });
   revalidateLearningViews("learning-hierarchy-changed");
   return updated;
+}
+
+/** Normalize a quick-page title and reject an empty submission. */
+function normalizeQuickPageTitle(value: string): string {
+  const title = value.trim();
+  if (!title) throw new Error("O título da página é obrigatório.");
+  return title;
+}
+
+type CreateQuickPageInput = {
+  grimoireId: string;
+  notebookId: string | null;
+  title: string;
+};
+
+export type QuickPageResult = {
+  notebook: Notebook;
+  notebookCreated: boolean;
+  chapter: Chapter;
+  chapterCreated: boolean;
+  page: Page;
+};
+
+/** Create the page and missing "Geral" hierarchy levels in one transaction. */
+export async function createWorkspaceQuickPage(
+  input: CreateQuickPageInput,
+): Promise<QuickPageResult> {
+  await requireAuthenticatedUser();
+  const title = normalizeQuickPageTitle(input.title);
+
+  const supabase = await createClient();
+  const repository = createWorkspaceCreationRepository(
+    supabase as unknown as Parameters<typeof createWorkspaceCreationRepository>[0],
+  );
+  const result = await repository.createQuickPage({
+    id: globalThis.crypto.randomUUID(),
+    grimoireId: input.grimoireId,
+    notebookId: input.notebookId,
+    title,
+  });
+  revalidateLearningViews("learning-hierarchy-changed");
+  return result;
 }

@@ -79,6 +79,7 @@ vi.mock("./actions", () => ({
   renameWorkspaceGrimoire: vi.fn(),
   renameWorkspaceNotebook: vi.fn(),
   createWorkspacePage: vi.fn(),
+  createWorkspaceQuickPage: vi.fn(),
   deleteWorkspacePage: vi.fn(),
   moveWorkspacePage: vi.fn(),
   updateWorkspacePage: vi.fn(),

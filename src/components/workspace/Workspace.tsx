@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Chapter, Grimoire, Notebook, Page, PageProgressStatus, PageSaveConflict, WorkspaceState } from "@/domains/learning";
 import { PageEditor } from "./PageEditor";
 import type { WorkspaceDraftState } from "./PageEditor";
@@ -32,6 +32,8 @@ type WorkspaceProps = {
   onCreateNotebook: (input: { grimoireId: string; title: string }) => Promise<Notebook>;
   onCreateChapter: (input: { notebookId: string; title: string }) => Promise<Chapter>;
   onCreatePage: (input: { chapterId: string; title: string }) => Promise<Page>;
+  /** Shortcut: create the missing notebook/chapter ("Geral") and the page in one step. */
+  onCreateQuickPage?: (input: QuickPageInput) => Promise<Page>;
   canMovePageUp: boolean;
   canMovePageDown: boolean;
   onMovePage: (direction: "up" | "down") => Promise<void>;
@@ -45,6 +47,87 @@ type WorkspaceProps = {
   pageProgressStatus?: PageProgressStatus;
   onSetPageProgress?: (status: PageProgressStatus) => Promise<void>;
 };
+
+export type QuickPageInput = {
+  grimoireId: string;
+  notebookId: string | null;
+  title: string;
+};
+
+/** Keep renaming available without competing with the next creation step. */
+function RenameDisclosure({ itemLabel, children }: { itemLabel: string; children: ReactNode }) {
+  return (
+    <details className="workspace-secondary-disclosure">
+      <summary>Renomear este {itemLabel}</summary>
+      {children}
+    </details>
+  );
+}
+
+type QuickPageCreationFormProps = {
+  grimoireId: string;
+  notebookId: string | null;
+  onCreateQuickPage: (input: QuickPageInput) => Promise<Page>;
+};
+
+/**
+ * One-step path to start writing: missing levels are created as "Geral"
+ * inside the selected grimoire (and notebook, when one is selected).
+ */
+function QuickPageCreationForm({ grimoireId, notebookId, onCreateQuickPage }: QuickPageCreationFormProps) {
+  const [title, setTitle] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /** Submit the one-step page request and keep form feedback synchronized. */
+  const handleCreate = async () => {
+    if (!title.trim()) return;
+    setIsCreating(true);
+    setError(null);
+    try {
+      await onCreateQuickPage({ grimoireId, notebookId, title });
+      setTitle("");
+    } catch {
+      setError("Não foi possível criar a página.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  return (
+    <form
+      className="workspace-create-form workspace-quick-page-form"
+      aria-label="Criar página direto"
+      onSubmit={(event) => {
+        event.preventDefault();
+        handleCreate().catch(() => setError("Não foi possível criar a página."));
+      }}
+    >
+      <label htmlFor="workspace-quick-page-title">Ou crie uma página direto</label>
+      <p className="aa-field-description" id="workspace-quick-page-hint">
+        Para começar a escrever agora. A página fica em {notebookId ? "um capítulo" : "um caderno e um capítulo"} chamado
+        “Geral”, que você pode renomear depois.
+      </p>
+      <input
+        className="aa-input"
+        id="workspace-quick-page-title"
+        aria-describedby="workspace-quick-page-hint"
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        disabled={isCreating}
+        placeholder="Ex.: Resumo da aula 1"
+      />
+      <button
+        className="aa-button aa-button-secondary"
+        type="submit"
+        disabled={isCreating || !title.trim()}
+      >
+        {isCreating ? "Criando…" : "Criar página direto"}
+      </button>
+      {error ? <p role="alert">{error}</p> : null}
+    </form>
+  );
+}
 
 type GrimoireCreationFormProps = {
   onCreateGrimoire: (input: { title: string }) => Promise<Grimoire>;
@@ -79,7 +162,7 @@ function GrimoireCreationForm({ onCreateGrimoire }: GrimoireCreationFormProps) {
       aria-label="Criar grimório"
       onSubmit={(event) => {
         event.preventDefault();
-        void handleCreate();
+        handleCreate().catch(() => setError("Não foi possível criar o grimório."));
       }}
     >
       <label htmlFor="workspace-new-grimoire-title">Novo grimório</label>
@@ -140,7 +223,7 @@ function NotebookCreationForm({
       aria-label="Criar caderno"
       onSubmit={(event) => {
         event.preventDefault();
-        void handleCreate();
+        handleCreate().catch(() => setError("Não foi possível criar o caderno."));
       }}
     >
       <label htmlFor="workspace-new-notebook-title">Novo caderno</label>
@@ -153,7 +236,7 @@ function NotebookCreationForm({
         placeholder="Título do caderno"
       />
       <button
-        className="aa-button aa-button-secondary"
+        className="aa-button aa-button-primary"
         type="submit"
         disabled={isCreating || !title.trim()}
       >
@@ -201,7 +284,7 @@ function ChapterCreationForm({
       aria-label="Criar capítulo"
       onSubmit={(event) => {
         event.preventDefault();
-        void handleCreate();
+        handleCreate().catch(() => setError("Não foi possível criar o capítulo."));
       }}
     >
       <label htmlFor="workspace-new-chapter-title">Novo capítulo</label>
@@ -214,7 +297,7 @@ function ChapterCreationForm({
         placeholder="Título do capítulo"
       />
       <button
-        className="aa-button aa-button-secondary"
+        className="aa-button aa-button-primary"
         type="submit"
         disabled={isCreating || !title.trim()}
       >
@@ -265,7 +348,7 @@ function PageCreationForm({
       aria-label="Criar página"
       onSubmit={(event) => {
         event.preventDefault();
-        void handleCreate();
+        handleCreate().catch(() => setError("Não foi possível criar a página."));
       }}
     >
       <label htmlFor="workspace-new-page-title">
@@ -280,7 +363,7 @@ function PageCreationForm({
         placeholder="Título da página"
       />
       <button
-        className="aa-button aa-button-secondary"
+        className="aa-button aa-button-primary"
         type="submit"
         disabled={isCreating || !title.trim()}
       >
@@ -312,6 +395,7 @@ export function Workspace({
   onCreateNotebook,
   onCreateChapter,
   onCreatePage,
+  onCreateQuickPage,
   canMovePageUp,
   canMovePageDown,
   onMovePage,
@@ -344,6 +428,11 @@ export function Workspace({
     document.getElementById("workspace-new-grimoire-title")?.focus();
   };
 
+  // Only the deepest selected level (without a page open) can be renamed here.
+  const renameGrimoireId = !state.notebookId && !state.chapterId ? state.grimoireId : null;
+  const renameNotebookId = !state.chapterId ? state.notebookId : null;
+  const renameChapterId = !state.pageId ? state.chapterId : null;
+
   return (
     <div className="workspace-shell">
       <WorkspaceHeader title={title} />
@@ -374,52 +463,6 @@ export function Workspace({
 
           <WorkspaceJourneyGuide state={state} hasGrimoires={tree.grimoires.length > 0} />
 
-          <div className="workspace-create-panel">
-            <GrimoireCreationForm onCreateGrimoire={onCreateGrimoire} />
-          </div>
-
-          {state.grimoireId && !state.notebookId && !state.chapterId ? (
-            <WorkspaceTitleEditor
-              key={`grimoire-${state.grimoireId}`}
-              title={title}
-              itemLabel="grimório"
-              onSave={async (nextTitle) => {
-                await onRenameGrimoire({
-                  id: state.grimoireId!,
-                  title: nextTitle,
-                });
-              }}
-            />
-          ) : null}
-
-          {state.notebookId && !state.chapterId ? (
-            <WorkspaceTitleEditor
-              key={`notebook-${state.notebookId}`}
-              title={title}
-              itemLabel="caderno"
-              onSave={async (nextTitle) => {
-                await onRenameNotebook({
-                  id: state.notebookId!,
-                  title: nextTitle,
-                });
-              }}
-            />
-          ) : null}
-
-          {state.chapterId && !state.pageId ? (
-            <WorkspaceTitleEditor
-              key={`chapter-${state.chapterId}`}
-              title={title}
-              itemLabel="capítulo"
-              onSave={async (nextTitle) => {
-                await onRenameChapter({
-                  id: state.chapterId!,
-                  title: nextTitle,
-                });
-              }}
-            />
-          ) : null}
-
           {state.grimoireId && !state.notebookId ? (
             <NotebookCreationForm
               grimoireId={state.grimoireId}
@@ -440,6 +483,73 @@ export function Workspace({
               onCreatePage={onCreatePage}
             />
           ) : null}
+
+          {onCreateQuickPage && state.grimoireId && !state.chapterId ? (
+            <QuickPageCreationForm
+              grimoireId={state.grimoireId}
+              notebookId={state.notebookId}
+              onCreateQuickPage={onCreateQuickPage}
+            />
+          ) : null}
+
+          {renameGrimoireId ? (
+            <RenameDisclosure itemLabel="grimório">
+              <WorkspaceTitleEditor
+                key={`grimoire-${state.grimoireId}`}
+                title={title}
+                itemLabel="grimório"
+                onSave={async (nextTitle) => {
+                  await onRenameGrimoire({
+                    id: renameGrimoireId,
+                    title: nextTitle,
+                  });
+                }}
+              />
+            </RenameDisclosure>
+          ) : null}
+
+          {renameNotebookId ? (
+            <RenameDisclosure itemLabel="caderno">
+              <WorkspaceTitleEditor
+                key={`notebook-${state.notebookId}`}
+                title={title}
+                itemLabel="caderno"
+                onSave={async (nextTitle) => {
+                  await onRenameNotebook({
+                    id: renameNotebookId,
+                    title: nextTitle,
+                  });
+                }}
+              />
+            </RenameDisclosure>
+          ) : null}
+
+          {renameChapterId ? (
+            <RenameDisclosure itemLabel="capítulo">
+              <WorkspaceTitleEditor
+                key={`chapter-${state.chapterId}`}
+                title={title}
+                itemLabel="capítulo"
+                onSave={async (nextTitle) => {
+                  await onRenameChapter({
+                    id: renameChapterId,
+                    title: nextTitle,
+                  });
+                }}
+              />
+            </RenameDisclosure>
+          ) : null}
+
+          {state.grimoireId ? (
+            <details className="workspace-create-panel workspace-secondary-disclosure">
+              <summary>Criar outro grimório</summary>
+              <GrimoireCreationForm onCreateGrimoire={onCreateGrimoire} />
+            </details>
+          ) : (
+            <div className="workspace-create-panel">
+              <GrimoireCreationForm onCreateGrimoire={onCreateGrimoire} />
+            </div>
+          )}
 
           {selectedPage ? (
             <PagePaperStyleView pageId={selectedPage.id}>
@@ -464,12 +574,16 @@ export function Workspace({
               <strong>
                 {tree.grimoires.length === 0
                   ? "Seu Workspace ainda não tem grimórios."
-                  : "Selecione uma página para começar."}
+                  : state.grimoireId
+                    ? "Para escrever, crie uma página acima ou abra uma na árvore."
+                    : "Selecione uma página para começar."}
               </strong>
               <p>
                 {tree.grimoires.length === 0
                   ? "Crie seu primeiro grimório aqui ou explore a biblioteca para continuar sua jornada."
-                  : "Use a árvore de estudos para abrir uma página ou explore seus grimórios."}
+                  : state.grimoireId
+                    ? "O texto da página aparece aqui assim que ela for criada ou aberta."
+                    : "Use a árvore de estudos para abrir uma página ou explore seus grimórios."}
               </p>
               <div className="workspace-empty-actions">
                 {tree.grimoires.length === 0 ? (

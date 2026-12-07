@@ -391,3 +391,146 @@ describe("Mestre Arcano POST JSON validation", () => {
     expect(mocks.executeMestreArcano).not.toHaveBeenCalled();
   });
 });
+
+describe("source comparison idempotency", () => {
+  const body = { mode: "source-comparison", sourceA: "A", sourceB: "B" };
+  const key = "request-123";
+  let rows: Map<string, { hash: string; status?: number; body?: unknown; retryAfter?: string | null }>;
+  let user: string;
+  let rpc: ReturnType<typeof vi.fn>;
+  const request = (payload: unknown = body, requestKey = key) => new Request("https://example.test/api/agent/mestre-arcano", {
+    method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": requestKey }, body: JSON.stringify(payload),
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    user = "user-a";
+    rows = new Map();
+    mocks.getAuthenticatedUserClaims.mockImplementation(async () => ({ sub: user }));
+    mocks.consume.mockResolvedValue({ allowed: true, remaining: 9, retryAfterSeconds: 0 });
+    mocks.runSourceComparison.mockResolvedValue({ output: "Resultado", responseId: null, model: "model" });
+    rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+      const id = `${user}:${args.p_key}`;
+      const row = rows.get(id);
+      if (name === "begin_mestre_comparison") {
+        if (!row) {
+          rows.set(id, { hash: args.p_input_hash as string });
+          return { data: [{ state: "started" }], error: null };
+        }
+        if (row.hash !== args.p_input_hash) return { data: [{ state: "conflict" }], error: null };
+        return { data: [row.status ? { state: "completed", response_status: row.status, response_body: row.body, retry_after: row.retryAfter } : { state: "pending" }], error: null };
+      }
+      if (name === "finish_mestre_comparison" && row) {
+        Object.assign(row, { status: args.p_status, body: args.p_body, retryAfter: args.p_retry_after });
+        return { data: true, error: null };
+      }
+      return { data: null, error: { message: "failed" } };
+    });
+    mocks.createClient.mockResolvedValue({ rpc });
+  });
+
+  // Real per-user isolation is enforced by PostgreSQL auth.uid() and verified in
+  // supabase/tests/database/mestre_comparison_idempotency.test.sql. Here we also
+  // check that input hashes are domain-separated by authenticated subject_id.
+  it("replays a lost response without consuming quota or calling the model twice, and salts input hashes per user", async () => {
+    const first = await POST(request());
+    const replay = await POST(request());
+    expect(replay.status).toBe(200);
+    expect(replay.headers.get("Idempotency-Status")).toBe("completed");
+    expect(await replay.json()).toEqual(await first.json());
+    expect(mocks.consume).toHaveBeenCalledTimes(1);
+    expect(mocks.runSourceComparison).toHaveBeenCalledTimes(1);
+    const hashUserA = (rpc.mock.calls[0][1] as Record<string, unknown>).p_input_hash;
+
+    user = "user-b";
+    expect((await POST(request())).status).toBe(200);
+    expect(mocks.runSourceComparison).toHaveBeenCalledTimes(2);
+    const beginCalls = rpc.mock.calls.filter(([name]) => name === "begin_mestre_comparison");
+    const hashUserB = (beginCalls[2][1] as Record<string, unknown>).p_input_hash;
+    expect(hashUserB).not.toBe(hashUserA);
+  });
+
+  it("rejects another input with the same key and invalid keys before quota", async () => {
+    await POST(request());
+    expect((await POST(request({ ...body, sourceB: "different" }))).status).toBe(409);
+    expect((await POST(request(body, "bad key"))).status).toBe(400);
+    expect(mocks.consume).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not run a concurrent retry while the first call is in flight", async () => {
+    let resolve!: (value: unknown) => void;
+    mocks.runSourceComparison.mockReturnValue(new Promise((r) => { resolve = r; }));
+    const first = POST(request());
+    await vi.waitFor(() => expect(mocks.runSourceComparison).toHaveBeenCalledTimes(1));
+    const retry = await POST(request());
+    expect(retry.status).toBe(409);
+    expect(retry.headers.get("Idempotency-Status")).toBe("pending");
+    expect(mocks.consume).toHaveBeenCalledTimes(1);
+    resolve({ output: "ok" });
+    expect((await first).status).toBe(200);
+    expect((await POST(request())).status).toBe(200);
+  });
+
+  it("replays the quota decision and Retry-After", async () => {
+    mocks.consume.mockResolvedValue({ allowed: false, remaining: 0, retryAfterSeconds: 17 });
+    const first = await POST(request());
+    const retry = await POST(request());
+    expect(retry.status).toBe(429);
+    expect(retry.headers.get("Retry-After")).toBe("17");
+    expect(await retry.json()).toEqual(await first.json());
+    expect(mocks.consume).toHaveBeenCalledTimes(1);
+    expect(mocks.runSourceComparison).not.toHaveBeenCalled();
+  });
+
+  it("replays a model error instead of billing again", async () => {
+    mocks.runSourceComparison.mockRejectedValue(new Error("provider failed"));
+    expect((await POST(request())).status).toBe(502);
+    expect((await POST(request())).status).toBe(502);
+    expect(mocks.consume).toHaveBeenCalledTimes(1);
+    expect(mocks.runSourceComparison).toHaveBeenCalledTimes(1);
+  });
+
+  it("finalizes oversized responses with a compact 502 instead of leaving the reservation pending", async () => {
+    mocks.runSourceComparison.mockResolvedValue({
+      output: "x".repeat(270_000),
+      responseId: null,
+      model: "model",
+    });
+    const first = await POST(request());
+    expect(first.status).toBe(502);
+    expect(first.headers.get("Idempotency-Status")).toBe("completed");
+    const replay = await POST(request());
+    expect(replay.status).toBe(502);
+    expect(replay.headers.get("Idempotency-Status")).toBe("completed");
+    expect(await replay.json()).toEqual(await first.json());
+    expect(mocks.runSourceComparison).toHaveBeenCalledTimes(1);
+  });
+
+  it("finalizes with a compact 502 when PostgreSQL rejects a near-limit jsonb payload with 22023", async () => {
+    const original = rpc.getMockImplementation() as (name: string, args: Record<string, unknown>) => Promise<unknown>;
+    let rejectedOnce = false;
+    rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+      if (name === "finish_mestre_comparison" && !rejectedOnce) {
+        rejectedOnce = true;
+        return { data: null, error: { code: "22023", message: "Resposta inválida." } };
+      }
+      return original(name, args);
+    });
+    const first = await POST(request());
+    expect(first.status).toBe(502);
+    expect(first.headers.get("Idempotency-Status")).toBe("completed");
+    expect((await POST(request())).status).toBe(502);
+    expect(mocks.runSourceComparison).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails closed if storage is unavailable or finalization fails", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "unavailable" } });
+    expect((await POST(request())).status).toBe(503);
+    expect(mocks.consume).not.toHaveBeenCalled();
+    const original = rpc.getMockImplementation() as (name: string, args: Record<string, unknown>) => Promise<unknown>;
+    rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => name === "finish_mestre_comparison" ? { data: null, error: { message: "unavailable" } } : original(name, args));
+    expect((await POST(request())).status).toBe(503);
+    expect((await POST(request())).status).toBe(409);
+    expect(mocks.runSourceComparison).toHaveBeenCalledTimes(1);
+  });
+});
