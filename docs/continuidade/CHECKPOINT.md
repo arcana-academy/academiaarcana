@@ -657,3 +657,25 @@
 - [EXEC, 07/12/2026] **Verificação local:** alteração exclusivamente documental (`docs/continuidade/CHECKPOINT.md`); `git diff --check` limpo e quebra de linha final única conferida. Checks obrigatórios da CI validados no PR.
 - **Produção Render:** sem alteração (permanece no commit `c844e33`, deploy automático desligado).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
+
+---
+
+## 07/12/2026 — conclusão do PR #926 e lote seguro dos PRs antigos (#845, #851, #854, #864, #866)
+
+- [DOC, 07/12/2026] **Autorizações da Fundadora:** (1) consolidar o **lote seguro de 5 PRs antigos** (`#864`, `#866`, mais o que ainda fizer sentido de `#845`, `#851` e `#854`), validar na CI, mesclar na `main` e fechar os substituídos/obsoletos pela branch `arena/30e23d96-academiaarcana`; (2) **manter `#863` (PostHog) aberto e bloqueado** até avaliação LGPD aprovada; (3) **manter `#849` e `#850` (CAPTCHA/hCaptcha)** abertos para lote próprio; (4) manter intocados os demais 8 PRs antigos (`#842`, `#844`, `#846`, `#847`, `#848`, `#852`, `#865`, `#867`), o Supabase e o Render (sem deploy). Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 07/12/2026] **Desfecho do PR #926:** todos os 6 checks obrigatórios aprovados (`Quality Gate` 7m19s, `Database Tests` 1m48s, `CodeQL JS/TS`, `CodeQL actions`, `Secret scan`, `Dependency Review`), `0` threads abertas; mesclado por squash às 18:18 UTC → `main` **`2dfd511184fae26b2e0c48efc7665c73fdcb2af3`** (base deste PR).
+- [REPO, 07/12/2026] **Triagem e consolidação dos 5 PRs (sem nova migração de banco, sem alteração em `package.json`):**
+  - **`#864` (incorporado integralmente):** projeções pedagógicas P01–P06 em `src/application/education/pedagogical-kpis.ts` (+ teste) e exibição em `/estatisticas` (`StatisticsView.tsx`, `page.tsx` e testes/a11y), preservando estatísticas existentes e rótulos honestos (autoavaliação não confirma domínio).
+  - **`#866` (incorporado sem exceção temporária de branch):** `scripts/security/verify-render-live-build-536.cjs` (+ teste), atualização de `.github/workflows/build-secret-isolation-contract-536.yml`, `test-docker-build-context-536.test.cjs` e `vitest.config.ts`. Omitido apenas o `if:` em `.github/workflows/autofix.yml` que referenciava a branch isolada `work/aa-p0536-render-isolada-20261114`.
+  - **`#845` (incorporado com conciliação):** registro dos 5 recursos SQL de rate limit (`infrastructure`) e recursos de `education`/`cross-domain` em `src/core/architecture/data-ownership.ts`, `data-ownership.test.ts` (preservando `classrooms`, `classroom_members` e `mentorship_links` do `#906`), `import-boundaries.test.ts` e `docs/architecture/AA-ARCHITECTURE-1.0.md` (seção 27 atualizada para não repetir dados obsoletos de outubro sobre `request.json()` e contagem de 25 recursos).
+  - **`#854` (parcialmente incorporado / parcialmente superado):** aplicadas as 3 remoções de asserção não-nula (`!`) em `src/app/pratica/page.tsx`. `.deepsource.toml` (`module_system = "es-modules"`) já havia entrado no PR `#853` (09/11/2026), e a troca de `mockResolvedValue(undefined)` para `mockImplementation(async () => undefined)` em 5 testes foi omitida por introduzir `async` sem `await`.
+  - **`#851` (obsoleto — fechado sem alterações):** pedia rótulo ilustrativo para o card antigo (`3 / 5`, `42 min`, `7 dias`) em `AcademiaArcanaLanding.generated.tsx`, removido no redesign Dark Fantasy Arcane do PR `#900` (06/12/2026).
+- [EXEC, 07/12/2026] **Verificações locais (Node `v22.22.3`; CI executa Node `24.x`):**
+  - `git diff --check`: limpo (quebra de linha final única verificada nos 16 arquivos de código/teste/doc).
+  - `tsc --noEmit`: aprovado (`0` erros).
+  - `eslint . --ignore-pattern welcome-to-docker/**`: aprovado (`0` erros/avisos).
+  - `node --test` (3 suítes P0 `#536`, incluindo conferência de `render.yaml`): **`20/20` aprovados**.
+  - `vitest run` direcionado: **`9/9` arquivos / `82/82` testes aprovados** (`import-boundaries` 14, `data-ownership` 7, `pedagogical-kpis` 10, `estatisticas/page` 10, `StatisticsView.a11y` 5, e 4 arquivos de `src/app/pratica/` somando 36 testes).
+- **11 PRs antigos mantidos abertos e intocados:** `#842`, `#844`, `#846`, `#847`, `#848`, `#849`, `#850`, `#852`, `#863` (LGPD), `#865` e `#867`.
+- **Supabase e Render:** sem alteração (schema já sincronizado em `35` entradas remotas; Render segue em `c844e33`, deploy automático desligado).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
