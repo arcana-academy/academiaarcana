@@ -116,3 +116,13 @@ describe("Asana task routes with authenticated credential context", () => {
     expect(mockCloseTask).toHaveBeenCalledWith("synthetic-current-access", "task-1");
   });
 });
+
+describe("Asana invalid task requests", () => {
+  it.each([null, { name: 42 }, { name: " " }, []])("rejects invalid create payloads", async (body) => {
+    mockContext.mockResolvedValue({ credentials, status: "connected" });
+    mockCreateTask.mockClear();
+    const response = await POST(new Request("https://example.invalid/", { method: "POST", body: JSON.stringify(body) }));
+    expect(response.status).toBe(400);
+    expect(mockCreateTask).not.toHaveBeenCalled();
+  });
+});

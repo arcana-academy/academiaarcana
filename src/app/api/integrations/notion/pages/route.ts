@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { readBoundedJsonRequest } from "@/infrastructure/integrations/open-source-ai-request";
 
 import {
   createNotionPage,
@@ -10,6 +12,12 @@ import {
   getNotionCredentialsContext,
   refreshAndPersistNotionCredentials,
 } from "../_lib";
+
+const createPageSchema = z.object({
+  parentPageId: z.string().trim().min(1).max(500),
+  title: z.string().trim().min(1).max(2000),
+  body: z.string().max(16_000).optional(),
+});
 
 export const dynamic = "force-dynamic";
 
@@ -86,20 +94,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "disconnected" }, { status: 409 });
   }
 
-  const body = (await request.json().catch(() => null)) as
-    | {
-        parentPageId?: string;
-        title?: string;
-        body?: string;
-      }
-    | null;
-
-  if (!body?.parentPageId?.trim() || !body?.title?.trim()) {
-    return NextResponse.json(
-      { error: "parent_page_id_and_title_required" },
-      { status: 400 },
-    );
-  }
+  const parsed = await readBoundedJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: "invalid_request" }, { status: parsed.status });
+  const validated = createPageSchema.safeParse(parsed.value);
+  if (!validated.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  const body = validated.data;
 
   // Keep validated inputs stable across the async retry closure.
   const parentPageId = body.parentPageId;

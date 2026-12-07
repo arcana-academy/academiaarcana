@@ -24,7 +24,7 @@ export const metadata = pageMetadata("/turmas");
 
 type TurmaPageProps = {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{ aviso?: string | string[] }>;
+  searchParams?: Promise<{ aviso?: string | string[]; pagina?: string | string[] }>;
 };
 
 const UUID_PATTERN =
@@ -48,16 +48,19 @@ function StudentStatusForm({
   classroomId,
   student,
   label,
+  studentPage,
 }: {
   classroomId: string;
   student: ClassroomStudent;
   label: string;
+  studentPage: number;
 }) {
   const removing = student.status === "active";
   return (
     <form action={setStudentStatusAction}>
       <input type="hidden" name="classroomId" value={classroomId} />
       <input type="hidden" name="studentId" value={student.memberId} />
+      {studentPage > 1 ? <input type="hidden" name="pagina" value={studentPage} /> : null}
       <input type="hidden" name="status" value={removing ? "removed" : "active"} />
       <button className="aa-button aa-button-secondary" type="submit">
         {removing ? `Remover ${label}` : `Readmitir ${label}`}
@@ -71,10 +74,12 @@ function StudentRow({
   student,
   position,
   room,
+  studentPage,
 }: {
   student: ClassroomStudent;
   position: number;
   room: ClassroomDetail;
+  studentPage: number;
 }) {
   const label = `Aluno ${position}`;
   const canChange = room.isOwner && !room.archived && student.status !== "left";
@@ -86,14 +91,67 @@ function StudentRow({
         Entrou em {formatDate(student.joinedAt)} · {STATUS_LABEL[student.status]}
       </span>
       {canChange ? (
-        <StudentStatusForm classroomId={room.id} student={student} label={label} />
+        <StudentStatusForm classroomId={room.id} student={student} label={label} studentPage={studentPage} />
       ) : null}
     </li>
   );
 }
 
+/** Render one page without exposing names or email addresses. */
+function StudentList({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
+  return room.students.length === 0 ? (
+          <p className="aa-state-copy">{studentPage === 1 ? "Nenhum aluno entrou ainda." : "Não há alunos nesta página."}</p>
+        ) : (
+          <ol className="aa-turmas-list">
+            {room.students.map((student, index) => (
+              <StudentRow
+                key={student.memberId}
+                student={student}
+                position={(studentPage - 1) * MAX_STUDENTS + index + 1}
+                room={room}
+                studentPage={studentPage}
+              />
+            ))}
+          </ol>
+  );
+}
+
+/** Links for navigating the bounded student list. */
+function StudentPagination({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
+  const hasPrevious = studentPage > 1;
+  const hasNext = room.students.length === MAX_STUDENTS && studentPage < 10_000;
+  if (!hasPrevious && !hasNext) return null;
+  return (
+    <nav aria-label="Paginação de alunos">
+      {hasPrevious ? (
+        <Link href={`/turmas/${room.id}?pagina=${studentPage - 1}`}>Página anterior</Link>
+      ) : null}
+      {hasPrevious && hasNext ? " " : null}
+      {hasNext ? (
+        <Link href={`/turmas/${room.id}?pagina=${studentPage + 1}`}>Próxima página</Link>
+      ) : null}
+    </nav>
+  );
+}
+
+/** Lista paginada sem expor nomes ou e-mails dos estudantes. */
+function TeacherStudents({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
+  return (
+      <section className="aa-surface aa-sanctuary-section" aria-labelledby="turma-alunos">
+        <h2 id="turma-alunos">Alunos</h2>
+        <p className="aa-field-description">
+          Por privacidade, nomes e e-mails dos alunos ainda não aparecem aqui. Eles
+          dependem da revisão de proteção de dados de menores (AA-011).
+        </p>
+        <p className="aa-field-description">Página {studentPage}, em ordem de entrada.</p>
+        <StudentList room={room} studentPage={studentPage} />
+        <StudentPagination room={room} studentPage={studentPage} />
+      </section>
+  );
+}
+
 /** O que quem ensina vê: código, alunos e arquivar. */
-function TeacherSection({ room }: { room: ClassroomDetail }) {
+function TeacherSection({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
   return (
     <>
       <section className="aa-surface aa-sanctuary-section" aria-labelledby="turma-codigo">
@@ -115,32 +173,7 @@ function TeacherSection({ room }: { room: ClassroomDetail }) {
         )}
       </section>
 
-      <section className="aa-surface aa-sanctuary-section" aria-labelledby="turma-alunos">
-        <h2 id="turma-alunos">Alunos</h2>
-        <p className="aa-field-description">
-          Por privacidade, nomes e e-mails dos alunos ainda não aparecem aqui. Eles
-          dependem da revisão de proteção de dados de menores (AA-011).
-        </p>
-        {room.students.length >= MAX_STUDENTS ? (
-          <p className="aa-field-description">
-            Mostrando os primeiros {MAX_STUDENTS} alunos, em ordem de entrada.
-          </p>
-        ) : null}
-        {room.students.length === 0 ? (
-          <p className="aa-state-copy">Nenhum aluno entrou ainda.</p>
-        ) : (
-          <ol className="aa-turmas-list">
-            {room.students.map((student, index) => (
-              <StudentRow
-                key={student.memberId}
-                student={student}
-                position={index + 1}
-                room={room}
-              />
-            ))}
-          </ol>
-        )}
-      </section>
+      <TeacherStudents room={room} studentPage={studentPage} />
 
       {room.isOwner && !room.archived ? (
         <section className="aa-surface aa-sanctuary-section" aria-labelledby="turma-arquivar">
@@ -224,22 +257,23 @@ export default async function TurmaPage({ params, searchParams }: TurmaPageProps
   const query = (await searchParams) ?? {};
   if (!UUID_PATTERN.test(id)) notFound();
 
+  const rawPage = typeof query.pagina === "string" && /^[1-9]\d{0,4}$/.test(query.pagina)
+    ? Number(query.pagina) : 1;
+  const studentPage = rawPage <= 10_000 ? rawPage : 1;
   const supabase = await createClient();
   let room: ClassroomDetail | null;
   try {
-    room = await new SupabaseClassroomRepository(supabase).getClassroom(id, claims.sub);
+    room = await new SupabaseClassroomRepository(supabase).getClassroom(id, claims.sub, studentPage);
   } catch {
     return <TurmaUnavailable id={id} />;
   }
   if (!room) notFound();
 
-  const Section = room.role === "teacher" ? TeacherSection : StudentSection;
-
   return (
     <AuthenticatedShell currentPath="/turmas">
       <ArcanaPage {...pageCopy(room)}>
         <TurmasNotice value={query.aviso} />
-        <Section room={room} />
+        {room.role === "teacher" ? <TeacherSection room={room} studentPage={studentPage} /> : <StudentSection room={room} />}
         <p>
           <Link href="/turmas" className="aa-button aa-button-secondary">
             Voltar para Turmas
