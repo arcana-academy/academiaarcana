@@ -1,12 +1,19 @@
 # Checkpoint de continuidade — Academia Arcana
 
-> DRAFT/NO-GO · QA NOT_RUN. Atualize ao fim de cada lote. Registre só o que foi comprovado.
+> DRAFT/NO-GO · QA oficial NOT_RUN. Registre apenas fatos comprovados; CI verde não substitui homologação, decisão de release ou evidência de produção.
 
-## Último checkpoint: 06/12/2026
+## Último checkpoint: 07/12/2026
 
-**`main`:** `be992b6` (PR #908, squash, 06/12/2026) antes do merge desta atualização [REPO, GitHub, verificado em 06/12/2026]. Os registros de cada lote ficam mais abaixo, em ordem.
-**AA-007:** os 2 defeitos da #885 foram corrigidos pela PR #894 (`14582d2`, 05/12/2026), que está no `main` e em produção desde `a3ec09e` (produção atual: `c844e33`); conferido com testes em 06/12/2026 (ver "Lote “Corrigir AA-007”" abaixo).
-**Produção:** Render no commit `a3ec09e` desde o deploy de 06/12/2026 17:17 UTC (ver "Atualização 06/12/2026 (deploy único do lote, autorizado)"); o PR #906 não está em produção; deploy automático desligado [REPO, registro de 06/12/2026].
+**`main`:** `8006528f1e2b1c38ca457f0183b82b51a5371e61` (PR #927, squash, 07/12/2026 18:58 UTC) [REPO, GitHub].
+**CI do commit:** Quality Gate concluído com sucesso (lint, typecheck, testes unitários, acessibilidade, build, E2E, imagem e smoke isolado); Database Tests, exercício isolado Auth/RLS entre duas contas, CodeQL, Gitleaks, Scorecard e verificações de autorização social também concluídos com sucesso [REPO, GitHub, execução 47896903168 e checks associados].
+**DeepSource:** JavaScript em falha por 11 apontamentos de estilo/complexidade no diff do PR #927; SQL e Secrets aprovados. Os apontamentos JavaScript não são classificados aqui como vulnerabilidades confirmadas [REPO, GitHub, PR #927].
+**Produção Render:** permanece no commit `c844e33d88d01d4e9c1c2be46e497580a464fee1`; implantação automática desligada. A `main` está 15 commits à frente da versão publicada. Nenhum deploy foi realizado pelo PR #927 [REPO, GitHub; checkpoint de produção].
+**Supabase:** conferência registrada em 07/12/2026 indica as 34 migrações do repositório presentes no banco de produção, com 35 registros no histórico remoto (inclui a migração AA-008 aplicada fora de banda). Essa é a última evidência registrada, não autorização para novas operações remotas [EXEC, conector Supabase, 07/12/2026].
+**P0 #536 — segredos no build:** permanece ABERTA. O verificador do repositório compara metadados e blueprint, mas não prova que credenciais de runtime estejam isoladas do processo real de build. Não usar um teste sintético como prova de isolamento hospedado.
+**AA-011 — privacidade de menores:** permanece HOLD. O cadastro em produção contém autodeclaração de 16 anos ou mais; isso não comprova idade nem substitui o vínculo com responsável e os controles pendentes descritos na revisão AA-011.
+**Estado de release:** DRAFT/NO-GO · QA oficial NOT_RUN · Render sem deploy · custo incremental pago registrado: R$ 0,00.
+
+Os registros de 04/12 e dos lotes posteriores permanecem abaixo como histórico. Não devem ser interpretados como descrição do estado atual quando forem anteriores a este checkpoint.
 
 ## Estado em 04/12/2026
 
