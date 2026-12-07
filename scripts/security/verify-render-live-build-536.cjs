@@ -16,39 +16,94 @@ const WORKSPACE_ID = "tea-daa6v6tg1s2s73cb5gi0";
 const REPOSITORY = "https://github.com/arcana-academy/academiaarcana";
 const GUARD = "node scripts/security/assert-build-secret-isolation-536.cjs";
 
-function refuse() {
+/**
+ * Fail closed when the Render service metadata cannot be matched to the
+ * canonical, versioned build contract.
+ */
+const refuse = () => {
   throw new Error("P0 #536: Render build contract NOT VERIFIED; NO-GO.");
-}
+};
 
-function declaredBuildCommand(renderYaml) {
-  if (typeof renderYaml !== "string") refuse();
-  if (!/^\s*autoDeployTrigger:\s*"off"\s*$/m.test(renderYaml)) refuse();
-  const directives = [...renderYaml.matchAll(/^\s*buildCommand:\s*(\S[^\r\n]*)\s*$/gm)];
+/** Return true only when the blueprint explicitly keeps automatic deploys off. */
+const hasReleaseFreeze = (renderYaml) =>
+  /^\\s*autoDeployTrigger:\\s*"off"\\s*$/m.test(renderYaml);
+
+/** Extract all buildCommand declarations so duplicate YAML keys are rejected. */
+const getBuildCommandDirectives = (renderYaml) =>
+  [...renderYaml.matchAll(/^\\s*buildCommand:\\s*(\\S[^\\r\\n]*)\\s*$/gm)];
+
+/** Require the credential guard before install/build and the canonical final build step. */
+const hasProtectedBuildSequence = (command) =>
+  command.startsWith(`${GUARD} && `) &&
+  command.includes("npm ci --ignore-scripts") &&
+  command.endsWith(" && npm run build");
+
+/** Read the single safe build command declared by the canonical Render blueprint. */
+const declaredBuildCommand = (renderYaml) => {
+  if (typeof renderYaml !== "string" || !hasReleaseFreeze(renderYaml)) refuse();
+
+  const directives = getBuildCommandDirectives(renderYaml);
   if (directives.length !== 1) refuse();
+
   const command = directives[0][1].trim();
   // The guard must precede *all* installation, rebuild and compilation steps.
-  if (!command.startsWith(`${GUARD} && `)) refuse();
-  if (!command.includes("npm ci --ignore-scripts")) refuse();
-  if (!command.endsWith(" && npm run build")) refuse();
-  return command;
-}
+  if (!hasProtectedBuildSequence(command)) refuse();
 
-function verifyLiveBuildContract(service, renderYaml) {
+  return command;
+};
+
+/** Check identity, runtime, plan and health metadata for the one expected service. */
+const matchesExpectedService = (service) => {
+  const actualValues = [
+    service?.id,
+    service?.ownerId,
+    service?.name,
+    service?.repo,
+    service?.branch,
+    service?.autoDeploy,
+    service?.autoDeployTrigger,
+    service?.serviceDetails?.runtime,
+    service?.serviceDetails?.plan,
+    service?.serviceDetails?.healthCheckPath,
+  ];
+  const expectedValues = [
+    SERVICE_ID,
+    WORKSPACE_ID,
+    "academiaarcana",
+    REPOSITORY,
+    "main",
+    "no",
+    "off",
+    "node",
+    "free",
+    "/api/health",
+  ];
+
+  return actualValues.every((value, index) => value === expectedValues[index]);
+};
+
+/**
+ * Compare sanitized service metadata with render.yaml.
+ * This validates configuration parity only; it does not attest secret isolation.
+ */
+const verifyLiveBuildContract = (service, renderYaml) => {
   const declared = declaredBuildCommand(renderYaml);
-  if (!service || typeof service !== "object") refuse();
-  if (service.id !== SERVICE_ID || service.ownerId !== WORKSPACE_ID ||
-      service.name !== "academiaarcana" ||
-      service.repo !== REPOSITORY || service.branch !== "main" ||
-      service.autoDeploy !== "no" || service.autoDeployTrigger !== "off" ||
-      service.serviceDetails?.runtime !== "node" ||
-      service.serviceDetails?.plan !== "free" ||
-      service.serviceDetails?.healthCheckPath !== "/api/health") refuse();
+  if (
+    service === null ||
+    typeof service !== "object" ||
+    Array.isArray(service) ||
+    !matchesExpectedService(service)
+  ) {
+    refuse();
+  }
+
   const actual = service.serviceDetails?.envSpecificDetails?.buildCommand;
-  // Intentionally compare complete commands: extra shell steps may bypass
-  // safeguards even if the expected guard appears as a substring.
+  // Compare complete commands: extra shell steps may bypass safeguards even
+  // when the expected guard appears as a substring.
   if (typeof actual !== "string" || actual !== declared) refuse();
+
   return true;
-}
+};
 
 module.exports = { declaredBuildCommand, verifyLiveBuildContract };
 
