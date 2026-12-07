@@ -761,7 +761,9 @@ export function PageEditor({
         saveRef.current().catch(() => undefined);
       }, autosaveDelayMs);
     }
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [autosaveReady, renderedEditRevision, autosaveDelayMs]);
 
   /** Add a new paragraph block and generate its stable local key. */

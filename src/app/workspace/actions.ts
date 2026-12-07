@@ -116,8 +116,7 @@ export async function createWorkspacePage(
   input: CreatePageInput,
 ): Promise<Page> {
   await requireAuthenticatedUser();
-  const title = input.title.trim();
-  if (!title) throw new Error("O título da página é obrigatório.");
+  const title = normalizeQuickPageTitle(input.title);
 
   const supabase = await createClient();
   const repository = createWorkspaceCreationRepository(
@@ -336,6 +335,13 @@ export async function renameWorkspaceChapter(
   });
   revalidateLearningViews("learning-hierarchy-changed");
   return updated;
+}
+
+/** Normalize a quick-page title and reject an empty submission. */
+function normalizeQuickPageTitle(value: string): string {
+  const title = value.trim();
+  if (!title) throw new Error("O título da página é obrigatório.");
+  return title;
 }
 
 type CreateQuickPageInput = {

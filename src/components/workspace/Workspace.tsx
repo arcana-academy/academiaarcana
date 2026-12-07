@@ -79,6 +79,7 @@ function QuickPageCreationForm({ grimoireId, notebookId, onCreateQuickPage }: Qu
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Submit the one-step page request and keep form feedback synchronized. */
   const handleCreate = async () => {
     if (!title.trim()) return;
     setIsCreating(true);
@@ -99,7 +100,7 @@ function QuickPageCreationForm({ grimoireId, notebookId, onCreateQuickPage }: Qu
       aria-label="Criar página direto"
       onSubmit={(event) => {
         event.preventDefault();
-        void handleCreate();
+        handleCreate().catch(() => setError("Não foi possível criar a página."));
       }}
     >
       <label htmlFor="workspace-quick-page-title">Ou crie uma página direto</label>
@@ -161,7 +162,7 @@ function GrimoireCreationForm({ onCreateGrimoire }: GrimoireCreationFormProps) {
       aria-label="Criar grimório"
       onSubmit={(event) => {
         event.preventDefault();
-        void handleCreate();
+        handleCreate().catch(() => setError("Não foi possível criar o grimório."));
       }}
     >
       <label htmlFor="workspace-new-grimoire-title">Novo grimório</label>
@@ -222,7 +223,7 @@ function NotebookCreationForm({
       aria-label="Criar caderno"
       onSubmit={(event) => {
         event.preventDefault();
-        void handleCreate();
+        handleCreate().catch(() => setError("Não foi possível criar o caderno."));
       }}
     >
       <label htmlFor="workspace-new-notebook-title">Novo caderno</label>
@@ -283,7 +284,7 @@ function ChapterCreationForm({
       aria-label="Criar capítulo"
       onSubmit={(event) => {
         event.preventDefault();
-        void handleCreate();
+        handleCreate().catch(() => setError("Não foi possível criar o capítulo."));
       }}
     >
       <label htmlFor="workspace-new-chapter-title">Novo capítulo</label>
@@ -347,7 +348,7 @@ function PageCreationForm({
       aria-label="Criar página"
       onSubmit={(event) => {
         event.preventDefault();
-        void handleCreate();
+        handleCreate().catch(() => setError("Não foi possível criar a página."));
       }}
     >
       <label htmlFor="workspace-new-page-title">

@@ -94,8 +94,8 @@ describe("Workspace journey with synthetic persisted-action fixtures", () => {
         onRenameGrimoire={onRenameGrimoire}
         onRenameNotebook={onRenameNotebook}
         onRenameChapter={onRenameChapter}
-        onMovePage={vi.fn(async () => ({ movedPage: page, swappedPage: null }))}
-        onDeletePage={vi.fn(async () => undefined)}
+        onMovePage={vi.fn(() => Promise.resolve({ movedPage: page, swappedPage: null }))}
+        onDeletePage={vi.fn(() => Promise.resolve())}
         onSavePage={onSavePage}
       />,
     );

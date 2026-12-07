@@ -32,15 +32,18 @@ type WorkspaceCreationRepository = {
   }): Promise<QuickPageResult>;
 };
 
+/** Check that an unknown payload is a non-null, non-array object. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Require an RPC payload to be an object and identify malformed responses. */
 function readRecord(value: unknown, label: string): Record<string, unknown> {
   if (!isRecord(value)) throw new Error(`Resposta inválida do Supabase: ${label}.`);
   return value;
 }
 
+/** Read a required non-empty string field from a database row. */
 function readString(row: Record<string, unknown>, key: string): string {
   const value = row[key];
   if (typeof value !== "string" || value.length === 0) {
@@ -49,6 +52,7 @@ function readString(row: Record<string, unknown>, key: string): string {
   return value;
 }
 
+/** Read a non-negative integer position returned by PostgreSQL. */
 function readPosition(row: Record<string, unknown>): number {
   const value = row.position;
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
@@ -57,6 +61,7 @@ function readPosition(row: Record<string, unknown>): number {
   return value;
 }
 
+/** Convert a validated Supabase notebook row to the learning domain model. */
 function toNotebook(value: unknown): Notebook {
   const row = readRecord(value, "caderno");
   return {
@@ -70,6 +75,7 @@ function toNotebook(value: unknown): Notebook {
   };
 }
 
+/** Convert a validated Supabase chapter row to the learning domain model. */
 function toChapter(value: unknown): Chapter {
   const row = readRecord(value, "capítulo");
   return {
@@ -82,6 +88,7 @@ function toChapter(value: unknown): Chapter {
   };
 }
 
+/** Validate the document block structure returned for a page. */
 function toPageContent(value: unknown): PageContent {
   if (!isRecord(value) || value.type !== "document" || !Array.isArray(value.blocks)) {
     throw new Error("Resposta inválida do Supabase: conteúdo da página.");
@@ -94,6 +101,7 @@ function toPageContent(value: unknown): PageContent {
   return value as PageContent;
 }
 
+/** Convert a validated Supabase page row, including its revision, to the domain model. */
 function toPage(value: unknown): Page {
   const row = readRecord(value, "página");
   const revision = row.revision;
@@ -111,9 +119,11 @@ function toPage(value: unknown): Page {
   };
 }
 
+/** Provide transaction-backed Workspace hierarchy creation through Supabase RPCs. */
 export function createWorkspaceCreationRepository(
   supabase: SupabaseClientLike,
 ): WorkspaceCreationRepository {
+  /** Execute one creation RPC and propagate the database's original error. */
   async function call(name: string, parameters: Record<string, unknown>): Promise<unknown> {
     const result = await supabase.rpc(name, parameters);
     if (result.error) throw new Error(result.error.message);
