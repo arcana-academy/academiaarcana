@@ -77,8 +77,8 @@ describe("bounded request deadlines", () => {
     vi.useFakeTimers();
     try {
       const stream = new ReadableStream<Uint8Array>({
-        pull: () => new Promise(() => {}),
-        cancel: () => new Promise(() => {}),
+        pull: () => new Promise(() => { /* Intentionally never completes. */ }),
+        cancel: () => new Promise(() => { /* Intentionally never completes. */ }),
       });
       const request = new Request("https://app.example/", {
         method: "POST", body: stream, duplex: "half",

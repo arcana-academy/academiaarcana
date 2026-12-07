@@ -18,6 +18,7 @@ const closeTaskSchema = z.object({ taskId: requiredText });
 
 export const dynamic = "force-dynamic";
 
+/** List tasks visible through the connected Asana account. */
 export async function GET(request: Request) {
   const { credentials, status } = await getAsanaCredentialsContext();
   if (!credentials) return NextResponse.json({ providerId: "asana", status, tasks: [] }, {

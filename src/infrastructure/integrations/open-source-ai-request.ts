@@ -93,6 +93,42 @@ export type BoundedJsonResult =
   | { readonly ok: true; readonly value: unknown }
   | { readonly ok: false; readonly status: 400 | 408 | 413 };
 
+/** Decode complete UTF-8 JSON only after the byte limit has been enforced. */
+function parseChunks(chunks: Uint8Array[], total: number): BoundedJsonResult {
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
+
+async function readChunks(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  maxBytes: number,
+): Promise<BoundedJsonResult> {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return parseChunks(chunks, total);
+    total += value.byteLength;
+    if (total > maxBytes) return { ok: false, status: 413 };
+    chunks.push(value);
+  }
+}
+
+/** Cancel without waiting for a malicious stream's cancellation to finish. */
+function cancelRead(reader: ReadableStreamDefaultReader<Uint8Array>): void {
+  reader.cancel().catch(() => undefined);
+  try { reader.releaseLock(); } catch { /* Pending reads are cancelled. */ }
+}
+
 /** Reads JSON with a hard stream limit; Content-Length alone is not trusted. */
 export async function readBoundedJsonRequest(
   request: Request,
@@ -106,32 +142,9 @@ export async function readBoundedJsonRequest(
 
   const reader = request.body.getReader();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  // A deadline covers the entire stream, not just each individual chunk.
-  const read = async (): Promise<BoundedJsonResult> => {
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) return { ok: false, status: 413 };
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    try {
-      return { ok: true, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) };
-    } catch {
-      return { ok: false, status: 400 };
-    }
-  };
   try {
     return await Promise.race([
-      read(),
+      readChunks(reader, maxBytes),
       new Promise<BoundedJsonResult>((resolve) => {
         timer = setTimeout(() => resolve({ ok: false, status: 408 }), 10_000);
       }),
@@ -139,9 +152,7 @@ export async function readBoundedJsonRequest(
   } catch {
     return { ok: false, status: 400 };
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
-    // A malicious stream's cancel promise can itself hang. Do not await it.
-    void reader.cancel().catch(() => undefined);
-    try { reader.releaseLock(); } catch { /* pending reads are cancelled */ }
+    clearTimeout(timer);
+    cancelRead(reader);
   }
 }

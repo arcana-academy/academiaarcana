@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }));
 vi.mock("../_lib", () => ({
-  getTrelloCredentialsContext: async () => ({ credentials: { accessToken: "synthetic" }, status: "connected" }),
+  getTrelloCredentialsContext: () => Promise.resolve({ credentials: { accessToken: "synthetic" }, status: "connected" }),
 }));
 vi.mock("@/infrastructure/integrations/trello", () => ({
   createTrelloCard: mocks.create, updateTrelloCard: mocks.update, searchTrello: vi.fn(),

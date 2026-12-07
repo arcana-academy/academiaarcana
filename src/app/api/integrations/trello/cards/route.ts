@@ -23,12 +23,18 @@ const updateSchema = z.object({
 
 export const dynamic = "force-dynamic";
 
+const readStatus: Record<string, number> = {
+  request_failed: 502,
+  reauthorization_required: 401,
+};
+
+/** Search cards accessible through the connected Trello account. */
 export async function GET(request: Request) {
   const { credentials, status } = await getTrelloCredentialsContext();
   if (!credentials) {
     return NextResponse.json(
       { status },
-      { status: status === "request_failed" ? 502 : status === "reauthorization_required" ? 401 : 200, headers: { "Cache-Control": "private, no-store" } },
+      { status: readStatus[status] ?? 200, headers: { "Cache-Control": "private, no-store" } },
     );
   }
 

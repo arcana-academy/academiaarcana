@@ -97,6 +97,55 @@ function StudentRow({
   );
 }
 
+/** Render one page without exposing names or email addresses. */
+function StudentList({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
+  return room.students.length === 0 ? (
+          <p className="aa-state-copy">{studentPage === 1 ? "Nenhum aluno entrou ainda." : "Não há alunos nesta página."}</p>
+        ) : (
+          <ol className="aa-turmas-list">
+            {room.students.map((student, index) => (
+              <StudentRow
+                key={student.memberId}
+                student={student}
+                position={(studentPage - 1) * MAX_STUDENTS + index + 1}
+                room={room}
+                studentPage={studentPage}
+              />
+            ))}
+          </ol>
+  );
+}
+
+/** Links for navigating the bounded student list. */
+function StudentPagination({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
+  return (
+        <nav aria-label="Paginação de alunos">
+          {studentPage > 1 ? (
+            <Link href={`/turmas/${room.id}?pagina=${studentPage - 1}`}>Página anterior</Link>
+          ) : null}{" "}
+          {room.students.length === MAX_STUDENTS && studentPage < 10_000 ? (
+            <Link href={`/turmas/${room.id}?pagina=${studentPage + 1}`}>Próxima página</Link>
+          ) : null}
+        </nav>
+  );
+}
+
+/** Lista paginada sem expor nomes ou e-mails dos estudantes. */
+function TeacherStudents({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
+  return (
+      <section className="aa-surface aa-sanctuary-section" aria-labelledby="turma-alunos">
+        <h2 id="turma-alunos">Alunos</h2>
+        <p className="aa-field-description">
+          Por privacidade, nomes e e-mails dos alunos ainda não aparecem aqui. Eles
+          dependem da revisão de proteção de dados de menores (AA-011).
+        </p>
+        <p className="aa-field-description">Página {studentPage}, em ordem de entrada.</p>
+        <StudentList room={room} studentPage={studentPage} />
+        <StudentPagination room={room} studentPage={studentPage} />
+      </section>
+  );
+}
+
 /** O que quem ensina vê: código, alunos e arquivar. */
 function TeacherSection({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
   return (
@@ -120,37 +169,7 @@ function TeacherSection({ room, studentPage }: { room: ClassroomDetail; studentP
         )}
       </section>
 
-      <section className="aa-surface aa-sanctuary-section" aria-labelledby="turma-alunos">
-        <h2 id="turma-alunos">Alunos</h2>
-        <p className="aa-field-description">
-          Por privacidade, nomes e e-mails dos alunos ainda não aparecem aqui. Eles
-          dependem da revisão de proteção de dados de menores (AA-011).
-        </p>
-        <p className="aa-field-description">Página {studentPage}, em ordem de entrada.</p>
-        {room.students.length === 0 ? (
-          <p className="aa-state-copy">{studentPage === 1 ? "Nenhum aluno entrou ainda." : "Não há alunos nesta página."}</p>
-        ) : (
-          <ol className="aa-turmas-list">
-            {room.students.map((student, index) => (
-              <StudentRow
-                key={student.memberId}
-                student={student}
-                position={(studentPage - 1) * MAX_STUDENTS + index + 1}
-                room={room}
-                studentPage={studentPage}
-              />
-            ))}
-          </ol>
-        )}
-        <nav aria-label="Paginação de alunos">
-          {studentPage > 1 ? (
-            <Link href={`/turmas/${room.id}?pagina=${studentPage - 1}`}>Página anterior</Link>
-          ) : null}{" "}
-          {room.students.length === MAX_STUDENTS && studentPage < 10_000 ? (
-            <Link href={`/turmas/${room.id}?pagina=${studentPage + 1}`}>Próxima página</Link>
-          ) : null}
-        </nav>
-      </section>
+      <TeacherStudents room={room} studentPage={studentPage} />
 
       {room.isOwner && !room.archived ? (
         <section className="aa-surface aa-sanctuary-section" aria-labelledby="turma-arquivar">
