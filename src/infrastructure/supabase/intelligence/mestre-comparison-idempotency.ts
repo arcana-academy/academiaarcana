@@ -69,15 +69,19 @@ function parseCompletedComparisonReservation(
 ): ComparisonReservation {
   const hasValidStatus = isReplayableComparisonStatus(row.response_status);
   const hasValidBody = row.response_body != null;
-  const hasValidRetryAfter = isValidStoredRetryAfter(row.retry_after);
-  if (!hasValidStatus || !hasValidBody || !hasValidRetryAfter) {
+  const retryAfter = row.retry_after;
+  if (
+    !hasValidStatus ||
+    !hasValidBody ||
+    !isValidStoredRetryAfter(retryAfter)
+  ) {
     throw new Error("Resposta inválida da reserva de comparação.");
   }
   return {
     state: "completed",
     status: row.response_status as number,
     body: row.response_body,
-    retryAfter: row.retry_after,
+    retryAfter,
   };
 }
 

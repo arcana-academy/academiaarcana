@@ -619,10 +619,9 @@ async function executeSourceComparison(
   });
 }
 
-type TerminalComparisonReservation = Exclude<
-  ComparisonReservation,
-  { state: "started" }
->;
+type TerminalComparisonReservation =
+  | { state: "pending" | "conflict" | "capacity" }
+  | Extract<ComparisonReservation, { state: "completed" }>;
 type TerminalComparisonState = TerminalComparisonReservation["state"];
 
 const comparisonReservationResponseBuilders: Record<
