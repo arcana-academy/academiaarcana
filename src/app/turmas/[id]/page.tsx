@@ -119,7 +119,7 @@ function StudentList({ room, studentPage }: { room: ClassroomDetail; studentPage
 /** Links for navigating the bounded student list. */
 function StudentPagination({ room, studentPage }: { room: ClassroomDetail; studentPage: number }) {
   const hasPrevious = studentPage > 1;
-  const hasNext = room.students.length === MAX_STUDENTS && studentPage < 10_000;
+  const hasNext = room.hasMoreStudents && studentPage < 10_000;
   if (!hasPrevious && !hasNext) return null;
   return (
     <nav aria-label="Paginação de alunos">
