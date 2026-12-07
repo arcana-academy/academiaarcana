@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("open-source AI gateway outbound boundary", () => {
   it("uses a timeout, disables redirects, and returns only provider content", async () => {
-    vi.stubEnv("OLLAMA_BASE_URL", "http://ollama.internal:11434/");
+    vi.stubEnv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/");
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ choices: [{ message: { content: "Resposta" } }] }), {
         headers: { "Content-Type": "application/json" },
@@ -29,9 +29,23 @@ describe("open-source AI gateway outbound boundary", () => {
     });
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("http://ollama.internal:11434/v1/chat/completions");
+    expect(url).toBe("http://127.0.0.1:11434/v1/chat/completions");
     expect(init.redirect).toBe("error");
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it.each([
+    ["production", "http://127.0.0.1:11434"],
+    ["production", "http://remote.example.test"],
+    ["development", "http://remote.example.test"],
+    ["development", "http://localhost.evil.test"],
+  ])("rejects insecure endpoint in %s: %s", async (mode, endpoint) => {
+    vi.stubEnv("NODE_ENV", mode);
+    vi.stubEnv("OLLAMA_BASE_URL", endpoint);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(invokeOpenSourceAi(input)).rejects.toThrow("provider_endpoint_invalid");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("rejects malformed endpoints before making an outbound request", async () => {
@@ -44,7 +58,7 @@ describe("open-source AI gateway outbound boundary", () => {
   });
 
   it("does not include provider response text in errors", async () => {
-    vi.stubEnv("OLLAMA_BASE_URL", "http://ollama.internal:11434");
+    vi.stubEnv("OLLAMA_BASE_URL", "http://127.0.0.1:11434");
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(new Response("credential=private", { status: 500 })),
@@ -54,7 +68,7 @@ describe("open-source AI gateway outbound boundary", () => {
   });
 
   it("rejects oversized provider responses", async () => {
-    vi.stubEnv("OLLAMA_BASE_URL", "http://ollama.internal:11434");
+    vi.stubEnv("OLLAMA_BASE_URL", "http://127.0.0.1:11434");
     const huge = "x".repeat(1024 * 1024 + 1);
     vi.stubGlobal(
       "fetch",

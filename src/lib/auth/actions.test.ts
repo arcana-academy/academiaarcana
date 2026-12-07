@@ -146,13 +146,6 @@ describe("signOut result and scope contract", () => {
         code: "bad_jwt",
       }),
     ],
-    [
-      "uncoded AuthApiError 401",
-      Object.assign(new Error("Invalid token"), {
-        name: "AuthApiError",
-        status: 401,
-      }),
-    ],
   ])("classifies %s from getUser as not_authenticated without revoking", async (_label, authError) => {
     mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: authError });
     await expect(signOut(subjectId, sessionId, attemptId)).resolves.toEqual({
@@ -162,6 +155,19 @@ describe("signOut result and scope contract", () => {
   });
 
   it.each([
+    [
+      "uncoded AuthApiError 401",
+      Object.assign(new Error("Invalid API key"), {
+        name: "AuthApiError",
+        status: 401,
+      }),
+    ],
+    [
+      "marked auth error with unknown 401 code",
+      Object.assign(new Error("Invalid API key"), {
+        __isAuthError: true, status: 401, code: "invalid_api_key",
+      }),
+    ],
     [
       "AuthApiError 500",
       Object.assign(new Error("server error"), { name: "AuthApiError", status: 500 }),

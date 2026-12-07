@@ -37,6 +37,14 @@ function endpointFor(provider: OpenSourceAiId): string {
     throw new Error("provider_endpoint_invalid");
   }
 
+  // Plain HTTP is only suitable for a local development runtime, never remote credentials.
+  if (endpoint.protocol === "http:" && (
+    process.env.NODE_ENV === "production" ||
+    !["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)
+  )) {
+    throw new Error("provider_endpoint_invalid");
+  }
+
   return endpoint.toString().replace(/\/$/, "");
 }
 

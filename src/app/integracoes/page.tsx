@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { getIntegrationStatusSnapshot } from "@/infrastructure/integrations/status";
+import { getPublicIntegrationStatusSnapshot } from "@/infrastructure/integrations/status";
 import {
   ARCANA_TOOL_TRACKS,
 } from "@/infrastructure/integrations/arcana-tool-map";
@@ -58,7 +58,7 @@ const nvidiaSkillById = new Map(
 );
 
 export default async function IntegracoesPage() {
-  const snapshot = await getIntegrationStatusSnapshot();
+  const snapshot = await getPublicIntegrationStatusSnapshot();
 
   return (
     <main

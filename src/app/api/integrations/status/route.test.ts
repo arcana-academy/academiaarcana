@@ -1,4 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+const { getUser } = vi.hoisted(() => ({ getUser: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: vi.fn(async () => ({ auth: { getUser } })),
+}));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+beforeEach(() => {
+  getUser.mockResolvedValue({ data: { user: { id: "synthetic-user" } }, error: null });
+});
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getIntegrationStatusSnapshot } = vi.hoisted(() => ({
   getIntegrationStatusSnapshot: vi.fn(),
@@ -11,6 +20,25 @@ vi.mock("@/infrastructure/integrations/status", () => ({
 import { GET } from "./route";
 
 describe("integration status route", () => {
+  it.each([
+    { data: { user: null }, error: null },
+    { data: { user: { id: "synthetic-user" } }, error: new Error("auth failed") },
+  ])("denies unverified requests without provider calls", async (result) => {
+    getUser.mockResolvedValueOnce(result);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const response = await GET();
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: "authentication_required" });
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(getIntegrationStatusSnapshot).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("returns the integration catalog status without caching", async () => {
     getIntegrationStatusSnapshot.mockResolvedValue({
       generatedAt: "2026-09-27T00:00:00.000Z",
@@ -40,7 +68,8 @@ describe("integration status route", () => {
     expect(response.status).toBe(200);
     expect(body.connectedCount).toBe(1);
     expect(body.entries[0].status).toBe("connected");
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(body.entries[0].verification).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
   it("returns a recoverable non-sensitive outage instead of throwing if catalog generation fails", async () => {
@@ -53,7 +82,7 @@ describe("integration status route", () => {
     expect(response.status).toBe(503);
     expect(payload).toEqual({ status: "unavailable" });
     expect(JSON.stringify(payload)).not.toContain(canary);
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(getIntegrationStatusSnapshot).toHaveBeenCalledOnce();
   });
 });

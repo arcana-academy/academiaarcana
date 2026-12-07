@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/infrastructure/integrations/status", () => ({
-  getIntegrationStatusSnapshot: vi.fn(async () => ({
+  getPublicIntegrationStatusSnapshot: vi.fn(async () => ({
     generatedAt: "2026-09-27T00:00:00.000Z",
     catalogSize: 120,
     connectedCount: 1,
