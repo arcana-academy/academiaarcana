@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("integration hub", () => {
-  test("shows the real integration status with resilient GitHub verification", async ({
+  test("shows the public catalog without live GitHub verification", async ({
     page,
   }) => {
     const response = await page.goto("/integracoes");
@@ -45,21 +45,15 @@ test.describe("integration hub", () => {
       .locator("xpath=ancestor::li[1]");
 
     await expect(githubCard).toBeVisible();
-    await expect(githubCard.getByText(/Verificado|Erro na verificação/)).toBeVisible();
-
-    if (await githubCard.getByText("Verificado", { exact: true }).count()) {
-      await expect(
-        githubCard.getByText("A conexão externa foi verificada em runtime.", {
-          exact: true,
-        }),
-      ).toBeVisible();
-    } else {
-      await expect(
-        githubCard.getByText("A conexão externa falhou na última verificação.", {
-          exact: true,
-        }),
-      ).toBeVisible();
-    }
+    await expect(githubCard.getByText("Catalogado", { exact: true })).toBeVisible();
+    await expect(
+      githubCard.getByText(
+        "O adapter de runtime existe; a conexão de conta é verificada no contexto autenticado.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(githubCard.getByText("Verificado", { exact: true })).toHaveCount(0);
+    await expect(githubCard.getByText("Erro na verificação", { exact: true })).toHaveCount(0);
 
     await expect(
       page.getByRole("heading", { name: "Pesquisa web do Mestre Arcano" }),

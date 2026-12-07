@@ -511,3 +511,9 @@
 ### 07/12/2026 — autorização para publicação do lote de segurança
 - [DOC, 07/12/2026] A Fundadora solicitou abrir um pull request com as alterações desta branch; autorizado commit, push da branch atual e PR draft do lote acima. Merge, migração remota e deploy não autorizados. DRAFT/NO-GO e QA oficial NOT_RUN preservados.
 - [REPO, GitHub, 07/12/2026] Publicação executada: commit `0d75e9d` enviado somente a `arena/6bbf8a9a-academiaarcana`; PR #916 aberto em draft para `main`: https://github.com/arcana-academy/academiaarcana/pull/916. CI ainda não validada nesta etapa; sem merge, migração ou deploy. Este acréscimo registra as ações após sua confirmação.
+
+### 07/12/2026 — correção do bloqueio de CI do PR #916
+- [DOC] Autorização: investigar e corrigir antes do merge, com commit/push na mesma branch e tentativa de merge normal após checks aprovados. Sem deploy ou migração remota.
+- [REPO] Quality Gate do run `47838926881` falhou na etapa End-to-end tests; logs detalhados indisponíveis neste sandbox (EOF no host de download). Inspeção encontrou expectativa obsoleta em `tests/e2e/integration-hub.spec.ts`: ainda exigia verificação externa na página pública. Corrigida para exigir Catalogado, descrição de conexão autenticada e ausência dos estados Verificado/Erro na verificação. Não foi removida a proteção da aplicação para satisfazer o teste.
+- [REPO] Node 24: 10 testes relacionados aprovados antes do ajuste e typecheck/lint aprovados novamente após o ajuste; Playwright --list reconheceu os 2 cenários do Hub (coleta, não execução de navegador). E2E completo, build e demais verificações ficam com a nova CI automática do PR. A causa exata da execução anterior continua sem log confirmatório; próxima CI valida a correção candidata.
+- [REPO] Checkpoint do main relido via GitHub antes deste acréscimo; preservado o histórico local. DRAFT/NO-GO e QA oficial NOT_RUN mantidos. Sem chamadas a provedores reais ou API paga por esta sessão.
