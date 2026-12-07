@@ -18,6 +18,9 @@ type SupabaseQuery = {
   eq: (column: string, value: string | number) => SupabaseQuery;
   order: (column: string, options?: { ascending?: boolean }) => SupabaseQuery;
   single: () => Promise<SupabaseQueryResult<Record<string, unknown>>>;
+  maybeSingle: () => Promise<
+    SupabaseQueryResult<Record<string, unknown> | null>
+  >;
   then: (
     resolve: (
       value: SupabaseQueryResult<
@@ -169,17 +172,10 @@ export function createPageRepository(
         .from("pages")
         .select("*")
         .eq("id", id)
-        .single();
+        .maybeSingle();
 
-      if (result.error) {
-        if (result.error.message.toLowerCase().includes("no rows")) {
-          return null;
-        }
-
-        throw new Error(result.error.message);
-      }
-
-      return toDomain(result.data as PageRow);
+      const row = throwIfError(result);
+      return row ? toDomain(row as PageRow) : null;
     },
 
     async update(id, changes) {

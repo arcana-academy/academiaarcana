@@ -17,6 +17,52 @@ const MAX_ATTEMPT_ID_LENGTH = 128;
 const isValidAttemptId = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= MAX_ATTEMPT_ID_LENGTH;
 
+const UNAUTHENTICATED_AUTH_ERROR_NAMES = new Set([
+  "AuthSessionMissingError",
+  "AuthInvalidJwtError",
+]);
+
+const UNAUTHENTICATED_AUTH_ERROR_CODES = new Set([
+  "session_not_found",
+  "session_expired",
+  "bad_jwt",
+  "invalid_jwt",
+  "no_authorization",
+  "user_not_found",
+  "refresh_token_not_found",
+]);
+
+/**
+ * True only when Supabase Auth definitively reports that no valid session
+ * exists (missing cookie, expired/invalid JWT, or already-revoked session).
+ * Transient outages, 5xx responses, and generic errors return `false` so they
+ * remain classified as `rejected` (unconfirmed) rather than claiming no session.
+ */
+function isUnauthenticatedAuthError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const candidate = error as {
+    name?: unknown;
+    code?: unknown;
+    status?: unknown;
+    __isAuthError?: unknown;
+  };
+  if (
+    typeof candidate.name === "string" &&
+    UNAUTHENTICATED_AUTH_ERROR_NAMES.has(candidate.name)
+  ) {
+    return true;
+  }
+  if (
+    typeof candidate.code === "string" &&
+    UNAUTHENTICATED_AUTH_ERROR_CODES.has(candidate.code)
+  ) {
+    return true;
+  }
+  const isAuthError =
+    candidate.name === "AuthApiError" || candidate.__isAuthError === true;
+  return isAuthError && candidate.status === 401;
+}
+
 /** Subject/session supplied by the client are correlation values, never authority. */
 export async function signOut(
   expectedSubjectId: string,
@@ -33,7 +79,12 @@ export async function signOut(
   }
   const supabase = await createClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError) return { status: "rejected", sameSessionConfirmed: false, attemptId };
+  if (userError) {
+    if (!userData?.user && isUnauthenticatedAuthError(userError)) {
+      return { status: "not_authenticated", attemptId };
+    }
+    return { status: "rejected", sameSessionConfirmed: false, attemptId };
+  }
   if (!userData.user) return { status: "not_authenticated", attemptId };
   const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
   if (claimsError || !claimsData?.claims) {

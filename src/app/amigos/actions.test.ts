@@ -63,15 +63,28 @@ describe("friend connection actions", () => {
   });
 
   it.each([
-    ["declines a received request", declineFriendRequestAction],
-    ["cancels an outgoing request", cancelFriendRequestAction],
-    ["removes an accepted connection", removeFriendConnectionAction],
-  ])("%s through the participant delete boundary", async (_, action) => {
+    [
+      "declines a received pending request as recipient",
+      declineFriendRequestAction,
+      { status: "pending", role: "recipient" },
+    ],
+    [
+      "cancels an outgoing pending request as requester",
+      cancelFriendRequestAction,
+      { status: "pending", role: "requester" },
+    ],
+    [
+      "removes an accepted connection as participant",
+      removeFriendConnectionAction,
+      { status: "accepted", role: "participant" },
+    ],
+  ])("%s through the scoped delete boundary", async (_label, action, expectedFilter) => {
     await action(connectionFormData());
 
     expect(mocks.deleteConnection).toHaveBeenCalledWith(
       "user-1",
       "connection-1",
+      expectedFilter,
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/amigos");
   });

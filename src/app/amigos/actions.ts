@@ -44,7 +44,10 @@ export async function declineFriendRequestAction(formData: FormData) {
   const { participantId, repository } =
     await socialRepositoryForAuthenticatedUser();
 
-  await repository.deleteConnection(participantId, connectionId);
+  await repository.deleteConnection(participantId, connectionId, {
+    status: "pending",
+    role: "recipient",
+  });
   revalidatePath("/amigos");
 }
 
@@ -53,7 +56,10 @@ export async function cancelFriendRequestAction(formData: FormData) {
   const { participantId, repository } =
     await socialRepositoryForAuthenticatedUser();
 
-  await repository.deleteConnection(participantId, connectionId);
+  await repository.deleteConnection(participantId, connectionId, {
+    status: "pending",
+    role: "requester",
+  });
   revalidatePath("/amigos");
 }
 
@@ -62,6 +68,9 @@ export async function removeFriendConnectionAction(formData: FormData) {
   const { participantId, repository } =
     await socialRepositoryForAuthenticatedUser();
 
-  await repository.deleteConnection(participantId, connectionId);
+  await repository.deleteConnection(participantId, connectionId, {
+    status: "accepted",
+    role: "participant",
+  });
   revalidatePath("/amigos");
 }
