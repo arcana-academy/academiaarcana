@@ -70,3 +70,24 @@ describe("open-source AI request security boundaries", () => {
     expect(tooLarge).toEqual({ ok: false, status: 413 });
   });
 });
+
+describe("bounded request deadlines", () => {
+  it("returns 408 even if reading and cancellation never complete", async () => {
+    const { vi } = await import("vitest");
+    vi.useFakeTimers();
+    try {
+      const stream = new ReadableStream<Uint8Array>({
+        pull: () => new Promise(() => {}),
+        cancel: () => new Promise(() => {}),
+      });
+      const request = new Request("https://app.example/", {
+        method: "POST", body: stream, duplex: "half",
+      } as RequestInit);
+      const result = readBoundedJsonRequest(request);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await result).toEqual({ ok: false, status: 408 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

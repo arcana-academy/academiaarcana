@@ -38,10 +38,19 @@ The older design specification in `docs/superpowers/specs/2026-08-31-academia-ar
 
 ## Development
 
+Use Node.js 24 and npm 11.19.1 (`package.json` and `.nvmrc`). A clean
+install follows the same lifecycle-script boundary as CI:
+
 ```bash
-npm ci
+node scripts/verify-dependency-lifecycle-scripts.cjs
+npm ci --ignore-scripts
+npm rebuild unrs-resolver --ignore-scripts=false
 npm run dev
 ```
+
+Copy `.env.example` to `.env.local` and configure a disposable Supabase
+project for authenticated features; the example credentials are placeholders.
+Never point local tests at production.
 
 ## Quality Gate
 
@@ -54,7 +63,28 @@ npm run build
 npm run test:e2e
 ```
 
-CI executes the same quality sequence on pushes to `main`, `feat/**`, and `chore/**`, and on pull requests targeting `main`.
+The Quality Gate runs on pushes to `main`, pull requests targeting `main`, and
+manual dispatch. It also runs security checks and an isolated container smoke
+test. Playwright needs a production build and Chromium (`npx playwright install
+chromium`) before `npm run test:e2e`.
+
+Database tests run in a separate workflow using Docker and the Supabase CLI:
+
+```bash
+npx supabase db start
+npx supabase migration up --local --include-all
+npx supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/<test-file>.sql
+npx supabase stop
+```
+
+Use a disposable local database only; see `.github/workflows/database-tests.yml`
+for the individual test files and the pinned CI CLI version. Applying migrations
+to a remote project or deploying requires separate authorization. Workspace CAS
+requires the revision migration before deploying code that depends on it; during
+rollout, old instances can still write without CAS and must be drained. The
+migration's historical draft comment predates the later production record in
+`docs/continuidade/CHECKPOINT.md`; verify actual remote migration history before
+any deployment rather than relying on either document alone.
 
 ## Environment
 

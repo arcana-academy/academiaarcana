@@ -1,10 +1,20 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { readBoundedJsonRequest } from "@/infrastructure/integrations/open-source-ai-request";
 import {
   closeAsanaTask,
   createAsanaTask,
   getAsanaTasks,
 } from "@/infrastructure/integrations/asana";
 import { getAsanaCredentialsContext } from "../_lib";
+
+const requiredText = z.string().trim().min(1).max(500);
+const createTaskSchema = z.object({
+  name: requiredText, notes: z.string().max(16_000).optional(),
+  dueOn: z.string().max(100).optional(), dueAt: z.string().max(100).optional(),
+  projectId: z.string().max(500).optional(),
+});
+const closeTaskSchema = z.object({ taskId: requiredText });
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +39,12 @@ export async function POST(request: Request) {
   const { credentials, status } = await getAsanaCredentialsContext();
   if (!credentials) return NextResponse.json({ providerId: "asana", status }, { status: status === "request_failed" ? 502 : 401, headers: { "Cache-Control": "private, no-store" } });
 
+  const parsed = await readBoundedJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: "invalid_request" }, { status: parsed.status });
+  const validated = createTaskSchema.safeParse(parsed.value);
+  if (!validated.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  const body = validated.data;
   try {
-    const body = await request.json() as {
-      name?: string; notes?: string; dueOn?: string; dueAt?: string; projectId?: string;
-    };
     const result = await createAsanaTask(credentials.accessToken, {
       name: body.name ?? "",
       notes: body.notes,
@@ -50,8 +62,12 @@ export async function PATCH(request: Request) {
   const { credentials, status } = await getAsanaCredentialsContext();
   if (!credentials) return NextResponse.json({ providerId: "asana", status }, { status: status === "request_failed" ? 502 : 401, headers: { "Cache-Control": "private, no-store" } });
 
+  const parsed = await readBoundedJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: "invalid_request" }, { status: parsed.status });
+  const validated = closeTaskSchema.safeParse(parsed.value);
+  if (!validated.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  const body = validated.data;
   try {
-    const body = await request.json() as { taskId?: string };
     const result = await closeAsanaTask(credentials.accessToken, body.taskId ?? "");
     return NextResponse.json({ task: result.output });
   } catch {

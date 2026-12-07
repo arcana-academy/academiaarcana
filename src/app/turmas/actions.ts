@@ -50,7 +50,7 @@ async function repositoryForAuthenticatedUser() {
 
 /** Redireciona com um aviso da lista fixa de `notices.ts`. */
 function goTo(path: string, notice: TurmasNoticeKey): never {
-  redirect(`${path}?aviso=${notice}`);
+  redirect(`${path}${path.includes("?") ? "&" : "?"}aviso=${notice}`);
 }
 
 /**
@@ -158,8 +158,11 @@ export async function setStudentStatusAction(formData: FormData) {
     repository.setStudentStatus(classroomId, studentId, status),
   );
   revalidatePath(`/turmas/${classroomId}`);
+  const page = text(formData, "pagina");
+  const pageNumber = /^[1-9]\d{0,4}$/.test(page) ? Number(page) : 1;
+  const suffix = pageNumber > 1 && pageNumber <= 10_000 ? `?pagina=${pageNumber}` : "";
   goTo(
-    `/turmas/${classroomId}`,
+    `/turmas/${classroomId}${suffix}`,
     status === "removed" ? "aluno-removido" : "aluno-readmitido",
   );
 }

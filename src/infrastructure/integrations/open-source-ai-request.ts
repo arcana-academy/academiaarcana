@@ -91,7 +91,7 @@ export function validateOpenSourceAiRequest(
 
 export type BoundedJsonResult =
   | { readonly ok: true; readonly value: unknown }
-  | { readonly ok: false; readonly status: 400 | 413 };
+  | { readonly ok: false; readonly status: 400 | 408 | 413 };
 
 /** Reads JSON with a hard stream limit; Content-Length alone is not trusted. */
 export async function readBoundedJsonRequest(
@@ -105,35 +105,43 @@ export async function readBoundedJsonRequest(
   if (!request.body) return { ok: false, status: 400 };
 
   const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // A deadline covers the entire stream, not just each individual chunk.
+  const read = async (): Promise<BoundedJsonResult> => {
+    const chunks: Uint8Array[] = [];
+    let total = 0;
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        return { ok: false, status: 413 };
-      }
+      if (total > maxBytes) return { ok: false, status: 413 };
       chunks.push(value);
     }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    try {
+      return { ok: true, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) };
+    } catch {
+      return { ok: false, status: 400 };
+    }
+  };
+  try {
+    return await Promise.race([
+      read(),
+      new Promise<BoundedJsonResult>((resolve) => {
+        timer = setTimeout(() => resolve({ ok: false, status: 408 }), 10_000);
+      }),
+    ]);
   } catch {
     return { ok: false, status: 400 };
   } finally {
-    reader.releaseLock();
-  }
-
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  try {
-    return { ok: true, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) };
-  } catch {
-    return { ok: false, status: 400 };
+    if (timer !== undefined) clearTimeout(timer);
+    // A malicious stream's cancel promise can itself hang. Do not await it.
+    void reader.cancel().catch(() => undefined);
+    try { reader.releaseLock(); } catch { /* pending reads are cancelled */ }
   }
 }

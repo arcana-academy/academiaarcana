@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readBoundedJsonRequest } from "@/infrastructure/integrations/open-source-ai-request";
 
 import { consumeApiRateLimit } from "@/application/security/api-rate-limit";
 import {
@@ -19,15 +20,15 @@ const FeedbackSchema = z.object({
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
 export async function POST(request: Request) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
+  // Limit bytes before parsing, including chunked uploads without Content-Length.
+  const parsed = await readBoundedJsonRequest(request, 16 * 1024);
+  if (!parsed.ok) {
     return NextResponse.json(
-      { error: "Revise os campos do formulário." },
-      { status: 400, headers: NO_STORE_HEADERS },
+      { error: parsed.status === 413 ? "Solicitação excede o limite permitido." : parsed.status === 408 ? "A leitura da solicitação expirou." : "Revise os campos do formulário." },
+      { status: parsed.status, headers: NO_STORE_HEADERS },
     );
   }
+  const body = parsed.value;
 
   try {
     const input = FeedbackSchema.parse(body);

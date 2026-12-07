@@ -153,6 +153,7 @@ export class SupabaseClassroomRepository {
   async getClassroom(
     classroomId: string,
     memberId: string,
+    studentPage = 1,
   ): Promise<ClassroomDetail | null> {
     const { data, error } = await this.supabase
       .from("classroom_members")
@@ -173,19 +174,22 @@ export class SupabaseClassroomRepository {
     if (!summary || !room) return null;
 
     const students =
-      summary.role === "teacher" ? await this.listStudents(classroomId) : [];
+      summary.role === "teacher" ? await this.listStudents(classroomId, studentPage) : [];
     return { ...summary, isOwner: room.owner_id === memberId, students };
   }
 
   /** Alunos da turma, na ordem de entrada. O RLS só libera para quem ensina. */
-  private async listStudents(classroomId: string): Promise<ClassroomStudent[]> {
+  private async listStudents(classroomId: string, page: number): Promise<ClassroomStudent[]> {
+    const safePage = Number.isSafeInteger(page) && page >= 1 && page <= 10_000 ? page : 1;
+    const offset = (safePage - 1) * MAX_STUDENTS;
     const { data, error } = await this.supabase
       .from("classroom_members")
       .select("member_id, membership_role, status, joined_at")
       .eq("classroom_id", classroomId)
       .eq("membership_role", "student")
       .order("joined_at", { ascending: true })
-      .limit(MAX_STUDENTS);
+      .order("member_id", { ascending: true })
+      .range(offset, offset + MAX_STUDENTS - 1);
 
     failIfError(error);
     return ((data ?? []) as MemberRow[]).map((member) => ({

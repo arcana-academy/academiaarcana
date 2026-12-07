@@ -11,7 +11,7 @@ function queryReturning(results: Result[]) {
   const make = () => {
     const result = results.shift() ?? { data: null, error: null };
     const builder: Record<string, unknown> = {};
-    for (const method of ["select", "eq", "order", "limit"]) {
+    for (const method of ["select", "eq", "order", "limit", "range"]) {
       builder[method] = (...args: unknown[]) => {
         calls.push([method, args]);
         return builder;
@@ -66,6 +66,8 @@ describe("SupabaseClassroomRepository", () => {
       teacherQuery as unknown as SupabaseClient,
     ).getClassroom("room-1", "teacher-1");
     expect(asTeacher).toMatchObject({ isOwner: true, students: [{ memberId: "s-1", status: "active" }] });
+    expect(teacherQuery.calls).toContainEqual(["range", [0, 499]]);
+    expect(teacherQuery.calls).toContainEqual(["order", ["member_id", { ascending: true }]]);
     // Vínculo lido só desta turma, desta pessoa e ativo; alunos só desta turma.
     expect(teacherQuery.calls.filter(([method]) => method === "eq")).toEqual([
       ["eq", ["classroom_id", "room-1"]],
@@ -83,6 +85,15 @@ describe("SupabaseClassroomRepository", () => {
     ).getClassroom("room-1", "s-1");
     expect(asStudent).toMatchObject({ isOwner: false, joinCode: null, students: [] });
     expect(studentQuery.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("busca páginas posteriores de alunos com intervalo estável", async () => {
+    const query = queryReturning([
+      { data: { membership_role: "teacher", status: "active", joined_at: "2026-12-06T10:00:00Z", classrooms: room }, error: null },
+      { data: [], error: null },
+    ]);
+    await new SupabaseClassroomRepository(query as unknown as SupabaseClient).getClassroom("room-1", "teacher-1", 2);
+    expect(query.calls).toContainEqual(["range", [500, 999]]);
   });
 
   it("detalhe devolve null quando a pessoa não está ativa na turma", async () => {

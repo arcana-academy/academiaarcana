@@ -120,10 +120,13 @@ describe("Turmas", () => {
     expect(screen.getByRole("button", { name: "Sair da turma" })).toBeInTheDocument();
   });
 
-  it("avisa quando a lista de alunos chega ao limite", async () => {
+  it("oferece navegação para alunos além do primeiro lote", async () => {
     getClassroom.mockResolvedValue(teacherRoom);
-    render(await TurmaPage({ params: Promise.resolve({ id: ROOM }) }));
-    expect(screen.getByText("Mostrando os primeiros 2 alunos, em ordem de entrada.")).toBeInTheDocument();
+    render(await TurmaPage({ params: Promise.resolve({ id: ROOM }), searchParams: Promise.resolve({ pagina: "2" }) }));
+    expect(getClassroom).toHaveBeenCalledWith(ROOM, "user-1", 2);
+    expect(screen.getByRole("link", { name: "Página anterior" })).toHaveAttribute("href", `/turmas/${ROOM}?pagina=1`);
+    expect(screen.getByRole("link", { name: "Próxima página" })).toHaveAttribute("href", `/turmas/${ROOM}?pagina=3`);
+    expect(screen.getByRole("button", { name: "Remover Aluno 3" })).toBeInTheDocument();
   });
 
   it("falha ao ler a turma mostra aviso e oferece tentar de novo, sem detalhes internos", async () => {

@@ -15,7 +15,7 @@ import {
   getValidMicrosoftSharePointCredentials,
   MICROSOFT_SHAREPOINT_CREDENTIALS_COOKIE,
 } from "@/infrastructure/integrations/microsoft-sharepoint";
-import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user";
+import { getAuthenticatedUserClaims } from "@/lib/auth/get-authenticated-user-claims";
 import { consumeApiRateLimit } from "@/application/security/api-rate-limit";
 import { SupabaseApiRateLimitRepository } from "@/infrastructure/supabase/security/api-rate-limit-repository";
 import { apiRateLimitResponse } from "@/lib/http/api-rate-limit-response";
@@ -691,7 +691,12 @@ function agentErrorResponse(error: unknown): JsonErrorResponse {
  * comparação de fontes), sempre com rate limiting.
  */
 export async function POST(request: Request) {
-  const claims = await requireAuthenticatedUser();
+  const claims = await getAuthenticatedUserClaims();
+  if (!claims?.sub) {
+    return NextResponse.json({ error: "Autenticação necessária." }, {
+      status: 401, headers: { "Cache-Control": "no-store" },
+    });
+  }
 
   const validated = await validateRequest(request);
   if (!validated.ok) {

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { readBoundedJsonRequest } from "@/infrastructure/integrations/open-source-ai-request";
 
 import {
   createTrelloCard,
@@ -6,6 +8,18 @@ import {
   updateTrelloCard,
 } from "@/infrastructure/integrations/trello";
 import { getTrelloCredentialsContext } from "../_lib";
+
+const shortText = z.string().trim().min(1).max(500);
+const optionalText = z.string().max(16_000).optional();
+const createSchema = z.object({
+  listId: shortText, name: shortText, description: optionalText,
+  due: z.string().max(100).nullable().optional(),
+});
+const updateSchema = z.object({
+  cardId: shortText, name: shortText.optional(), description: optionalText,
+  due: z.string().max(100).nullable().optional(), listId: shortText.optional(),
+  closed: z.boolean().optional(),
+});
 
 export const dynamic = "force-dynamic";
 
@@ -41,13 +55,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = (await request.json().catch(() => null)) as
-    | { listId?: string; name?: string; description?: string; due?: string | null }
-    | null;
-
-  if (!body?.listId?.trim() || !body?.name?.trim()) {
-    return NextResponse.json({ error: "list_id_and_name_required" }, { status: 400 });
-  }
+  const parsed = await readBoundedJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: "invalid_request" }, { status: parsed.status });
+  const result = createSchema.safeParse(parsed.value);
+  if (!result.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  const body = result.data;
 
   try {
     const result = await createTrelloCard(credentials.accessToken, {
@@ -71,20 +83,11 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const body = (await request.json().catch(() => null)) as
-    | {
-        cardId?: string;
-        name?: string;
-        description?: string;
-        due?: string | null;
-        listId?: string;
-        closed?: boolean;
-      }
-    | null;
-
-  if (!body?.cardId?.trim()) {
-    return NextResponse.json({ error: "card_id_required" }, { status: 400 });
-  }
+  const parsed = await readBoundedJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: "invalid_request" }, { status: parsed.status });
+  const result = updateSchema.safeParse(parsed.value);
+  if (!result.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  const body = result.data;
 
   try {
     const result = await updateTrelloCard(credentials.accessToken, body.cardId, body);

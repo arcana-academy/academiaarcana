@@ -94,6 +94,40 @@ select set_config(
 );
 set local role authenticated;
 
+-- AA-008: exercise the actual trigger and the same CAS predicate as the app.
+select extensions.is(
+  (select revision from public.pages where id = '40000000-0000-4000-8000-000000000001'),
+  0::bigint, 'nova página começa na revisão zero'
+);
+update public.pages set revision = 999, position = 10
+where id = '40000000-0000-4000-8000-000000000001';
+select extensions.is(
+  (select revision from public.pages where id = '40000000-0000-4000-8000-000000000001'),
+  0::bigint, 'reordenação não altera a revisão e revisão enviada é ignorada'
+);
+update public.pages set position = 0
+where id = '40000000-0000-4000-8000-000000000001';
+with updated as (
+  update public.pages set title = 'Saved', revision = 999
+  where id = '40000000-0000-4000-8000-000000000001' and revision = 0
+  returning id
+)
+select extensions.is((select count(*) from updated), 1::bigint, 'primeiro CAS grava');
+with updated as (
+  update public.pages set title = 'Stale'
+  where id = '40000000-0000-4000-8000-000000000001' and revision = 0
+  returning id
+)
+select extensions.is((select count(*) from updated), 0::bigint, 'CAS antigo não sobrescreve');
+select extensions.is(
+  (select revision from public.pages where id = '40000000-0000-4000-8000-000000000001'),
+  1::bigint, 'gatilho controla revisão de alteração de conteúdo'
+);
+select extensions.is(
+  (select title from public.pages where id = '40000000-0000-4000-8000-000000000001'),
+  'Saved', 'conteúdo salvo é preservado após CAS antigo'
+);
+
 select set_config(
   'move_test.result',
   public.move_workspace_page(
