@@ -31,6 +31,15 @@ export { resetVolatileWorkspaceDraftsForTests } from "./workspace-draft-store";
 
 type WorkspaceTree = Parameters<typeof Workspace>[0]["tree"];
 
+/** Items persisted by the one-step page shortcut. */
+export type QuickPageResult = {
+  notebook: Notebook;
+  notebookCreated: boolean;
+  chapter: Chapter;
+  chapterCreated: boolean;
+  page: Page;
+};
+
 /** Snapshot the selection and draft authorizing an asynchronous creation. */
 type CreationOrigin = {
   selection: WorkspaceState;
@@ -77,6 +86,12 @@ type WorkspaceShellProps = {
   onCreateNotebook: (input: { grimoireId: string; title: string }) => Promise<Notebook>;
   onCreateChapter: (input: { notebookId: string; title: string }) => Promise<Chapter>;
   onCreatePage: (input: { chapterId: string; title: string }) => Promise<Page>;
+  /** Optional one-step path: creates missing "Geral" levels and the page. */
+  onCreateQuickPage?: (input: {
+    grimoireId: string;
+    notebookId: string | null;
+    title: string;
+  }) => Promise<QuickPageResult>;
   onMovePage: (input: {
     id: string;
     direction: "up" | "down";
@@ -162,6 +177,7 @@ export function WorkspaceShell({
   onCreateNotebook,
   onCreateChapter,
   onCreatePage,
+  onCreateQuickPage,
   onMovePage,
   onDeletePage,
   onSavePage,
@@ -627,6 +643,43 @@ export function WorkspaceShell({
     return created;
   };
 
+  /** Create a page in one step, adding any new "Geral" notebook/chapter locally. */
+  const createQuickPage = onCreateQuickPage
+    ? async (input: { grimoireId: string; notebookId: string | null; title: string }) => {
+      if (!mayLeave()) throw new Error("Navegação cancelada para preservar o rascunho.");
+      const origin = captureCreationOrigin();
+      const result = await onCreateQuickPage(input);
+      const { notebook, chapter, page } = result;
+      if (result.notebookCreated) {
+        setCreatedNotebooks((current) => ({
+          ...current,
+          [notebook.grimoireId]: [
+            ...(current[notebook.grimoireId] ?? []),
+            { ...notebook, chapters: [] },
+          ],
+        }));
+      }
+      if (result.chapterCreated) {
+        setCreatedChapters((current) => ({
+          ...current,
+          [chapter.notebookId]: [...(current[chapter.notebookId] ?? []), { ...chapter, pages: [] }],
+        }));
+      }
+      setCreatedPages((current) => ({
+        ...current,
+        [page.chapterId]: [...(current[page.chapterId] ?? []), page],
+      }));
+      setPages((current) => ({ ...current, [page.id]: page }));
+      selectAfterCreation(origin, () => ({
+        grimoireId: notebook.grimoireId,
+        notebookId: notebook.id,
+        chapterId: chapter.id,
+        pageId: page.id,
+      }));
+      return page;
+    }
+    : undefined;
+
   /** Move the selected page one position and update both affected local positions. */
   const movePage = async (direction: "up" | "down") => {
     if (!selectedPage) return;
@@ -741,6 +794,7 @@ export function WorkspaceShell({
       onCreateNotebook={createNotebook}
       onCreateChapter={createChapter}
       onCreatePage={createPage}
+      onCreateQuickPage={createQuickPage}
       onMovePage={handleMovePage}
       onDeletePage={deletePage}
       onSavePage={savePage}

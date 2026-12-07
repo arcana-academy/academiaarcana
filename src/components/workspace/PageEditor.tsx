@@ -155,14 +155,23 @@ type PageBlocksProps = {
   blockKeys: string[];
   onChange: (index: number, changes: Partial<PageBlock>) => void;
   onAccessibilityChange: (index: number, changes: NonNullable<PageBlock["accessibility"]>) => void;
+  /** Adds the first text block from the empty state. */
+  onStartWriting?: () => void;
 };
 
 /** Render page blocks while keeping block editing separate from PageEditor orchestration. */
-function PageBlocks({ blocks, blockKeys, onChange, onAccessibilityChange }: PageBlocksProps) {
+function PageBlocks({ blocks, blockKeys, onChange, onAccessibilityChange, onStartWriting }: PageBlocksProps) {
   return (
     <div role="group" aria-label="Blocos da página">
       {blocks.length === 0 ? (
-        <p>Esta página ainda não possui conteúdo.</p>
+        <div className="workspace-page-empty">
+          <p>Esta página ainda não possui conteúdo.</p>
+          {onStartWriting ? (
+            <button type="button" className="aa-button aa-button-primary" onClick={onStartWriting}>
+              Começar a escrever
+            </button>
+          ) : null}
+        </div>
       ) : (
         blocks.map((block, index) => (
           <div key={blockKeys[index]} className="workspace-page-block">
@@ -171,6 +180,9 @@ function PageBlocks({ blocks, blockKeys, onChange, onAccessibilityChange }: Page
             </label>
             <textarea
               id={`workspace-page-block-${index}`}
+              className="workspace-page-block-text"
+              rows={8}
+              placeholder={index === 0 ? "Escreva aqui seu resumo, suas anotações ou ideias…" : "Continue escrevendo…"}
               value={block.content}
               onChange={(event) => onChange(index, { content: event.target.value })}
             />
@@ -797,6 +809,25 @@ export function PageEditor({
 
       <ReadingToolbar />
 
+      <PageBlocks
+        blocks={content.blocks}
+        blockKeys={blockKeys}
+        onChange={updateBlock}
+        onAccessibilityChange={updateAccessibility}
+        onStartWriting={addBlock}
+      />
+
+
+      <div className="workspace-page-primary-actions">
+        <button type="button" disabled={saveIsPending} onClick={save} className="aa-button aa-button-primary">
+          {getSaveLabel(status)}
+        </button>
+        <button type="button" onClick={addBlock} className="aa-button aa-button-secondary">
+          Adicionar bloco
+        </button>
+      </div>
+      <PageSaveStatus status={status} conflictOpen={conflictOpen} />
+
       <section aria-label="Modelos iniciais de página" className="workspace-page-template-controls">
         <label htmlFor="workspace-page-starter">Modelo inicial</label>
         <select
@@ -822,19 +853,15 @@ export function PageEditor({
         </p>
       </section>
 
-      <PageBlocks
-        blocks={content.blocks}
-        blockKeys={blockKeys}
-        onChange={updateBlock}
-        onAccessibilityChange={updateAccessibility}
-      />
-
-      <details className="workspace-reading-preview-disclosure">
-        <summary>Ver prévia de leitura acessível (rascunho local)</summary>
-        <AccessiblePageReadingPreview content={content} />
+      <details className="workspace-page-copies-disclosure" open={saveIsPending || undefined}>
+        <summary>Baixar uma cópia ou ver a prévia acessível</summary>
+        <details className="workspace-reading-preview-disclosure">
+          <summary>Ver prévia de leitura acessível (rascunho local)</summary>
+          <AccessiblePageReadingPreview content={content} />
+        </details>
+        <AccessiblePageTextExport title={title} content={content} />
+        <AccessiblePageStructuredExport title={title} content={content} />
       </details>
-      <AccessiblePageTextExport title={title} content={content} />
-      <AccessiblePageStructuredExport title={title} content={content} />
       {saveIsPending ? (
         <section aria-label="Recuperação manual do rascunho">
           <p role="status" className="aa-state-copy">
@@ -855,14 +882,6 @@ export function PageEditor({
           )}
         </section>
       ) : null}
-
-      <button type="button" onClick={addBlock}>
-        Adicionar bloco
-      </button>
-
-      <button type="button" disabled={saveIsPending} onClick={save}>
-        {getSaveLabel(status)}
-      </button>
       <button
         type="button"
         className="aa-button aa-button-secondary"
@@ -956,7 +975,6 @@ export function PageEditor({
         onDelete={onDelete}
       />
 
-      <PageSaveStatus status={status} conflictOpen={conflictOpen} />
     </article>
   );
 }

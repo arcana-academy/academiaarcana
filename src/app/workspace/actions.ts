@@ -137,9 +137,10 @@ export async function createWorkspacePage(
     id: globalThis.crypto.randomUUID(),
     chapterId: input.chapterId,
     title,
+    // Start with one empty text block so the learner can write right away.
     content: {
       type: "document",
-      blocks: [],
+      blocks: [{ type: "paragraph", content: "" }],
     },
     position,
     createdAt: now,
@@ -381,4 +382,79 @@ export async function renameWorkspaceChapter(
   });
   revalidateLearningViews("learning-hierarchy-changed");
   return updated;
+}
+
+type CreateQuickPageInput = {
+  grimoireId: string;
+  notebookId: string | null;
+  title: string;
+};
+
+export type QuickPageResult = {
+  notebook: Notebook;
+  notebookCreated: boolean;
+  chapter: Chapter;
+  chapterCreated: boolean;
+  page: Page;
+};
+
+/** Default name for levels created by the one-step page shortcut. */
+const QUICK_LEVEL_TITLE = "Geral";
+
+/**
+ * Create a page in one step from a selected grimoire or notebook.
+ * A missing notebook/chapter is reused when one named "Geral" exists, otherwise
+ * created with that name. Ownership stays enforced by RLS on every insert, and a
+ * notebook from another grimoire is refused.
+ */
+export async function createWorkspaceQuickPage(
+  input: CreateQuickPageInput,
+): Promise<QuickPageResult> {
+  await requireAuthenticatedUser();
+
+  const title = input.title.trim();
+  if (!title) {
+    throw new Error("O título da página é obrigatório.");
+  }
+
+  const supabase = await createClient();
+  const notebookRepository = createNotebookRepository(
+    supabase as unknown as Parameters<typeof createNotebookRepository>[0],
+  );
+
+  let notebook: Notebook | null = null;
+  let notebookCreated = false;
+  if (input.notebookId) {
+    notebook = await notebookRepository.getById(input.notebookId);
+    if (!notebook || notebook.grimoireId !== input.grimoireId) {
+      throw new Error("Caderno não encontrado.");
+    }
+  } else {
+    const notebooks = await notebookRepository.listByGrimoire(input.grimoireId);
+    notebook = notebooks.find((item) => item.title === QUICK_LEVEL_TITLE) ?? null;
+    if (!notebook) {
+      notebook = await createWorkspaceNotebook({
+        grimoireId: input.grimoireId,
+        title: QUICK_LEVEL_TITLE,
+      });
+      notebookCreated = true;
+    }
+  }
+
+  const chapterRepository = createChapterRepository(
+    supabase as unknown as Parameters<typeof createChapterRepository>[0],
+  );
+  const chapters = notebookCreated ? [] : await chapterRepository.listByNotebook(notebook.id);
+  let chapter = chapters.find((item) => item.title === QUICK_LEVEL_TITLE) ?? null;
+  let chapterCreated = false;
+  if (!chapter) {
+    chapter = await createWorkspaceChapter({
+      notebookId: notebook.id,
+      title: QUICK_LEVEL_TITLE,
+    });
+    chapterCreated = true;
+  }
+
+  const page = await createWorkspacePage({ chapterId: chapter.id, title });
+  return { notebook, notebookCreated, chapter, chapterCreated, page };
 }
