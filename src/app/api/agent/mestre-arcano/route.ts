@@ -619,45 +619,60 @@ async function executeSourceComparison(
   });
 }
 
+type TerminalComparisonReservation = Exclude<
+  ComparisonReservation,
+  { state: "started" }
+>;
+type TerminalComparisonState = TerminalComparisonReservation["state"];
+
+const comparisonReservationResponseBuilders: Record<
+  TerminalComparisonState,
+  (reservation: TerminalComparisonReservation) => JsonErrorResponse
+> = {
+  conflict: () =>
+    NextResponse.json(
+      { error: "Esta chave já foi usada para outra comparação." },
+      { status: 409, headers: { "Cache-Control": "no-store" } },
+    ),
+  pending: () =>
+    NextResponse.json(
+      { error: "Comparação em andamento ou resultado ainda indisponível. Tente novamente com a mesma chave." },
+      {
+        status: 409,
+        headers: {
+          "Cache-Control": "no-store",
+          "Idempotency-Status": "pending",
+          "Retry-After": "2",
+        },
+      },
+    ),
+  capacity: () =>
+    NextResponse.json(
+      { error: "Não foi possível iniciar outra comparação agora. Tente novamente mais tarde." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    ),
+  completed: (reservation) => {
+    const completed = reservation as Extract<
+      ComparisonReservation,
+      { state: "completed" }
+    >;
+    return NextResponse.json(completed.body, {
+      status: completed.status,
+      headers: {
+        "Cache-Control": "no-store",
+        "Idempotency-Status": "completed",
+        ...(completed.retryAfter ? { "Retry-After": completed.retryAfter } : {}),
+      },
+    });
+  },
+};
+
 /** Return the HTTP response for a reservation that does not need execution. */
 function comparisonReservationResponse(
   reservation: ComparisonReservation,
 ): JsonErrorResponse | null {
-  switch (reservation.state) {
-    case "conflict":
-      return NextResponse.json(
-        { error: "Esta chave já foi usada para outra comparação." },
-        { status: 409, headers: { "Cache-Control": "no-store" } },
-      );
-    case "pending":
-      return NextResponse.json(
-        { error: "Comparação em andamento ou resultado ainda indisponível. Tente novamente com a mesma chave." },
-        {
-          status: 409,
-          headers: {
-            "Cache-Control": "no-store",
-            "Idempotency-Status": "pending",
-            "Retry-After": "2",
-          },
-        },
-      );
-    case "capacity":
-      return NextResponse.json(
-        { error: "Não foi possível iniciar outra comparação agora. Tente novamente mais tarde." },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      );
-    case "completed":
-      return NextResponse.json(reservation.body, {
-        status: reservation.status,
-        headers: {
-          "Cache-Control": "no-store",
-          "Idempotency-Status": "completed",
-          ...(reservation.retryAfter ? { "Retry-After": reservation.retryAfter } : {}),
-        },
-      });
-    case "started":
-      return null;
-  }
+  if (reservation.state === "started") return null;
+  return comparisonReservationResponseBuilders[reservation.state](reservation);
 }
 
 /** A failed reservation or persistence is fail-closed: never repeat a possibly billed call. */

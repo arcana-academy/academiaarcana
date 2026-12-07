@@ -204,19 +204,12 @@ type PageBlockAccessibilityProps = Pick<
   index: number;
 };
 
-/** Render the non-content settings and alternative text for one block. */
-function PageBlockAccessibility({
-  block,
-  index,
-  onChange,
-  onAccessibilityChange,
-}: PageBlockAccessibilityProps) {
-  const isImageBlock = block.type === "image";
-  const isDecorativeImage = isImageBlock && block.accessibility?.decorative === true;
+type PageBlockControlProps = PageBlockAccessibilityProps;
 
+/** Choose the known block type while preserving historical values. */
+function PageBlockTypeControl({ block, index, onChange }: PageBlockControlProps) {
   return (
-    <details className="workspace-block-accessibility">
-      <summary>Acessibilidade do bloco {index + 1}</summary>
+    <>
       <label htmlFor={`workspace-block-kind-${index}`}>
         Tipo do bloco {index + 1}
       </label>
@@ -233,47 +226,103 @@ function PageBlockAccessibility({
           <option key={id} value={id}>{label}</option>
         ))}
       </select>
-      {isImageBlock ? (
-        <label htmlFor={`workspace-block-decorative-${index}`}>
-          <input
-            id={`workspace-block-decorative-${index}`}
-            type="checkbox"
-            checked={isDecorativeImage}
-            onChange={(event) =>
-              onAccessibilityChange(index, {
-                decorative: event.target.checked,
-                ...(event.target.checked ? { description: "" } : {}),
-              })
-            }
-          />
-          Imagem decorativa (sem informação essencial)
-        </label>
-      ) : null}
-      {isDecorativeImage ? (
-        <p>Imagens decorativas não devem comunicar informações essenciais.</p>
-      ) : (
-        <>
-          <label htmlFor={`workspace-block-description-${index}`}>
-            {accessibilityFieldLabel(block.type)}
-          </label>
-          <textarea
-            id={`workspace-block-description-${index}`}
-            value={block.accessibility?.description ?? ""}
-            onChange={(event) =>
-              onAccessibilityChange(index, {
-                description: event.target.value,
-                decorative: false,
-              })
-            }
-          />
-        </>
-      )}
-      {block.type !== "paragraph" ? (
-        <p>
-          Os blocos de mídia armazenam referências textuais e alternativas.
-          Este editor ainda não envia nem reproduz arquivos.
-        </p>
-      ) : null}
+    </>
+  );
+}
+
+/** Offer the decorative-image control only for image blocks. */
+function PageBlockDecorativeControl({
+  block,
+  index,
+  onAccessibilityChange,
+}: PageBlockControlProps) {
+  if (block.type !== "image") return null;
+  return (
+    <label htmlFor={`workspace-block-decorative-${index}`}>
+      <input
+        id={`workspace-block-decorative-${index}`}
+        type="checkbox"
+        checked={block.accessibility?.decorative === true}
+        onChange={(event) =>
+          onAccessibilityChange(index, {
+            decorative: event.target.checked,
+            ...(event.target.checked ? { description: "" } : {}),
+          })
+        }
+      />
+      Imagem decorativa (sem informação essencial)
+    </label>
+  );
+}
+
+/** Render the appropriate alternative-text control or decorative-image notice. */
+function PageBlockAlternativeText({
+  block,
+  index,
+  onAccessibilityChange,
+}: PageBlockControlProps) {
+  if (block.type === "image" && block.accessibility?.decorative === true) {
+    return <p>Imagens decorativas não devem comunicar informações essenciais.</p>;
+  }
+  return (
+    <>
+      <label htmlFor={`workspace-block-description-${index}`}>
+        {accessibilityFieldLabel(block.type)}
+      </label>
+      <textarea
+        id={`workspace-block-description-${index}`}
+        value={block.accessibility?.description ?? ""}
+        onChange={(event) =>
+          onAccessibilityChange(index, {
+            description: event.target.value,
+            decorative: false,
+          })
+        }
+      />
+    </>
+  );
+}
+
+/** Explain the media-block limitation without changing the block's stored content. */
+function PageBlockMediaNote({ block }: Pick<PageBlockControlProps, "block">) {
+  if (block.type === "paragraph") return null;
+  return (
+    <p>
+      Os blocos de mídia armazenam referências textuais e alternativas.
+      Este editor ainda não envia nem reproduz arquivos.
+    </p>
+  );
+}
+
+/** Render the accessibility settings for one page block. */
+function PageBlockAccessibility({
+  block,
+  index,
+  onChange,
+  onAccessibilityChange,
+}: PageBlockAccessibilityProps) {
+  return (
+    <details className="workspace-block-accessibility">
+      <summary>Acessibilidade do bloco {index + 1}</summary>
+      <PageBlockTypeControl
+        block={block}
+        index={index}
+        onChange={onChange}
+        onAccessibilityChange={onAccessibilityChange}
+      />
+      <PageBlockDecorativeControl
+        block={block}
+        index={index}
+        onChange={onChange}
+        onAccessibilityChange={onAccessibilityChange}
+      />
+      <PageBlockAlternativeText
+        block={block}
+        index={index}
+        onChange={onChange}
+        onAccessibilityChange={onAccessibilityChange}
+      />
+      <PageBlockMediaNote block={block} />
     </details>
   );
 }

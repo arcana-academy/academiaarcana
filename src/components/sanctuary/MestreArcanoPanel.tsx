@@ -103,17 +103,35 @@ async function hashComparisonPayload(
 
 type StoredComparisonKey = { fingerprint: string; key: string };
 
+/** Narrow untrusted JSON to a plain object before reading its fields. */
+function isStoredComparisonRecord(
+  value: unknown,
+): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Check that the stored request still belongs to the current source fingerprint. */
+function hasMatchingComparisonFingerprint(
+  stored: Record<string, unknown>,
+  fingerprint: string,
+): boolean {
+  return stored.fingerprint === fingerprint;
+}
+
+/** Accept only keys supported by the server's idempotency contract. */
+function isValidStoredComparisonKey(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9._~-]{1,128}$/.test(value);
+}
+
 /** Validate stored data before reusing a pending comparison key. */
 function isStoredComparisonKey(
   value: unknown,
   fingerprint: string,
 ): value is StoredComparisonKey {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const stored = value as Record<string, unknown>;
   return (
-    stored.fingerprint === fingerprint &&
-    typeof stored.key === "string" &&
-    /^[A-Za-z0-9._~-]{1,128}$/.test(stored.key)
+    isStoredComparisonRecord(value) &&
+    hasMatchingComparisonFingerprint(value, fingerprint) &&
+    isValidStoredComparisonKey(value.key)
   );
 }
 
@@ -178,17 +196,18 @@ function isUncertainComparisonResponse(
   );
 }
 
-/**
- * Sends one request. A null result means only that a legacy instance rejected
- * validation before quota/model access, so the caller may retry once safely.
- */
-async function sendMestreArcanoRequest(
-  body: Record<string, unknown>,
+type MestreArcanoTransportResult = {
+  response: Response;
+  payload: AgentResponse | null;
+};
+
+/** Fetch and parse one request, preserving uncertainty for idempotent retries. */
+async function fetchMestreArcanoResponse(
   fallbackError: string,
   idempotencyKey: string | undefined,
   headers: Record<string, string>,
   serializedBody: string,
-): Promise<string | null> {
+): Promise<MestreArcanoTransportResult> {
   let response: Response;
   try {
     response = await fetch("/api/agent/mestre-arcano", {
@@ -200,8 +219,17 @@ async function sendMestreArcanoRequest(
     if (idempotencyKey) throw new UncertainComparisonError(fallbackError);
     throw error;
   }
+  return { response, payload: await parseAgentResponse(response) };
+}
 
-  const payload = await parseAgentResponse(response);
+/** Translate a parsed response into output, a safe legacy retry, or an error. */
+function resolveMestreArcanoResponse(
+  body: Record<string, unknown>,
+  fallbackError: string,
+  idempotencyKey: string | undefined,
+  response: Response,
+  payload: AgentResponse | null,
+): string | null {
   if (hasAgentOutput(response, payload)) return payload.output;
   if (isLegacyRolloutValidation(body, response, payload)) return null;
 
@@ -210,6 +238,29 @@ async function sendMestreArcanoRequest(
     throw new UncertainComparisonError(error.message);
   }
   throw error;
+}
+
+/** Execute one request attempt and return null only for safe legacy validation retries. */
+async function sendMestreArcanoRequest(
+  body: Record<string, unknown>,
+  fallbackError: string,
+  idempotencyKey: string | undefined,
+  headers: Record<string, string>,
+  serializedBody: string,
+): Promise<string | null> {
+  const { response, payload } = await fetchMestreArcanoResponse(
+    fallbackError,
+    idempotencyKey,
+    headers,
+    serializedBody,
+  );
+  return resolveMestreArcanoResponse(
+    body,
+    fallbackError,
+    idempotencyKey,
+    response,
+    payload,
+  );
 }
 
 /**
