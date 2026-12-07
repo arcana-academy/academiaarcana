@@ -1,3 +1,5 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 const { getUser } = vi.hoisted(() => ({ getUser: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({ auth: { getUser } })),
@@ -7,7 +9,6 @@ beforeEach(() => {
   getUser.mockResolvedValue({ data: { user: { id: "synthetic-user" } }, error: null });
 });
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getIntegrationStatusSnapshot } = vi.hoisted(() => ({
   getIntegrationStatusSnapshot: vi.fn(),
