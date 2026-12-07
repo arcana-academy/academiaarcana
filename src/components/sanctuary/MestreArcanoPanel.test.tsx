@@ -123,7 +123,7 @@ describe("MestreArcanoPanel", () => {
     fireEvent.click(button);
     await screen.findByText("Não foi possível comparar as fontes.");
     // Edita antes de qualquer resposta definitiva para exercitar o reset da chave incerta.
-    fireEvent.change(a, { target: { value: "A modificado" } });
+    fireEvent.change(firstSourceInput, { target: { value: "A modificado" } });
     fireEvent.click(button);
     await screen.findByText("Nova comparação");
     const firstKey = readIdempotencyKey(fetchMock.mock.calls[0]);
