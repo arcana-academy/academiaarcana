@@ -90,9 +90,9 @@ it("keeps the existing Render service on the same command without taking ownersh
   const adoption = readFileSync(path.join(__dirname, "../../render-existing.yaml"), "utf8");
   assert.equal(verifyLiveBuildContract(service(), adoption), true);
   assert.doesNotMatch(adoption, /envVars:|envVarGroups:|fromGroup:/);
-  assert.match(adoption, /^    plan: free$/m);
-  assert.match(adoption, /^    region: ohio$/m);
-  assert.match(adoption, /^    branch: main$/m);
-  assert.match(adoption, /^    name: academiaarcana$/m);
-  assert.match(adoption, /^    repo: https:\/\/github\.com\/arcana-academy\/academiaarcana$/m);
+  assert.match(adoption, /^ {4}plan: free$/m);
+  assert.match(adoption, /^ {4}region: ohio$/m);
+  assert.match(adoption, /^ {4}branch: main$/m);
+  assert.match(adoption, /^ {4}name: academiaarcana$/m);
+  assert.match(adoption, /^ {4}repo: https:\/\/github\.com\/arcana-academy\/academiaarcana$/m);
 });

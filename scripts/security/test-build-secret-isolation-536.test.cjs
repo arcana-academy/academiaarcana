@@ -74,6 +74,9 @@ describe("P0 #536 build secret isolation fail-closed contract", () => {
 describe("Render isolated build entry point", () => {
   const entry = path.join(__dirname, "render-build-536.sh");
 
+  const marker = require("node:crypto").randomUUID();
+
+  /** Simulates each build tool and fails on any inherited synthetic marker. */
   function runFixture(t, { rejectGuard = false, localFile = false } = {}) {
     const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "render-536-"));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -81,7 +84,7 @@ describe("Render isolated build entry point", () => {
     for (const name of ["npm", "node"]) {
       fs.writeFileSync(path.join(dir, name), `#!/bin/sh
 set -eu
-if env | grep -q 'private-canary'; then exit 31; fi
+if env | grep -Fq '${marker}'; then exit 31; fi
 test "$NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY" = "public example"
 test "$NPM_CONFIG_IGNORE_SCRIPTS" = true
 test -d "$HOME"
@@ -93,14 +96,14 @@ ${rejectGuard ? "exit 42" : ""}
       cwd: dir,
       encoding: "utf8",
       env: {
-        PATH: dir + ":/usr/bin:/bin",
-        HOME: "private-canary",
-        OPENAI_API_KEY: "private-canary",
-        RENDER_INTERNAL_TOKEN: "private-canary",
-        NEXT_PUBLIC_UNREVIEWED: "private-canary",
-        NODE_OPTIONS: "private-canary",
-        NPM_CONFIG_USERCONFIG: "private-canary",
-        NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+        PATH: `${dir}:/usr/bin:/bin`,
+        HOME: marker,
+        OPENAI_API_KEY: marker,
+        RENDER_INTERNAL_TOKEN: marker,
+        NEXT_PUBLIC_UNREVIEWED: marker,
+        NODE_OPTIONS: marker,
+        NPM_CONFIG_USERCONFIG: marker,
+        NEXT_PUBLIC_SUPABASE_URL: "https://project.example",
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-test-only",
         NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY: "public example",
       },
@@ -111,7 +114,7 @@ ${rejectGuard ? "exit 42" : ""}
   it("isolates every tool and runs the guard before installation", (t) => {
     const run = runFixture(t);
     assert.equal(run.status, 0);
-    assert.doesNotMatch(run.stderr + run.stdout, /private-canary/);
+    assert.equal((run.stderr + run.stdout).includes(marker), false);
     assert.deepEqual(run.stdout.trim().split("\n"), [
       guard,
       "node scripts/verify-public-runtime-config.mjs",
