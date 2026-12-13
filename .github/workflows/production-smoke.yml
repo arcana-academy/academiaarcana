@@ -269,98 +269,35 @@ jobs:
           console.log("Production Content Security Policy regression contract is healthy.");
           NODE
 
-      - name: Check integration status contract
+      - name: Check integration diagnostics stay protected
         shell: bash
         run: |
           set -euo pipefail
           base_url="https://academiaarcana.onrender.com"
 
-          curl -fsS --max-time 20 "${base_url}/api/integrations/status" -o /tmp/integration-status.json
+          # Since PR #916 the integration diagnostics require a signed-in
+          # session. An anonymous request must be refused, never served.
+          # The response content is covered by
+          # src/app/api/integrations/status/route.test.ts and the E2E suite.
+          status="$(curl -sS --max-time 20 -D /tmp/integration-status.headers \
+            -o /tmp/integration-status.json -w "%{http_code}" \
+            "${base_url}/api/integrations/status")"
+          if [ "$status" != "401" ]; then
+            echo "Anonymous integration diagnostics returned HTTP ${status}; expected 401." >&2
+            exit 1
+          fi
 
           node <<'NODE'
           const fs = require("fs");
           const body = JSON.parse(fs.readFileSync("/tmp/integration-status.json", "utf8"));
+          const headers = fs.readFileSync("/tmp/integration-status.headers", "utf8");
 
-          if (!Number.isInteger(body.catalogSize) || body.catalogSize < 1) {
-            throw new Error("Invalid catalogSize: " + body.catalogSize);
+          if (body.error !== "authentication_required" || Object.keys(body).length !== 1) {
+            throw new Error("Anonymous integration diagnostics must return only authentication_required.");
+          }
+          if (!/^cache-control:\s*private,\s*no-store\s*$/im.test(headers)) {
+            throw new Error("Anonymous integration diagnostics must not be cacheable.");
           }
 
-          if (body.connectedCount !== 1 || body.errorCount !== 0) {
-            throw new Error(
-              `Unexpected integration counts: connected=${body.connectedCount}, error=${body.errorCount}`,
-            );
-          }
-
-          const github = body.entries?.find((entry) => entry.name === "GitHub");
-          if (
-            github?.status !== "connected" ||
-            github?.verification?.repository !== "arcana-academy/academiaarcana"
-          ) {
-            throw new Error("GitHub runtime verification contract failed.");
-          }
-
-          const dictionary = body.entries?.find(
-            (entry) => entry.name === "A-Z Dictionary",
-          );
-          if (
-            dictionary?.status !== "catalogued" ||
-            dictionary?.chatgptAppUrl !==
-              "https://chatgpt.com/plugins/plugin_asdk_app_6960e92ebfa481918f4ccff0c8b219db" ||
-            dictionary?.verification !== null
-          ) {
-            throw new Error("A-Z Dictionary bridge contract failed.");
-          }
-
-          const spotify = body.entries?.find(
-            (entry) => entry.name === "Spotify",
-          );
-          if (
-            spotify?.status !== "catalogued" ||
-            spotify?.chatgptAppUrl !==
-              "https://chatgpt.com/plugins/plugin_asdk_app_68de829bf7648191acd70a907364c67c" ||
-            spotify?.verification !== null
-          ) {
-            throw new Error("Spotify bridge contract failed.");
-          }
-
-          const tarot = body.entries.find(
-            (entry) => entry.name === "Tarot",
-          );
-          if (
-            tarot.status !== "catalogued" ||
-            tarot.executionMode !== "catalog-only" ||
-            tarot.chatgptAppUrl !==
-              "https://chatgpt.com/plugins/plugin_asdk_app_6943a2c078b0819188de39e4fe168d9b" ||
-            tarot.verification !== null
-          ) {
-            throw new Error("Tarot bridge contract failed.");
-          }
-
-          const webResearchProviders = body.serverRuntimeIntegrations ?? [];
-          if (
-            webResearchProviders.length !== 2 ||
-            !webResearchProviders.every(
-              (entry) =>
-                entry.status === "catalogued" &&
-                entry.executionMode === "runtime" &&
-                entry.verification === null &&
-                ["parallel-web-research", "exa-web-research"].includes(entry.providerId),
-            )
-          ) {
-            throw new Error("Web research provider contract failed.");
-          }
-
-          const bridgedEntries = body.entries.filter(
-            (entry) => typeof entry.chatgptAppUrl === "string",
-          );
-          if (bridgedEntries.some(
-            (entry) =>
-              !entry.chatgptAppUrl.startsWith("https://chatgpt.com/") ||
-              entry.status !== "catalogued" ||
-              entry.verification !== null,
-          )) {
-            throw new Error("ChatGPT bridge security contract failed.");
-          }
-
-          console.log("Production integration status contract is healthy.");
+          console.log("Production integration diagnostics are protected.");
           NODE
