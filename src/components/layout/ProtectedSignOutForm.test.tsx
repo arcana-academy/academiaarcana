@@ -47,18 +47,18 @@ describe("ProtectedSignOutForm", () => {
     render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
     startRoutineReview();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    const confirm = screen.getByRole("button", { name: /Já conferi — sair desta sessão/ });
+    const confirm = screen.getByRole("button", { name: /Já conferi — sair desta sessão/u });
     expect(confirm).toBeDisabled();
-    fireEvent.click(screen.getByRole("radio", { name: /Já conferi minhas outras abas/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Já conferi minhas outras abas/u }));
     expect(confirm).toBeEnabled();
   });
 
   it("offers exactly one way to cancel the review", () => {
     render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
     startRoutineReview();
-    expect(screen.getAllByRole("button", { name: /Cancelar|Voltar para verificar/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /Cancelar|Voltar para verificar/u })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Sair de todos os dispositivos" }));
-    expect(screen.getAllByRole("button", { name: /Cancelar|Voltar para verificar/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /Cancelar|Voltar para verificar/u })).toHaveLength(1);
   });
 
   it("blocks everyday logout when another page has a pending draft", () => {
@@ -226,7 +226,7 @@ describe("ProtectedSignOutForm", () => {
   });
 
   it("does not end this browser's session twice on a double click", async () => {
-    let resolve: (value: unknown) => void = () => {};
+    let resolve: ((value: unknown) => void) | undefined;
     mocks.endLocalBrowserSession.mockImplementationOnce(() => new Promise(r => { resolve = r; }));
     render(<ProtectedSignOutForm subjectId={null} sessionId={null} />);
     fireEvent.click(screen.getByRole("button", { name: /Entrar novamente/u }));
@@ -234,7 +234,7 @@ describe("ProtectedSignOutForm", () => {
     expect(busy).toBeDisabled();
     fireEvent.click(busy);
     expect(mocks.endLocalBrowserSession).toHaveBeenCalledTimes(1);
-    resolve({ status: "ended" });
+    resolve?.({ status: "ended" });
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
   });
 

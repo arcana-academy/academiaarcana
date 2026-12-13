@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ getAll: mocks.cookieGetAll, delete: mocks.cookieDelete }),
+  cookies: () => Promise.resolve({ getAll: mocks.cookieGetAll, delete: mocks.cookieDelete }),
 }));
 import { endLocalBrowserSession, signOut } from "./actions";
 

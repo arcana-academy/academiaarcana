@@ -159,6 +159,10 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
     }
   }
 
+  /**
+   * "Entrar novamente": ends only this browser's session (never other devices) and
+   * always takes the person to login, even if ending the session fails.
+   */
   async function leaveUnverifiedSession() {
     if (leavingUnverified) return;
     setLeavingUnverified(true);
@@ -182,7 +186,7 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
           antes de continuar, porque ele pode se perder ao entrar novamente.
         </p>
         <button className="aa-button aa-button-ghost aa-button-sm" type="button"
-          onClick={() => { void leaveUnverifiedSession(); }}
+          onClick={() => { leaveUnverifiedSession().catch(() => undefined); }}
           disabled={leavingUnverified} aria-busy={leavingUnverified}>
           {leavingUnverified ? "Saindo deste navegador…" : "Entrar novamente"}
         </button>
