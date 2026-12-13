@@ -908,3 +908,26 @@
   - #594/#595 aguardam decisões humanas (custódia e revisores);
   - publicar em produção as atualizações já no `main` só com autorização específica.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+---
+
+## 13/12/2026 — auditoria completa (12/12) e itens autorizados: deploy, backup e PRs antigos
+
+- [DOC, 13/12/2026] **Autorização da Fundadora** ("Autorizado tudo", 23:34 UTC), sobre a lista do relatório de auditoria: (1) deploy único da `main` `8006528` e registro no CHECKPOINT; (2) preparar backup manual gratuito do banco; (3) fechar os PRs antigos superados; (4) decisões de estratégia (visibilidade do repositório e arquivamento dos repositórios que não fazem parte da Academia) ficaram para confirmação. Custo incremental pago: `R$ 0,00`.
+- [EXEC, 12/12/2026] **Auditoria somente leitura** (relatório na pasta do projeto Claude: `auditoria/AUDITORIA-COMPLETA-V01-DRAFT-20261212.md`): na `main` `8006528`, `tsc` 0 erros, `eslint` 0, `vitest` 326 arquivos / 2.340 testes aprovados, `next build` ok (Node 24.22.3); Supabase Free com 35 migrações (0 pendentes) e 19 tabelas públicas com RLS; axe em 7 páginas públicas (computador e celular) com 0 violações WCAG A/AA. QA oficial segue `NOT_RUN`.
+- [EXEC, Render, 13/12/2026] **Item 1 já atendido antes desta sessão:** produção em `22d84c7` (deploy `dep-dcevucvf3r2c73f8eehg`, 13/12 02:15 UTC), que contém `8006528`. `/api/health` e `/api/ready` (`supabase: ok`) conferidos às 23:3x UTC. **Nenhum novo deploy feito.** A `main` atual (`4b59ed60`) está à frente da produção com dependências (#929, #930 Next 16.5.1, #933, #945), CLI do Supabase (#950), correção do smoke (#943) e registros; publicar isso exige autorização própria.
+- [EXEC, conector Supabase, 13/12/2026] **Item 2 — backup manual gratuito:** primeira cópia somente leitura das tabelas `public` com dados (2 `grimoires`, 2 `notebooks`; as outras 17 vazias; `storage` 0 objetos), salva na pasta privada do projeto Claude (`backup/2026-12-13/`), sem contas nem senhas. Procedimento e opções em `backup/COMO-FAZER-BACKUP-GRATUITO-V01-DRAFT-20261213.md` (mesma pasta). Nada foi gravado no repositório público. A estrutura do banco já está versionada em `supabase/migrations`.
+- [REPO, GitHub, 13/12/2026] **Item 3 — 7 PRs antigos fechados como superados** (reabríveis, nenhuma branch apagada):
+  - `#844` e `#846`: posse de dados/contratos de IA já conciliados pelo `#845` (incorporado no `#927`) e leitura limitada de requisições pelo `#919` (no `#922`).
+  - `#847`: candidato integrado do MVP de 07/11 (data vencida); a parte ainda única é a mesma do `#842`, que fica aberto.
+  - `#848`: candidatura de primeiro acesso pessoal de 01/11, superada pelo fluxo atual de deploy (#536) e cadastro 16+.
+  - `#852`: CTAs da landing antiga, removida no redesenho do `#900`.
+  - `#865`: demonstração sintética do MVP; os indicadores pedagógicos já entraram pelo `#864`.
+  - `#867`: SEC-01–04; os arquivos novos (`same-origin-redirect`, testes de redirecionamento OAuth) já existem na `main`.
+  - **Mantidos abertos:** `#842` (2 migrações de evidência objetiva ainda não incorporadas, ligadas a AA-012; precisa de lote próprio com rebase), `#849`/`#850` (CAPTCHA, lote próprio), `#863` (PostHog, bloqueado por LGPD) e `#932`/`#946` (Dependabot).
+- [DOC, 13/12/2026] **Item 4 — decisão da Fundadora** ("Autorizado", 23:39 UTC): manter o repositório oficial público e arquivar `support-arcana-foundation`, `eve-slack-agent`, `eve-coding-agent-template` e `flask-python-boilerplate`. **Arquivamento não executado:** a escrita em configurações de repositório é recusada pelo acesso desta sessão (HTTP 403); passos enviados à Fundadora para fazer no GitHub.
+- [DOC, 13/12/2026] **Nova autorização da Fundadora** ("Autorizado", 23:41 UTC, em resposta à pergunta sobre publicar a `main` atual): publicação da `main` `4b59ed60` no Render.
+- [EXEC, Render, 13/12/2026] **Ação externa:** deploy manual `dep-dcfiqbtg1s2s73ao35p0` (commit `4b59ed608a09709ab472099b0a8e8d869aa8cc3b`), iniciado 23:41:35 UTC, **`live` às 23:43:29 UTC**. CI da `main` nesse commit: 6 checks obrigatórios aprovados antes da publicação.
+- [EXEC, 13/12/2026] **Verificação depois da publicação:** `/api/health` informa `revision` `4b59ed60…`; `/api/ready` com `supabase: ok`; `/`, `/login`, `/cadastro`, `/privacidade` `200`; `/workspace`, `/santuario`, `/turmas` `307` (login); `/api/integrations/status` agora `401` sem login. Axe (WCAG A/AA) em 7 páginas públicas, computador e celular: 0 violações. QA oficial segue `NOT_RUN`.
+- **Rollback:** *Rollback* no painel do Render para `dep-dcevucvf3r2c73f8eehg` (`22d84c7`).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
