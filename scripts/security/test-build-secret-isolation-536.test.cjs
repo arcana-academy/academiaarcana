@@ -8,6 +8,8 @@ const { describe, it } = require("node:test");
 const guardPath = path.join(__dirname, "assert-build-secret-isolation-536.cjs");
 const { isSensitiveName, exposedNames, verify } = require(guardPath);
 const root = path.resolve(__dirname, "../..");
+const { randomUUID } = require("node:crypto");
+const publicFixture = randomUUID();
 
 describe("P0 #536 build secret isolation fail-closed contract", () => {
   it("accepts only explicit browser-public keys and nonsensitive build controls", () => {
@@ -17,8 +19,8 @@ describe("P0 #536 build secret isolation fail-closed contract", () => {
     verify({
       NODE_ENV: "production",
       NEXT_PUBLIC_SUPABASE_URL: "https://project.example",
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-test-only",
-      NEXT_PUBLIC_HONEYBADGER_API_KEY: "public-test-only",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicFixture,
+      NEXT_PUBLIC_HONEYBADGER_API_KEY: publicFixture,
       NPM_CONFIG_IGNORE_SCRIPTS: "true",
     });
   });
@@ -48,7 +50,7 @@ describe("P0 #536 build secret isolation fail-closed contract", () => {
   });
 
   it("never prints the synthetic credential name or value on failure", () => {
-    const marker = "sensitive-canary-never-print";
+    const marker = randomUUID();
     const run = spawnSync(process.execPath, [guardPath], {
       env: { NODE_ENV: "production", OPENAI_API_KEY: marker },
       encoding: "utf8",
@@ -74,7 +76,7 @@ describe("P0 #536 build secret isolation fail-closed contract", () => {
 describe("Render isolated build entry point", () => {
   const entry = path.join(__dirname, "render-build-536.sh");
 
-  const marker = require("node:crypto").randomUUID();
+  const marker = randomUUID();
 
   /** Simulates each build tool and fails on any inherited synthetic marker. */
   function runFixture(t, { rejectGuard = false, localFile = false } = {}) {
@@ -85,7 +87,8 @@ describe("Render isolated build entry point", () => {
       fs.writeFileSync(path.join(dir, name), `#!/bin/sh
 set -eu
 if env | grep -Fq '${marker}'; then exit 31; fi
-test "$NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY" = "public example"
+test "$NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY" = "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+test -n "$NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY"
 test "$NPM_CONFIG_IGNORE_SCRIPTS" = true
 test -d "$HOME"
 echo "${name} $*"
@@ -104,8 +107,8 @@ ${rejectGuard ? "exit 42" : ""}
         NODE_OPTIONS: marker,
         NPM_CONFIG_USERCONFIG: marker,
         NEXT_PUBLIC_SUPABASE_URL: "https://project.example",
-        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-test-only",
-        NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY: "public example",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicFixture,
+        NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY: publicFixture,
       },
     });
   }
