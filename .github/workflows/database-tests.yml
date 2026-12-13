@@ -16,6 +16,11 @@ concurrency:
   group: database-tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
+env:
+  # Supabase CLI v3 envia telemetria ao PostHog por padrão; desligada (LGPD, sem terceiros).
+  SUPABASE_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+
 jobs:
   database:
     name: Database Tests
@@ -38,7 +43,7 @@ jobs:
         id: setup_supabase_cli
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: 2.118.0
+          version: 3.6.0
 
       - name: Start local Supabase
         id: start_local_supabase
@@ -50,82 +55,82 @@ jobs:
 
       - name: Run gamification database tests
         id: gamification_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/gamification_atomic.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/gamification_atomic.test.sql
 
       - name: Run workspace page movement database tests
         id: workspace_movement_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/move_workspace_page_test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/move_workspace_page_test.sql
 
       - name: Run focus and social privilege database tests
         id: focus_social_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/focus_social_privileges.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/focus_social_privileges.test.sql
 
       - name: Run friend connection block and status transition RLS tests
         id: friend_connection_block_rls_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/friend_connections_block_rls.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/friend_connections_block_rls.test.sql
 
       - name: Run P0 authorization and RLS behavior tests
         id: authorization_rls_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/authorization_rls_p0.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/authorization_rls_p0.test.sql
 
       - name: Run isolated teacher-class authorization contract tests (Ciclo 16)
         id: teacher_class_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/teacher_class_contract_c16.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/teacher_class_contract_c16.test.sql
 
       - name: Run classrooms and mentorship (lote 1) database tests
         id: classrooms_mentorships_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/classrooms_mentorships_v1.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/classrooms_mentorships_v1.test.sql
 
       - name: Run classroom join rate limit (lote 2) database tests
         id: classroom_join_rate_limit_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/classroom_join_rate_limit.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/classroom_join_rate_limit.test.sql
 
       - name: Run classroom hardening (lote 3) database tests
         id: classroom_hardening_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/classroom_hardening.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/classroom_hardening.test.sql
 
       - name: Run Feedback Hub database privilege tests
         id: feedback_privileges_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/feedback_hub_privileges.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/feedback_hub_privileges.test.sql
 
       - name: Test Feedback deletion cascade only in disposable local database
         id: feedback_cascade_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/feedback_fk_cascade_p0.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/feedback_fk_cascade_p0.test.sql
 
       - name: Run integration credential security tests
         id: integration_credentials_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/integration_credentials_security.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/integration_credentials_security.test.sql
 
       - name: Run external document source privilege tests
         id: external_document_sources_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/external_document_sources_privileges.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/external_document_sources_privileges.test.sql
 
       - name: Run P1 educational core database tests
         id: educational_core_privileges_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/educational_core_p1_privileges.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/educational_core_p1_privileges.test.sql
 
       - name: Run P1 educational core RLS and atomicity tests
         id: educational_core_rls_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/educational_core_p1_rls.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/educational_core_p1_rls.test.sql
 
       - name: Run P1.5 objective evidence privilege tests
         id: objective_evidence_privileges_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/educational_objective_evidence_p15_privileges.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/educational_objective_evidence_p15_privileges.test.sql
 
       - name: Run P1.5 objective evidence RLS and RPC tests
         id: objective_evidence_rls_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/educational_objective_evidence_p15_rls.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/educational_objective_evidence_p15_rls.test.sql
 
       - name: Run Mestre Arcano comparison idempotency database tests
         id: mestre_comparison_idempotency_tests
-        run: supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/mestre_comparison_idempotency.test.sql
+        run: supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/mestre_comparison_idempotency.test.sql
 
       - name: Run durable open-source AI rate-limit tests
         id: ai_rate_limit_tests
         run: |
           log_file="$RUNNER_TEMP/ai-rate-limit-pgtap.log"
           set +e
-          supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/open_source_ai_rate_limits.test.sql >"$log_file" 2>&1
+          supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/open_source_ai_rate_limits.test.sql >"$log_file" 2>&1
           result=$?
           set -e
           cat "$log_file"
@@ -148,7 +153,7 @@ jobs:
         run: |
           log_file="$RUNNER_TEMP/api-rate-limit-pgtap.log"
           set +e
-          supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/api_rate_limit.test.sql >"$log_file" 2>&1
+          supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/api_rate_limit.test.sql >"$log_file" 2>&1
           result=$?
           set -e
           cat "$log_file"
@@ -171,7 +176,7 @@ jobs:
         run: |
           log_file="$RUNNER_TEMP/grimoire-cover-storage-pgtap.log"
           set +e
-          supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/grimoire_covers_storage_rls.test.sql >"$log_file" 2>&1
+          supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/grimoire_covers_storage_rls.test.sql >"$log_file" 2>&1
           result=$?
           set -e
           cat "$log_file"

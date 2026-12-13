@@ -71,11 +71,16 @@ chromium`) before `npm run test:e2e`.
 Database tests run in a separate workflow using Docker and the Supabase CLI:
 
 ```bash
+# Supabase CLI v3 sends usage telemetry to PostHog by default; keep it off.
+export SUPABASE_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
 npx supabase db start
 npx supabase migration up --local --include-all
-npx supabase test db --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/<test-file>.sql
+npx supabase test db --yes --db-url "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" supabase/tests/database/<test-file>.sql
 npx supabase stop
 ```
+
+With CLI v3, `test db --db-url` asks for confirmation; `--yes` answers it for
+the disposable local database only. Never use `--yes` against a remote project.
 
 Use a disposable local database only; see `.github/workflows/database-tests.yml`
 for the individual test files and the pinned CI CLI version. Applying migrations
