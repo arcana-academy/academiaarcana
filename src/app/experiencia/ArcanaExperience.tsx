@@ -59,18 +59,11 @@ function timeLabel(seconds: number) {
   return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
 }
 
-/**
- * Safe, public, synthetic experience. No database, session, external API or
- * privileged server action is reachable from this component.
- */
-export function ArcanaExperience() {
-  const storedRaw = useSyncExternalStore(subscribeToDemoStore, getBrowserDemoSnapshot, getServerDemoSnapshot);
-  const { missions, focusSessions } = readDemoSnapshot(storedRaw);
-  const [title, setTitle] = useState("");
+/** Controla a contagem local da demonstração, inclusive quando a aba fica oculta. */
+function useDemoFocus(setNotice: (message: string) => void) {
   const [duration, setDuration] = useState(DEFAULT_DURATION);
   const [remainingMs, setRemainingMs] = useState(DEFAULT_DURATION * 1000);
   const [deadline, setDeadline] = useState<number | null>(null);
-  const [notice, setNotice] = useState("");
   const running = deadline !== null;
   const seconds = Math.ceil(remainingMs / 1000);
 
@@ -95,7 +88,7 @@ export function ArcanaExperience() {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [deadline]);
+  }, [deadline, setNotice]);
 
   /** Pausa ou retoma o foco preservando frações de segundo. */
   function toggleFocus() {
@@ -115,6 +108,63 @@ export function ArcanaExperience() {
     setRemainingMs(nextDuration * 1000);
     setNotice("");
   }
+
+  return { duration, remainingMs, running, seconds, toggleFocus, resetFocus };
+}
+
+/** Mostra as durações disponíveis e os controles da sessão em curso. */
+function FocusControls({ focus, onRegister }: {
+  focus: ReturnType<typeof useDemoFocus>;
+  onRegister: () => void;
+}) {
+  const { duration, remainingMs, running, seconds, toggleFocus, resetFocus } = focus;
+  const paused = !running && seconds < duration && seconds > 0;
+  let actionLabel = "Começar foco";
+  if (paused) actionLabel = "Retomar foco";
+  if (running) actionLabel = "Pausar";
+
+  return (
+    <>
+      <fieldset className={styles.durations} disabled={running || remainingMs !== duration * 1000}>
+        <legend>Duração do foco</legend>
+        {[5, 15, 25].map((minutes) => (
+          <button
+            key={minutes}
+            type="button"
+            aria-pressed={duration === minutes * 60}
+            onClick={() => resetFocus(minutes * 60)}
+          >
+            {minutes} min
+          </button>
+        ))}
+      </fieldset>
+      <div className={styles.clock} role="timer" aria-label={"Tempo restante: " + timeLabel(seconds)} aria-live="off">{timeLabel(seconds)}</div>
+      <div className={styles.focusActions}>
+        <button type="button" className={styles.primaryButton} onClick={toggleFocus} disabled={seconds === 0}>
+          {running ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
+          {actionLabel}
+        </button>
+        <button type="button" className={styles.secondaryButton} onClick={() => resetFocus()}>Reiniciar tempo</button>
+      </div>
+      <button type="button" className={styles.registerButton} onClick={onRegister} disabled={seconds === duration}>
+        Registrar esta sessão
+      </button>
+      <div className={styles.note}>{seconds === 0 ? "Tempo concluído! Clique em “Registrar esta sessão” para salvar seu progresso." : "Você pode registrar uma sessão breve. Para mudar a duração, reinicie o tempo."}</div>
+    </>
+  );
+}
+
+/**
+ * Safe, public, synthetic experience. No database, session, external API or
+ * privileged server action is reachable from this component.
+ */
+export function ArcanaExperience() {
+  const storedRaw = useSyncExternalStore(subscribeToDemoStore, getBrowserDemoSnapshot, getServerDemoSnapshot);
+  const { missions, focusSessions } = readDemoSnapshot(storedRaw);
+  const [title, setTitle] = useState("");
+  const [notice, setNotice] = useState("");
+  const focus = useDemoFocus(setNotice);
+  const { seconds, duration, resetFocus } = focus;
 
   const progress = getDemoProgress(missions, focusSessions);
   const allDone = progress.total > 0 && progress.completed === progress.total;
@@ -226,31 +276,7 @@ export function ArcanaExperience() {
               <div><p className={styles.kicker}>Foco · presença</p><h2 id="demo-focus-title">Um momento de concentração</h2></div>
             </div>
             <p className={styles.muted}>Um período curto de estudo, sem cobrança por interrupções.</p>
-            <fieldset className={styles.durations} disabled={running || remainingMs !== duration * 1000}>
-              <legend>Duração do foco</legend>
-              {[5, 15, 25].map((minutes) => (
-                <button
-                  key={minutes}
-                  type="button"
-                  aria-pressed={duration === minutes * 60}
-                  onClick={() => resetFocus(minutes * 60)}
-                >
-                  {minutes} min
-                </button>
-              ))}
-            </fieldset>
-            <div className={styles.clock} role="timer" aria-label={"Tempo restante: " + timeLabel(seconds)} aria-live="off">{timeLabel(seconds)}</div>
-            <div className={styles.focusActions}>
-              <button type="button" className={styles.primaryButton} onClick={toggleFocus} disabled={seconds === 0}>
-                {running ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
-                {running ? "Pausar" : seconds < duration && seconds > 0 ? "Retomar foco" : "Começar foco"}
-              </button>
-              <button type="button" className={styles.secondaryButton} onClick={() => resetFocus()}>Reiniciar tempo</button>
-            </div>
-            <button type="button" className={styles.registerButton} onClick={recordFocus} disabled={seconds === duration}>
-              Registrar esta sessão
-            </button>
-            <div className={styles.note}>{seconds === 0 ? "Tempo concluído! Clique em “Registrar esta sessão” para salvar seu progresso." : "Você pode registrar uma sessão breve. Para mudar a duração, reinicie o tempo."}</div>
+            <FocusControls focus={focus} onRegister={recordFocus} />
             <div className={styles.next}>
               <h3>Quer continuar estudando?</h3>
               <p>Crie uma conta para organizar seus estudos no Santuário. O progresso da demonstração fica separado da sua conta.</p>
