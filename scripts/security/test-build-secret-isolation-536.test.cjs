@@ -101,7 +101,7 @@ ${rejectGuard ? "exit 42" : ""}
         NODE_OPTIONS: "private-canary",
         NPM_CONFIG_USERCONFIG: "private-canary",
         NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
-        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_AAAAAAAAAA_BBBBBBBBBBB_CCCCCCCC",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-test-only",
         NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY: "public example",
       },
     });
