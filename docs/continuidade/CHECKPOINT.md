@@ -754,3 +754,30 @@
 - **Rollback:** no painel do Render, *Rollback* para o deploy `dep-dcau2p2vcj2c73b9q7t0` (`c844e33`); para voltar o comando de montagem, reverter o campo *Build Command* (o comando antigo voltaria a ser barrado pela trava).
 - **Pendências:** a #536 **não** está encerrada. O comando isolado limita a herança de variáveis na montagem; o encerramento ainda exige imagem pré-compilada ou fronteira equivalente, prova negativa e assinaturas (ver `docs/deployment/build-secret-isolation-536.md`). QA oficial continua `NOT_RUN`; AA-011 `HOLD`. As duas variáveis com nome fora do padrão vistas em `dep-dcevjnom7kps73cmgo0g` continuam sem identificação (não chegam mais à trava). Prévias antigas `#850`/`#863` no Render e PRs `#928`–`#933` seguem intocados.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — teste de produção corrigido e #536 encerrada por decisão da Fundadora
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:** (1) disparo manual do *Production Smoke* para `22d84c7` e comentário de evidência na #536, sem fechá-la; (2) correção do teste em PR em rascunho (`#943`), com merge depois que os checks obrigatórios passassem e novo disparo do *Production Smoke*; (3) fechar a #536 quando esse teste passasse, pelos critérios registrados na própria issue; (4) este registro em PR em rascunho. Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 1:** *Production Smoke* manual (execução `49133360298`, `expected_revision` `22d84c7`): aprovado em revisão, alias, health, readiness, rotas públicas e CSP. **Falhou** só no passo do diagnóstico de integrações (HTTP `401`). Causa: o teste estava desatualizado. Desde o `#916`, `/api/integrations/status` exige login e responde `401` com `{"error":"authentication_required"}` e `Cache-Control: private, no-store`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 2:** comentário de evidência na #536 (marcador `AA-536-ISOLATED-BUILD-LIVE-EVIDENCE-20261213`).
+- [REPO, 13/12/2026] **Arquivo alterado no `#943`:** `.github/workflows/production-smoke.yml`. O passo antigo de contrato das integrações foi trocado por *Check integration diagnostics stay protected*, que exige `401`, corpo só com `authentication_required` e resposta não armazenável em cache. O conteúdo do diagnóstico continua coberto por `src/app/api/integrations/status/route.test.ts`.
+- [EXEC, 13/12/2026] **Verificações locais do `#943`:**
+  - o passo novo, rodado contra produção: aprovado;
+  - `npx vitest run tests/infrastructure`: 11 arquivos, 212 testes aprovados;
+  - `route.test.ts`: 4/4 aprovados;
+  - `verify-deployment-platform.cjs` e `verify-canonical-infrastructure.cjs`: OK;
+  - YAML válido; `git diff --check` limpo.
+  - Não executados: `actionlint` (não instalado), build e E2E.
+- [REPO, GitHub, 13/12/2026] **Ação externa 3:** com todos os checks obrigatórios aprovados e `mergeable_state` `clean`, o PR `#943` foi marcado como pronto e **mesclado por squash** → `main` **`3426084c72b0e9aea732ed085ca6078b2e950610`**.
+- [REPO, GitHub, 13/12/2026] **Ação externa 4:** *Production Smoke* manual no `main` `3426084` (execução `49134812798`, `expected_revision` `22d84c7`): **success** em todos os passos, inclusive o novo. A produção continua em `22d84c7`; o `#943` mudou só o workflow, sem nova publicação.
+- [REPO, GitHub, 13/12/2026] **Ação externa 5:** comentário de encerramento na #536 (marcador `AA-536-CLOSURE-20261213`) e **issue #536 fechada** como `completed`, por decisão da Fundadora.
+- **Pendências fora da #536:**
+  - o caminho mais rigoroso (imagem pré-montada, revisão independente) segue nas issues #594 (custódia OCI, possível custo → avaliar `BLOCKED-COST`) e #595 (governança);
+  - as duas variáveis mascaradas da montagem antiga continuam sem identificação;
+  - prévias `#850`/`#863` e PRs `#928`–`#933` seguem intocados.
+- **Rollback:**
+  - teste: reverter o commit do `#943`;
+  - issue: reabrir a #536.
+  - Nada de produção, banco ou Render foi alterado neste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+- **Próximo passo:** a Fundadora escolhe a próxima frente (por exemplo: revisar os PRs `#928`–`#933`, investigar as variáveis mascaradas ou avaliar o custo da #594).
