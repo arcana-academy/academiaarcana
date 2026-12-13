@@ -257,8 +257,8 @@ describe("delivery infrastructure contract", () => {
 
     const env = releaseBlock(step, "env:", 8);
     const run = releaseRun(step);
-    expect(env).toMatch(/^\s*RELEASE_EVENT:\s*\x24\{\{ github\.event_name \}\}\s*$/m);
-    expect(env).toMatch(/^\s*RELEASE_REF:\s*\x24\{\{ github\.ref \}\}\s*$/m);
+    expect(env).toMatch(/^\s*RELEASE_EVENT:\s*\x24\{\{ github\.event_name \}\}\s*$/mu);
+    expect(env).toMatch(/^\s*RELEASE_REF:\s*\x24\{\{ github\.ref \}\}\s*$/mu);
     expect(run).toMatch(
       /elif \[ "\$RELEASE_EVENT" = "workflow_dispatch" \]; then\s+if \[ "\$RELEASE_REF" != "refs\/heads\/main" \]; then[\s\S]*?\bexit 1\s+fi/,
     );
@@ -272,7 +272,7 @@ describe("delivery infrastructure contract", () => {
     );
     const run = releaseRun(step);
     expect(run).toMatch(
-      /run_json="\$\(gh api "\/repos\/\x24\{GITHUB_REPOSITORY\}\/actions\/runs\/\x24\{run_id\}"\)"/,
+      /run_json="\$\(gh api "\/repos\/\x24\{GITHUB_REPOSITORY\}\/actions\/runs\/\x24\{run_id\}"\)"/u,
     );
     const filter = run.match(
       /\|\s*jq -e\s*\\\s*--arg revision "\$revision"\s*\\\s*--arg repository "\$GITHUB_REPOSITORY"\s+'([\s\S]*?)'\s*>\/dev\/null;\s*then/,
@@ -295,9 +295,9 @@ describe("delivery infrastructure contract", () => {
 
     const env = releaseBlock(step, "env:", 8);
     const run = releaseRun(step);
-    expect(env).toMatch(/^\s*EXPECTED_REVISION:\s*\x24\{\{ needs\.preflight\.outputs\.release_sha \}\}\s*$/m);
+    expect(env).toMatch(/^\s*EXPECTED_REVISION:\s*\x24\{\{ needs\.preflight\.outputs\.release_sha \}\}\s*$/mu);
     const download = run.match(
-      /^\s*curl --fail[^\n]*\\\s*--output \S+\s*\\\s*"https:\/\/raw\.githubusercontent\.com\/\x24\{GITHUB_REPOSITORY\}\/\x24\{EXPECTED_REVISION\}\/scripts\/security\/verify-render-image-target-536\.cjs"/m,
+      /^\s*curl --fail[^\n]*\\\s*--output \S+\s*\\\s*"https:\/\/raw\.githubusercontent\.com\/\x24\{GITHUB_REPOSITORY\}\/\x24\{EXPECTED_REVISION\}\/scripts\/security\/verify-render-image-target-536\.cjs"/mu,
     )?.[0] ?? "";
     expect(download).not.toBe("");
     expect(download).toMatch(/(?:^|\s)--max-redirs\s+0(?:\s|\\)/);
