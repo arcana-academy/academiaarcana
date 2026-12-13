@@ -50,11 +50,13 @@ function LandingHeader() {
   const menuButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen) return undefined;
     const mobile = window.matchMedia("(max-width: 53.75rem)");
+    /** Fecha o menu quando a navegação de desktop fica visível. */
     function closeOnResize() {
       if (!mobile.matches) setMenuOpen(false);
     }
+    /** Devolve o foco ao botão quando o usuário fecha o menu com Esc. */
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       setMenuOpen(false);

@@ -75,8 +75,9 @@ export function ArcanaExperience() {
   const seconds = Math.ceil(remainingMs / 1000);
 
   useEffect(() => {
-    if (deadline === null) return;
+    if (deadline === null) return undefined;
     let timer: number;
+    /** Recalcula o tempo pelo relógio ao voltar de uma aba suspensa. */
     const tick = () => {
       window.clearTimeout(timer);
       const left = Math.max(0, deadline - Date.now());
@@ -96,6 +97,7 @@ export function ArcanaExperience() {
     };
   }, [deadline]);
 
+  /** Pausa ou retoma o foco preservando frações de segundo. */
   function toggleFocus() {
     if (deadline === null) {
       setDeadline(Date.now() + remainingMs);
@@ -106,6 +108,7 @@ export function ArcanaExperience() {
     setNotice("");
   }
 
+  /** Reinicia o relógio sem registrar uma sessão ou conceder pontos. */
   function resetFocus(nextDuration = duration) {
     setDeadline(null);
     setDuration(nextDuration);
