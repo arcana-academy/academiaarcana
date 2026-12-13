@@ -20,7 +20,8 @@ function refuse() {
   throw new Error("P0 #536: Render build contract NOT VERIFIED; NO-GO.");
 }
 
-function declaredBuildCommand(renderYaml) {
+/** Accept only the audited build entry point and manual deployments. */
+const declaredBuildCommand = (renderYaml) => {
   if (typeof renderYaml !== "string") refuse();
   if (!/^\s*autoDeployTrigger:\s*"off"\s*$/m.test(renderYaml)) refuse();
   const directives = [...renderYaml.matchAll(/^\s*buildCommand:\s*(\S[^\r\n]*)\s*$/gm)];
@@ -28,7 +29,7 @@ function declaredBuildCommand(renderYaml) {
   const command = directives[0][1].trim();
   if (command !== ISOLATED_BUILD) refuse();
   return command;
-}
+};
 
 function verifyLiveBuildContract(service, renderYaml) {
   const declared = declaredBuildCommand(renderYaml);

@@ -36,10 +36,10 @@ const releaseBlock = (source: string, heading: string, indentation: number) => {
 };
 
 const releaseJob = (workflow: string, name: string) =>
-  releaseBlock(releaseBlock(workflow, "jobs:", 0), name + ":", 2);
+  releaseBlock(releaseBlock(workflow, "jobs:", 0), `${name}:`, 2);
 
 const releaseStep = (job: string, name: string) =>
-  releaseBlock(releaseBlock(job, "steps:", 4), "- name: " + name, 6);
+  releaseBlock(releaseBlock(job, "steps:", 4), `- name: ${name}`, 6);
 
 const releaseRun = (step: string) => releaseBlock(step, "run: |", 8);
 
@@ -94,7 +94,7 @@ describe("delivery infrastructure contract", () => {
       "false",
       '"false"',
       "'false'",
-      '${{ false }}',
+      `\${{ false }}`,
       "false # disabled",
     ]) {
       const config = [
@@ -112,7 +112,7 @@ describe("delivery infrastructure contract", () => {
       "true",
       '"true"',
       "'true'",
-      '${{ inputs.cancel_smoke }}',
+      `\${{ inputs.cancel_smoke }}`,
       "",
     ]) {
       const config = [
@@ -193,33 +193,33 @@ describe("delivery infrastructure contract", () => {
   it("validates workflow-derived production revisions before shell use", () => {
     const workflow = readRepoFile(".github/workflows/production-smoke.yml");
 
-    expect(workflow).toContain("EXPECTED_COMMIT: ${{ steps.expected.outputs.commit }}");
+    expect(workflow).toContain(`EXPECTED_COMMIT: \${{ steps.expected.outputs.commit }}`);
     expect(workflow).toContain('expected_commit="$EXPECTED_COMMIT"');
     expect(workflow).toContain('[[ "$expected" =~ ^[0-9a-f]{40}$ ]]');
     expect(workflow).toContain('if [ "$EVENT_NAME" = "workflow_run" ] && [ "$TRIGGER_WORKFLOW" = "Academia Arcana Image Release" ]; then');
-    expect(workflow).not.toContain('expected_commit="${{ steps.expected.outputs.commit }}"');
+    expect(workflow).not.toContain(`expected_commit="\${{ steps.expected.outputs.commit }}"`);
   });
 
   it("publishes only the image artifact built by a successful main Quality Gate", () => {
     const workflow = readRepoFile(".github/workflows/image-release.yml");
 
     expect(workflow).toContain('workflows: ["Academia Arcana Quality Gate"]');
-    expect(workflow).toContain('UPSTREAM_RESULT: ${{ github.event.workflow_run.conclusion }}');
+    expect(workflow).toContain(`UPSTREAM_RESULT: \${{ github.event.workflow_run.conclusion }}`);
     expect(workflow).toContain('[ "$UPSTREAM_RESULT" != "success" ]');
-    expect(workflow).toContain('UPSTREAM_EVENT: ${{ github.event.workflow_run.event }}');
+    expect(workflow).toContain(`UPSTREAM_EVENT: \${{ github.event.workflow_run.event }}`);
     expect(workflow).toContain('[ "$UPSTREAM_EVENT" != "push" ]');
-    expect(workflow).toContain('UPSTREAM_BRANCH: ${{ github.event.workflow_run.head_branch }}');
+    expect(workflow).toContain(`UPSTREAM_BRANCH: \${{ github.event.workflow_run.head_branch }}`);
     expect(workflow).toContain('[ "$UPSTREAM_BRANCH" != "main" ]');
-    expect(workflow).toContain('UPSTREAM_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}');
+    expect(workflow).toContain(`UPSTREAM_REPOSITORY: \${{ github.event.workflow_run.head_repository.full_name }}`);
     expect(workflow).toContain('[ "$UPSTREAM_REPOSITORY" != "$GITHUB_REPOSITORY" ]');
-    expect(workflow).toContain('UPSTREAM_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}');
+    expect(workflow).toContain(`UPSTREAM_ATTEMPT: \${{ github.event.workflow_run.run_attempt }}`);
     expect(workflow).toContain('[ "$UPSTREAM_ATTEMPT" != "1" ]');
     expect(workflow).toContain("queue: max");
     expect(workflow).toContain('[[ ! "$UPSTREAM_WORKFLOW_PATH" =~ ^\\.github/workflows/quality\\.yml(@(refs/heads/)?main)?$ ]]');
     expect(workflow).toContain('.path == ".github/workflows/quality.yml@main"');
     expect(workflow).toContain('.path == ".github/workflows/quality.yml@refs/heads/main"');
     expect(workflow).toContain("name: Require approved dispatch run ID after environment gate");
-    expect(workflow).toContain("APPROVED_RUN_ID: ${{ vars.RENDER_DEPLOY_APPROVED_RUN_ID }}");
+    expect(workflow).toContain(`APPROVED_RUN_ID: \${{ vars.RENDER_DEPLOY_APPROVED_RUN_ID }}`);
     expect(workflow).toContain('[ "$APPROVED_RUN_ID" != "$ACTUAL_RUN_ID" ]');
     expect(workflow).toContain("vars.GHCR_PUBLISH_APPROVED_SHA != ''");
     expect(workflow).toContain("vars.GHCR_PUBLISH_APPROVED_SHA == needs.preflight.outputs.release_sha");
@@ -227,18 +227,18 @@ describe("delivery infrastructure contract", () => {
     expect(workflow).toContain("Reject stale main revision before publishing");
     expect(workflow).toContain("Reject stale main revision before deployment");
     expect(workflow).toContain("node /tmp/aa-render-image-target-guard.cjs");
-    expect(workflow).toContain("RENDER_SERVICE_READ_API_KEY: ${{ secrets.RENDER_SERVICE_READ_API_KEY }}");
-    expect(workflow).toContain("RENDER_IMAGE_SERVICE_ID: ${{ vars.RENDER_IMAGE_SERVICE_ID }}");
+    expect(workflow).toContain(`RENDER_SERVICE_READ_API_KEY: \${{ secrets.RENDER_SERVICE_READ_API_KEY }}`);
+    expect(workflow).toContain(`RENDER_IMAGE_SERVICE_ID: \${{ vars.RENDER_IMAGE_SERVICE_ID }}`);
     expect(workflow).toContain("- name: Request Render image deployment");
     expect(workflow).not.toContain("--data-urlencode");
     expect(workflow).toContain("academiaarcana-deploy-request");
     expect(workflow).toContain("packages: write");
     expect(workflow).toContain("steps.publish_image.outputs.image_url");
     expect(workflow).toContain("UPSTREAM_RUN_ID:");
-    expect(workflow).toContain('unique_tag="${image}:${IMAGE_REVISION}-run-${UPSTREAM_RUN_ID}"');
+    expect(workflow).toContain(`unique_tag="\${image}:\${IMAGE_REVISION}-run-\${UPSTREAM_RUN_ID}"`);
     expect(workflow).toContain("digest: (sha256:[0-9a-f]{64})");
     expect(workflow).toContain("image_url=%s@%s");
-    expect(workflow).toContain("IMAGE_URL: ${{ needs.publish.outputs.image_url }}");
+    expect(workflow).toContain(`IMAGE_URL: \${{ needs.publish.outputs.image_url }}`);
     expect(workflow).toContain("vars.RENDER_IMAGE_DEPLOY_ENABLED == 'true'");
     expect(workflow).toContain("secrets.RENDER_DEPLOY_HOOK_URL");
     expect(workflow).not.toContain("docker build");
@@ -347,10 +347,10 @@ describe("delivery infrastructure contract", () => {
 
     expect(request).not.toBe("");
     expect(request).toMatch(/^\s*node \/tmp\/aa-render-image-target-guard\.cjs\s*$/m);
-    expect(request).toContain("RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}");
-    expect(request).toContain("RENDER_SERVICE_READ_API_KEY: ${{ secrets.RENDER_SERVICE_READ_API_KEY }}");
-    expect(request).toContain("RENDER_DEPLOY_API_KEY: ${{ secrets.RENDER_DEPLOY_API_KEY }}");
-    expect(request).toContain("RENDER_IMAGE_SERVICE_ID: ${{ vars.RENDER_IMAGE_SERVICE_ID }}");
+    expect(request).toContain(`RENDER_DEPLOY_HOOK_URL: \${{ secrets.RENDER_DEPLOY_HOOK_URL }}`);
+    expect(request).toContain(`RENDER_SERVICE_READ_API_KEY: \${{ secrets.RENDER_SERVICE_READ_API_KEY }}`);
+    expect(request).toContain(`RENDER_DEPLOY_API_KEY: \${{ secrets.RENDER_DEPLOY_API_KEY }}`);
+    expect(request).toContain(`RENDER_IMAGE_SERVICE_ID: \${{ vars.RENDER_IMAGE_SERVICE_ID }}`);
     expect(request).not.toMatch(/\bcurl\b/);
   });
 
@@ -377,7 +377,7 @@ describe("delivery infrastructure contract", () => {
     const quality = readRepoFile(".github/workflows/quality.yml");
     const upload = quality.split("      - name: Upload production image artifact\n")[1]
       ?.split("\n      - name:")[0] ?? "";
-    expect(upload).toContain('name: academiaarcana-image-${{ github.sha }}');
+    expect(upload).toContain(`name: academiaarcana-image-\${{ github.sha }}`);
     expect(upload).toMatch(/^\s*retention-days: 30\s*$/m);
     const instructions = readRepoFile("docs/deployment/render.md");
     expect(instructions).toContain("30-day promotion window");
