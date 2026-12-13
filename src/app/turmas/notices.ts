@@ -27,6 +27,21 @@ export const TURMAS_NOTICES = {
     tone: "error",
     text: "Esta turma está arquivada: não dá mais para remover ou readmitir alunos.",
   },
+  "mural-enviada": { tone: "success", text: "Mensagem publicada no mural da turma." },
+  "mural-apagada": { tone: "success", text: "Mensagem retirada do mural." },
+  "mural-denunciada": {
+    tone: "success",
+    text: "Denúncia enviada. Quem ensina na turma vai ver e decidir.",
+  },
+  "mural-invalido": { tone: "error", text: "Escreva a mensagem, com até 1000 caracteres." },
+  "mural-limite": {
+    tone: "error",
+    text: "Muitas mensagens seguidas. Aguarde um minuto e tente de novo.",
+  },
+  "mural-arquivado": {
+    tone: "error",
+    text: "Esta turma está arquivada: o mural só pode ser lido.",
+  },
   erro: { tone: "error", text: "Não foi possível concluir agora. Tente de novo em instantes." },
 } as const;
 

@@ -1,7 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 
-import { ClassroomArchivedError, MAX_CLASSROOMS, MAX_STUDENTS, SupabaseClassroomRepository } from "./classroom-repository";
+import {
+  BOARD_PAGE_SIZE,
+  BoardRateLimitError,
+  ClassroomArchivedError,
+  MAX_CLASSROOMS,
+  MAX_STUDENTS,
+  SupabaseClassroomRepository,
+} from "./classroom-repository";
 
 type Result = { data: unknown; error: { code?: string; message: string } | null };
 
@@ -161,5 +168,40 @@ describe("SupabaseClassroomRepository", () => {
     const query = queryReturning([{ data: [], error: null }]);
     await new SupabaseClassroomRepository(query as unknown as SupabaseClient).listMyClassrooms("p");
     expect(query.calls).toContainEqual(["limit", [MAX_CLASSROOMS]]);
+  });
+
+  it("mural: pede uma mensagem a mais para saber se há outra página", async () => {
+    const row = (i: number) => ({
+      id: `p-${i}`, body: "oi", created_at: "2026-12-13T10:00:00Z", author_kind: "student",
+      is_mine: false, is_hidden: false, report_count: null,
+    });
+    const rpc = vi.fn(() =>
+      Promise.resolve({ data: Array.from({ length: BOARD_PAGE_SIZE + 1 }, (_, i) => row(i)), error: null }),
+    );
+    const board = await new SupabaseClassroomRepository({ rpc } as unknown as SupabaseClient).listBoard("r", 2);
+    expect(rpc).toHaveBeenCalledWith("list_classroom_posts", {
+      p_classroom_id: "r", p_limit: BOARD_PAGE_SIZE + 1, p_offset: BOARD_PAGE_SIZE,
+    });
+    expect(board.hasMore).toBe(true);
+    expect(board.posts).toHaveLength(BOARD_PAGE_SIZE);
+    expect(board.posts[0]).toEqual(expect.objectContaining({ authorKind: "student", reportCount: 0 }));
+  });
+
+  it("mural: página fora do intervalo volta para a primeira", async () => {
+    const rpc = vi.fn(() => Promise.resolve({ data: [], error: null }));
+    await new SupabaseClassroomRepository({ rpc } as unknown as SupabaseClient).listBoard("r", -3);
+    expect(rpc).toHaveBeenCalledWith("list_classroom_posts", expect.objectContaining({ p_offset: 0 }));
+  });
+
+  it("mural: limite e turma arquivada viram erros próprios", async () => {
+    const failing = (code: string) =>
+      new SupabaseClassroomRepository({
+        rpc: vi.fn(() => Promise.resolve({ data: null, error: { code, message: "x" } })),
+      } as unknown as SupabaseClient);
+    await expect(failing("AA429").postToBoard("r", "oi")).rejects.toBeInstanceOf(BoardRateLimitError);
+    await expect(failing("AA409").postToBoard("r", "oi")).rejects.toBeInstanceOf(ClassroomArchivedError);
+    await expect(failing("42501").postToBoard("r", "oi")).rejects.toThrow("x");
+    await expect(failing("P0002").hideBoardPost("p")).rejects.toThrow("x");
+    await expect(failing("P0002").reportBoardPost("p")).rejects.toThrow("x");
   });
 });

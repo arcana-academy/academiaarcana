@@ -44,6 +44,34 @@ export type JoinClassroomResult =
 export const MAX_CLASSROOMS = 200;
 export const MAX_STUDENTS = 500;
 
+/** Mensagens do mural lidas por página (a consulta pede uma a mais para saber se há outra página). */
+export const BOARD_PAGE_SIZE = 50;
+export const BOARD_MESSAGE_MAX_LENGTH = 1000;
+
+export type BoardAuthorKind = "self" | "teacher" | "student";
+
+export type BoardPost = {
+  id: string;
+  /** Texto da mensagem; null quando oculta para quem não ensina. */
+  body: string | null;
+  createdAt: string;
+  authorKind: BoardAuthorKind;
+  isMine: boolean;
+  isHidden: boolean;
+  /** Total de denúncias; só preenchido para quem ensina. */
+  reportCount: number;
+};
+
+export type BoardPage = { posts: BoardPost[]; hasMore: boolean };
+
+/** Muitas mensagens seguidas no mural (limite do banco). */
+export class BoardRateLimitError extends Error {
+  constructor() {
+    super("Muitas mensagens seguidas.");
+    this.name = "BoardRateLimitError";
+  }
+}
+
 /** A turma está arquivada: alunos não podem mais ser removidos ou readmitidos. */
 export class ClassroomArchivedError extends Error {
   constructor() {
@@ -51,6 +79,16 @@ export class ClassroomArchivedError extends Error {
     this.name = "ClassroomArchivedError";
   }
 }
+
+type BoardRow = {
+  id: string;
+  body: string | null;
+  created_at: string;
+  author_kind: BoardAuthorKind;
+  is_mine: boolean;
+  is_hidden: boolean;
+  report_count: number | null;
+};
 
 type ClassroomRow = {
   id: string;
@@ -257,6 +295,57 @@ export class SupabaseClassroomRepository {
   async archiveClassroom(classroomId: string): Promise<void> {
     const { error } = await this.supabase.rpc("archive_classroom", {
       p_classroom_id: classroomId,
+    });
+    failIfError(error);
+  }
+
+  /** Página do mural (mais recentes primeiro). O banco confere se a pessoa participa. */
+  async listBoard(classroomId: string, page = 1): Promise<BoardPage> {
+    const safePage = Number.isSafeInteger(page) && page >= 1 && page <= 1_000 ? page : 1;
+    const { data, error } = await this.supabase.rpc("list_classroom_posts", {
+      p_classroom_id: classroomId,
+      p_limit: BOARD_PAGE_SIZE + 1,
+      p_offset: (safePage - 1) * BOARD_PAGE_SIZE,
+    });
+    failIfError(error);
+    const rows = (data ?? []) as BoardRow[];
+    return {
+      hasMore: rows.length > BOARD_PAGE_SIZE,
+      posts: rows.slice(0, BOARD_PAGE_SIZE).map((row) => ({
+        id: row.id,
+        body: row.body,
+        createdAt: row.created_at,
+        authorKind: row.author_kind,
+        isMine: row.is_mine,
+        isHidden: row.is_hidden,
+        reportCount: row.report_count ?? 0,
+      })),
+    };
+  }
+
+  /** Publica uma mensagem no mural da turma. */
+  async postToBoard(classroomId: string, body: string): Promise<void> {
+    const { error } = await this.supabase.rpc("post_classroom_message", {
+      p_classroom_id: classroomId,
+      p_body: body,
+    });
+    if (error?.code === "AA429") throw new BoardRateLimitError();
+    if (error?.code === "AA409") throw new ClassroomArchivedError();
+    failIfError(error);
+  }
+
+  /** Quem escreveu apaga a própria mensagem; quem ensina oculta qualquer uma. */
+  async hideBoardPost(postId: string): Promise<void> {
+    const { error } = await this.supabase.rpc("hide_classroom_post", {
+      p_post_id: postId,
+    });
+    failIfError(error);
+  }
+
+  /** Denuncia a mensagem de outra pessoa para quem ensina. */
+  async reportBoardPost(postId: string): Promise<void> {
+    const { error } = await this.supabase.rpc("report_classroom_post", {
+      p_post_id: postId,
     });
     failIfError(error);
   }
