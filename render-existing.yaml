@@ -8,6 +8,8 @@ services:
     repo: https://github.com/arcana-academy/academiaarcana
     branch: main
     autoDeployTrigger: "off"
+    previews:
+      generation: manual
     buildCommand: /bin/sh scripts/security/render-build-536.sh
     startCommand: npm start
     healthCheckPath: /api/health
