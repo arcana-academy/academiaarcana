@@ -754,3 +754,50 @@
 - **Rollback:** no painel do Render, *Rollback* para o deploy `dep-dcau2p2vcj2c73b9q7t0` (`c844e33`); para voltar o comando de montagem, reverter o campo *Build Command* (o comando antigo voltaria a ser barrado pela trava).
 - **Pendências:** a #536 **não** está encerrada. O comando isolado limita a herança de variáveis na montagem; o encerramento ainda exige imagem pré-compilada ou fronteira equivalente, prova negativa e assinaturas (ver `docs/deployment/build-secret-isolation-536.md`). QA oficial continua `NOT_RUN`; AA-011 `HOLD`. As duas variáveis com nome fora do padrão vistas em `dep-dcevjnom7kps73cmgo0g` continuam sem identificação (não chegam mais à trava). Prévias antigas `#850`/`#863` no Render e PRs `#928`–`#933` seguem intocados.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — teste de produção corrigido e #536 encerrada por decisão da Fundadora
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:** (1) disparo manual do *Production Smoke* para `22d84c7` e comentário de evidência na #536, sem fechá-la; (2) correção do teste em PR em rascunho (`#943`), com merge depois que os checks obrigatórios passassem e novo disparo do *Production Smoke*; (3) fechar a #536 quando esse teste passasse, pelos critérios registrados na própria issue; (4) este registro em PR em rascunho. Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 1:** *Production Smoke* manual (execução `49133360298`, `expected_revision` `22d84c7`): aprovado em revisão, alias, health, readiness, rotas públicas e CSP. **Falhou** só no passo do diagnóstico de integrações (HTTP `401`). Causa: o teste estava desatualizado. Desde o `#916`, `/api/integrations/status` exige login e responde `401` com `{"error":"authentication_required"}` e `Cache-Control: private, no-store`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 2:** comentário de evidência na #536 (marcador `AA-536-ISOLATED-BUILD-LIVE-EVIDENCE-20261213`).
+- [REPO, 13/12/2026] **Arquivo alterado no `#943`:** `.github/workflows/production-smoke.yml`. O passo antigo de contrato das integrações foi trocado por *Check integration diagnostics stay protected*, que exige `401`, corpo só com `authentication_required` e resposta não armazenável em cache. O conteúdo do diagnóstico continua coberto por `src/app/api/integrations/status/route.test.ts`.
+- [EXEC, 13/12/2026] **Verificações locais do `#943`:**
+  - o passo novo, rodado contra produção: aprovado;
+  - `npx vitest run tests/infrastructure`: 11 arquivos, 212 testes aprovados;
+  - `route.test.ts`: 4/4 aprovados;
+  - `verify-deployment-platform.cjs` e `verify-canonical-infrastructure.cjs`: OK;
+  - YAML válido; `git diff --check` limpo.
+  - Não executados: `actionlint` (não instalado), build e E2E.
+- [REPO, GitHub, 13/12/2026] **Ação externa 3:** com todos os checks obrigatórios aprovados e `mergeable_state` `clean`, o PR `#943` foi marcado como pronto e **mesclado por squash** → `main` **`3426084c72b0e9aea732ed085ca6078b2e950610`**.
+- [REPO, GitHub, 13/12/2026] **Ação externa 4:** *Production Smoke* manual no `main` `3426084` (execução `49134812798`, `expected_revision` `22d84c7`): **success** em todos os passos, inclusive o novo. A produção continua em `22d84c7`; o `#943` mudou só o workflow, sem nova publicação.
+- [REPO, GitHub, 13/12/2026] **Ação externa 5:** comentário de encerramento na #536 (marcador `AA-536-CLOSURE-20261213`) e **issue #536 fechada** como `completed`, por decisão da Fundadora.
+- **Pendências fora da #536:**
+  - o caminho mais rigoroso (imagem pré-montada, revisão independente) segue nas issues #594 (custódia OCI, possível custo → avaliar `BLOCKED-COST`) e #595 (governança);
+  - as duas variáveis mascaradas da montagem antiga continuam sem identificação;
+  - prévias `#850`/`#863` e PRs `#928`–`#933` seguem intocados.
+- **Rollback:**
+  - teste: reverter o commit do `#943`;
+  - issue: reabrir a #536.
+  - Nada de produção, banco ou Render foi alterado neste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+- **Próximo passo:** a Fundadora escolhe a próxima frente (por exemplo: revisar os PRs `#928`–`#933`, investigar as variáveis mascaradas ou avaliar o custo da #594).
+
+## 13/12/2026 — alertas do Dependabot do `minimatch` (#17 e #19)
+
+- [DOC, 13/12/2026] **Autorização da Fundadora:** ler os alertas de dependências; depois, branch, atualização só do `package-lock.json`, testes e PR em rascunho. O merge depende de nova autorização. Custo incremental pago: `R$ 0,00`.
+- [WEB, GitHub Dependabot, 13/12/2026] **Alertas abertos:**
+  - `#17`: GHSA-g3hv-75wg-m249, negação de serviço, corrigido em `11.0.1`;
+  - `#19`: GHSA-c859-jr93-m5j4, `escape()` impreciso, corrigido em `11.0.8`.
+  - Os dois são de gravidade média, do `minimatch` (faixa afetada `>= 7`), dependência transitiva **só de desenvolvimento**.
+- [REPO, 13/12/2026] **Causa:** `eslint-config-next 16.4.6` → `typescript-eslint 8.70.0` → `@typescript-eslint/typescript-estree 8.70.0` → `minimatch 10.2.6`. A outra cópia (`3.1.5`, de plugins do ESLint) está fora da faixa afetada. Nada disso vai para o servidor nem para o navegador.
+- [REPO, 13/12/2026] **Arquivo alterado:** só `package-lock.json`, gerado com `npm update typescript-eslint --package-lock-only`. A família `typescript-eslint`/`@typescript-eslint/*` foi de `8.70.0` para `8.75.0`, dentro da faixa `^8.56.0` que o `eslint-config-next` aceita, e passou a usar `minimatch 11.0.13`. Junto mudaram `brace-expansion`, `ignore` e `semver` (subdependências) e entrou `@isaacs/nonrecursive-glob-match 1.1.0`. Todos os pacotes alterados são de desenvolvimento, e nenhum tem script de instalação. `package.json` não mudou.
+- [EXEC, 13/12/2026] **Verificações locais (Node `v24.24.0`):**
+  - `npm ci --ignore-scripts`: OK;
+  - `verify-dependency-lifecycle-scripts.cjs`: OK;
+  - `npm audit`: 0 vulnerabilidades;
+  - `npm run lint`: limpo;
+  - `npm run typecheck`: 0 erros;
+  - `npm test`: 327 arquivos, 2351 testes aprovados.
+  - `npm run build` e E2E não executados localmente (a trava #536 bloqueia o build neste contêiner de propósito); ficam a cargo da CI.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, produção em `22d84c7`, custo incremental pago `R$ 0,00`.
