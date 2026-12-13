@@ -830,3 +830,29 @@
   - avaliar o `#932` (CLI do Supabase v3);
   - #594/#595 aguardam decisões humanas (custódia e revisores).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — Registro do `#947` mesclado; PR `#930` (Next 16.5.1) mesclado com referências visuais atualizadas
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:**
+  - mesclar o PR `#947` (registro anterior);
+  - atualizar a branch do `#930`, pôr a etiqueta `refresh-visual-baselines`, conferir a mudança gerada e mesclar quando os checks obrigatórios passassem;
+  - tratar como falso alarme o alerta do GuardRails sobre `@honeybadger-io/nextjs` 6.0.11 no `#930`;
+  - este registro em PR em rascunho, com merge.
+  - Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 1:** PR `#947` (registro do `#929`/`#933`) mesclado por squash → `main` `cfc8002f34af8fa3b743ad33290386d00eba642e`.
+- [EXEC, 13/12/2026] **Análise da falha visual do `#930`:**
+  - o Quality Gate falhava sempre (3 tentativas) só em `tests/e2e/cronograma-production-pilot.spec.ts:242`; os outros 56 testes E2E passavam;
+  - comparação local com `next dev` (dados sintéticos), `main` × PR, em 375×812, 768×1024 e 1280×900: tamanho e textos idênticos; o HTML só muda nos traços do ícone `lucide-send` (redesenho do `lucide-react` 1.77 → 1.89); 262 pixels diferentes por tamanho de tela, todos dentro da área do ícone.
+- [REPO, GitHub, 13/12/2026] **Ação externa 2:** etiqueta `refresh-visual-baselines` adicionada ao `#930` e branch atualizada com o `main` (head `9cb7c27`).
+- [REPO, GitHub, 13/12/2026] **Ação externa 3 (automática):** o workflow `autofix` regenerou as referências na CI e o autofix.ci gravou o commit `223b068`. Ele muda só `tests/e2e/cronograma-pilot-baselines.json` (+3/−3: mobile, tablet e desktop). Os três valores novos são exatamente os recebidos na falha anterior.
+- [REPO, GitHub, 13/12/2026] **Checks no head `223b068`:** todos os obrigatórios aprovados (Quality Gate, Database Tests, CodeQL JS/TS e actions, Secret scan, Dependency Review). Também aprovados: CodeFactor, Sourcery, DeepSource (nota A) e os testes isolados de Auth/RLS. Falhou só o `guardrails/scan` (não obrigatório): nesta versão a análise foi pulada por limite do plano.
+- [REPO, 13/12/2026] **Alerta do GuardRails no head `9cb7c27`, aceito como falso alarme pela Fundadora:** "High — Vulnerable Libraries: `@honeybadger-io/nextjs@6.0.11`, upgrade to > 6.0.11". Verificação: 6.0.11 é a versão mais recente publicada; `npm audit --package-lock-only` dá 0 vulnerabilidades no lock do `main` e no do PR; 0 alertas abertos do Dependabot; o GuardRails não cita aviso de segurança.
+- [REPO, GitHub, 13/12/2026] **Ação externa 4:** PR `#930` mesclado por squash → `main` **`00c88425787ff70ff7703fccb7c93e1a1a067f17`**. Mudanças: Next `16.4.6` → `16.5.1`, `lucide-react` `^1.77.0` → `^1.89.0`, `@supabase/supabase-js` `^2.120.0`, `@honeybadger-io/nextjs` `^6.0.11`, `@honeybadger-io/react` `^6.1.42`, `@relewise/client` `^2.30.0`, `tailwind-merge` `^3.7.3`, mais `package-lock.json` e a referência visual do Cronograma.
+- **Produção:** inalterada, em `22d84c7` (deploy automático desligado). Nenhuma ação no Render, no Supabase ou no banco.
+- **Rollback:** reverter o commit do `#930` no `main` (volta dependências e referência visual juntas).
+- **Pendências:**
+  - revisar o `#928` antes de propor o fechamento;
+  - avaliar o `#932` (CLI do Supabase v3);
+  - #594/#595 aguardam decisões humanas (custódia e revisores);
+  - publicar em produção as atualizações já no `main` só com autorização específica.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
