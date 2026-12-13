@@ -6,7 +6,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { describe, it } = require("node:test");
 const guardPath = path.join(__dirname, "assert-build-secret-isolation-536.cjs");
-const { isSensitiveName, exposedNames, verify } = require(guardPath);
+const { isSensitiveName, exposedNames, verify, describeRefusedNames } = require(guardPath);
 const root = path.resolve(__dirname, "../..");
 const { randomUUID } = require("node:crypto");
 const publicFixture = randomUUID();
@@ -49,18 +49,29 @@ describe("P0 #536 build secret isolation fail-closed contract", () => {
     verify({});
   });
 
-  it("never prints the synthetic credential name or value on failure", () => {
+  it("prints only the refused names, never the synthetic credential values", () => {
     const marker = randomUUID();
     const run = spawnSync(process.execPath, [guardPath], {
-      env: { NODE_ENV: "production", OPENAI_API_KEY: marker },
+      env: {
+        NODE_ENV: "production",
+        OPENAI_API_KEY: marker,
+        GHCR_TOKEN: `${marker}-2`,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: `${marker}-public`,
+      },
       encoding: "utf8",
       timeout: 10000,
     });
     assert.equal(run.status, 1);
     assert.equal(run.stdout.includes(marker), false);
     assert.equal(run.stderr.includes(marker), false);
-    assert.equal(run.stderr.includes("OPENAI_API_KEY"), false);
     assert.match(run.stderr, /FAIL CLOSED/);
+    assert.match(run.stderr, /refused variable names \(values never printed\): GHCR_TOKEN, OPENAI_API_KEY\n/);
+    assert.equal(run.stderr.includes("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"), false);
+  });
+
+  it("masks names outside the plain identifier shape", () => {
+    assert.equal(describeRefusedNames(["B_TOKEN", "A_SECRET", "B_TOKEN"]), "A_SECRET, B_TOKEN");
+    assert.equal(describeRefusedNames(["X_TOKEN\nforged line"]), "<nome-fora-do-padrao>");
   });
 
   it("requires protection before any Render install/build and at npm prebuild", () => {
