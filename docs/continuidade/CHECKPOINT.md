@@ -925,4 +925,9 @@
   - `#865`: demonstração sintética do MVP; os indicadores pedagógicos já entraram pelo `#864`.
   - `#867`: SEC-01–04; os arquivos novos (`same-origin-redirect`, testes de redirecionamento OAuth) já existem na `main`.
   - **Mantidos abertos:** `#842` (2 migrações de evidência objetiva ainda não incorporadas, ligadas a AA-012; precisa de lote próprio com rebase), `#849`/`#850` (CAPTCHA, lote próprio), `#863` (PostHog, bloqueado por LGPD) e `#932`/`#946` (Dependabot).
+- [DOC, 13/12/2026] **Item 4 — decisão da Fundadora** ("Autorizado", 23:39 UTC): manter o repositório oficial público e arquivar `support-arcana-foundation`, `eve-slack-agent`, `eve-coding-agent-template` e `flask-python-boilerplate`. **Arquivamento não executado:** a escrita em configurações de repositório é recusada pelo acesso desta sessão (HTTP 403); passos enviados à Fundadora para fazer no GitHub.
+- [DOC, 13/12/2026] **Nova autorização da Fundadora** ("Autorizado", 23:41 UTC, em resposta à pergunta sobre publicar a `main` atual): publicação da `main` `4b59ed60` no Render.
+- [EXEC, Render, 13/12/2026] **Ação externa:** deploy manual `dep-dcfiqbtg1s2s73ao35p0` (commit `4b59ed608a09709ab472099b0a8e8d869aa8cc3b`), iniciado 23:41:35 UTC, **`live` às 23:43:29 UTC**. CI da `main` nesse commit: 6 checks obrigatórios aprovados antes da publicação.
+- [EXEC, 13/12/2026] **Verificação depois da publicação:** `/api/health` informa `revision` `4b59ed60…`; `/api/ready` com `supabase: ok`; `/`, `/login`, `/cadastro`, `/privacidade` `200`; `/workspace`, `/santuario`, `/turmas` `307` (login); `/api/integrations/status` agora `401` sem login. Axe (WCAG A/AA) em 7 páginas públicas, computador e celular: 0 violações. QA oficial segue `NOT_RUN`.
+- **Rollback:** *Rollback* no painel do Render para `dep-dcevucvf3r2c73f8eehg` (`22d84c7`).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
