@@ -49,7 +49,7 @@
   border: 1px solid var(--aa-home-gold); border-radius: 0.6rem; background: color-mix(in srgb, var(--aa-home-canvas) 70%, transparent); color: var(--aa-home-gold-text);
 }
 .mobileMenu {
-  display: grid; gap: 0.4rem; padding: 1rem; margin-top: 0.25rem;
+  display: none; gap: 0.4rem; padding: 1rem; margin-top: 0.25rem;
   border: 1px solid color-mix(in srgb, var(--aa-home-gold) 55%, transparent); border-radius: 0.9rem; background: var(--aa-home-frame-deep);
 }
 .mobileLink { padding: 0.7rem 0.6rem; color: var(--aa-home-lilac); text-decoration: none; min-height: 2.75rem; }
@@ -232,6 +232,7 @@
 @media (max-width: 53.75rem) {
   .desktopNav { display: none; }
   .menuButton { display: inline-grid; }
+  .mobileMenu { display: grid; }
   .hero {
     align-items: flex-end;
     min-height: 44rem;

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, Sparkles, X } from "lucide-react";
 import styles from "./AcademiaArcanaLanding.module.css";
 
@@ -47,6 +47,27 @@ function Ornament() {
 /** Topo da página inicial com marca, links de seção e menu recolhível no celular. */
 function LandingHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const mobile = window.matchMedia("(max-width: 53.75rem)");
+    function closeOnResize() {
+      if (!mobile.matches) setMenuOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    }
+    mobile.addEventListener("change", closeOnResize);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      mobile.removeEventListener("change", closeOnResize);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
+
   return (
     <header className={styles.topbar}>
       <nav className={styles.nav} aria-label="Navegação principal">
@@ -59,14 +80,15 @@ function LandingHeader() {
           <Link href="/login" className={styles.navGhost}>Entrar</Link>
           <Link href="/cadastro" className={styles.navCta}>Criar minha conta</Link>
         </div>
-        <button type="button" className={styles.menuButton} aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={menuOpen} aria-controls="menu-inicial" onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={24} /> : <ChevronDown size={24} />}</button>
+        <button ref={menuButton} type="button" className={styles.menuButton} aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={menuOpen} aria-controls={menuOpen ? "menu-inicial" : undefined} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={24} /> : <ChevronDown size={24} />}</button>
       </nav>
       {menuOpen && (
-        <div id="menu-inicial" className={styles.mobileMenu}>
+        <nav aria-label="Menu móvel" id="menu-inicial" className={styles.mobileMenu}>
           {navLinks.map((link) => <a key={link.href} href={link.href} className={styles.mobileLink} onClick={() => setMenuOpen(false)}>{link.label}</a>)}
+          <Link href="/experiencia" className={styles.mobileLink}>Experimentar agora</Link>
           <Link href="/login" className={styles.mobileLink}>Entrar</Link>
           <Link href="/cadastro" className={styles.mobileCta}>Criar minha conta</Link>
-        </div>
+        </nav>
       )}
     </header>
   );
