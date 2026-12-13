@@ -15,7 +15,7 @@ import {
 } from "./demo-model";
 import styles from "./ArcanaExperience.module.css";
 
-const FOCUS_DURATION = 5 * 60;
+const DEFAULT_DURATION = 5 * 60;
 const STORE_EVENT = "academia-arcana-demo-state-updated";
 let fallbackInMemory: string | null = null;
 
@@ -29,6 +29,7 @@ function subscribeToDemoStore(onChange: () => void) {
 }
 
 function getBrowserDemoSnapshot(): string | null {
+  if (fallbackInMemory !== null) return fallbackInMemory;
   try {
     return window.localStorage.getItem(DEMO_STORAGE_KEY);
   } catch {
@@ -44,6 +45,7 @@ function writeDemoSnapshot(missions: DemoMission[], focusSessions: number) {
   const raw = JSON.stringify({ missions, focusSessions });
   try {
     window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
+    fallbackInMemory = null;
   } catch {
     fallbackInMemory = raw;
   }
@@ -57,6 +59,103 @@ function timeLabel(seconds: number) {
   return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
 }
 
+/** Controla a contagem local da demonstração, inclusive quando a aba fica oculta. */
+function useDemoFocus(setNotice: (message: string) => void) {
+  const [duration, setDuration] = useState(DEFAULT_DURATION);
+  const [remainingMs, setRemainingMs] = useState(DEFAULT_DURATION * 1000);
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const running = deadline !== null;
+  const seconds = Math.ceil(remainingMs / 1000);
+
+  useEffect(() => {
+    if (deadline === null) return undefined;
+    let timer: number;
+    /** Recalcula o tempo pelo relógio ao voltar de uma aba suspensa. */
+    const tick = () => {
+      window.clearTimeout(timer);
+      const left = Math.max(0, deadline - Date.now());
+      setRemainingMs(left);
+      if (left === 0) {
+        setDeadline(null);
+        setNotice("Tempo concluído! Registre a sessão para atualizar seu progresso.");
+      } else {
+        timer = window.setTimeout(tick, left % 1000 || 1000);
+      }
+    };
+    timer = window.setTimeout(tick, Math.max(0, deadline - Date.now()) % 1000 || 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [deadline, setNotice]);
+
+  /** Pausa ou retoma o foco preservando frações de segundo. */
+  function toggleFocus() {
+    if (deadline === null) {
+      setDeadline(Date.now() + remainingMs);
+    } else {
+      setRemainingMs(Math.max(0, deadline - Date.now()));
+      setDeadline(null);
+    }
+    setNotice("");
+  }
+
+  /** Reinicia o relógio sem registrar uma sessão ou conceder pontos. */
+  function resetFocus(nextDuration = duration) {
+    setDeadline(null);
+    setDuration(nextDuration);
+    setRemainingMs(nextDuration * 1000);
+    setNotice("");
+  }
+
+  return { duration, remainingMs, running, seconds, toggleFocus, resetFocus };
+}
+
+/** Identifica a ação disponível sem confundir pausa com sessão encerrada. */
+function focusActionLabel({ running, remainingMs, duration }: ReturnType<typeof useDemoFocus>) {
+  if (running) return "Pausar";
+  if (remainingMs > 0 && remainingMs < duration * 1000) return "Retomar foco";
+  return "Começar foco";
+}
+
+/** Mostra as durações disponíveis e os controles da sessão em curso. */
+function FocusControls({ focus, onRegister }: {
+  focus: ReturnType<typeof useDemoFocus>;
+  onRegister: () => void;
+}) {
+  const { duration, remainingMs, running, seconds, toggleFocus, resetFocus } = focus;
+  return (
+    <>
+      <fieldset className={styles.durations} disabled={running || remainingMs !== duration * 1000}>
+        <legend>Duração do foco</legend>
+        {[5, 15, 25].map((minutes) => (
+          <button
+            key={minutes}
+            type="button"
+            aria-pressed={duration === minutes * 60}
+            onClick={() => resetFocus(minutes * 60)}
+          >
+            {minutes} min
+          </button>
+        ))}
+      </fieldset>
+      <div className={styles.clock} role="timer" aria-label={`Tempo restante: ${timeLabel(seconds)}`} aria-live="off">{timeLabel(seconds)}</div>
+      <div className={styles.focusActions}>
+        <button type="button" className={styles.primaryButton} onClick={toggleFocus} disabled={seconds === 0}>
+          {running ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
+          {focusActionLabel(focus)}
+        </button>
+        <button type="button" className={styles.secondaryButton} onClick={() => resetFocus()}>Reiniciar tempo</button>
+      </div>
+      <button type="button" className={styles.registerButton} onClick={onRegister} disabled={seconds === duration}>
+        Registrar esta sessão
+      </button>
+      <div className={styles.note}>{seconds === 0 ? "Tempo concluído! Clique em “Registrar esta sessão” para salvar seu progresso." : "Você pode registrar uma sessão breve. Para mudar a duração, reinicie o tempo."}</div>
+    </>
+  );
+}
+
 /**
  * Safe, public, synthetic experience. No database, session, external API or
  * privileged server action is reachable from this component.
@@ -65,15 +164,9 @@ export function ArcanaExperience() {
   const storedRaw = useSyncExternalStore(subscribeToDemoStore, getBrowserDemoSnapshot, getServerDemoSnapshot);
   const { missions, focusSessions } = readDemoSnapshot(storedRaw);
   const [title, setTitle] = useState("");
-  const [seconds, setSeconds] = useState(FOCUS_DURATION);
-  const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    if (!running || seconds === 0) return;
-    const timer = window.setTimeout(() => setSeconds((left) => Math.max(left - 1, 0)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [running, seconds]);
+  const focus = useDemoFocus(setNotice);
+  const { seconds, duration, resetFocus } = focus;
 
   const progress = getDemoProgress(missions, focusSessions);
   const allDone = progress.total > 0 && progress.completed === progress.total;
@@ -97,18 +190,16 @@ export function ArcanaExperience() {
   }
 
   function recordFocus() {
-    if (seconds === FOCUS_DURATION) return;
+    if (seconds === duration) return;
     writeDemoSnapshot(missions, focusSessions + 1);
-    setRunning(false);
-    setSeconds(FOCUS_DURATION);
+    resetFocus();
     setNotice("Sessão registrada. Cada passo conta, mesmo que tenha sido breve.");
   }
 
   function resetDemo() {
     writeDemoSnapshot(INITIAL_MISSIONS.map((mission) => ({ ...mission })), 0);
     setTitle("");
-    setSeconds(FOCUS_DURATION);
-    setRunning(false);
+    resetFocus(DEFAULT_DURATION);
     setNotice("Demonstração reiniciada com segurança.");
   }
 
@@ -187,21 +278,10 @@ export function ArcanaExperience() {
               <div><p className={styles.kicker}>Foco · presença</p><h2 id="demo-focus-title">Um momento de concentração</h2></div>
             </div>
             <p className={styles.muted}>Um período curto de estudo, sem cobrança por interrupções.</p>
-            <div className={styles.clock} role="timer" aria-label={"Tempo restante: " + timeLabel(seconds)} aria-live="off">{timeLabel(seconds)}</div>
-            <div className={styles.focusActions}>
-              <button type="button" className={styles.primaryButton} onClick={() => setRunning(!running)} disabled={seconds === 0}>
-                {running ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
-                {running ? "Pausar" : "Começar foco"}
-              </button>
-              <button type="button" className={styles.secondaryButton} onClick={() => { setRunning(false); setSeconds(FOCUS_DURATION); }}>Reiniciar tempo</button>
-            </div>
-            <button type="button" className={styles.registerButton} onClick={recordFocus} disabled={seconds === FOCUS_DURATION}>
-              Registrar esta sessão
-            </button>
-            <div className={styles.note}>Interromper não apaga o que você já conseguiu. Você pode registrar uma sessão breve.</div>
+            <FocusControls focus={focus} onRegister={recordFocus} />
             <div className={styles.next}>
-              <h3>Pronta para continuar?</h3>
-              <p>O próximo passo é experimentar as áreas reais da plataforma com sua própria conta quando os fluxos estiverem validados.</p>
+              <h3>Quer continuar estudando?</h3>
+              <p>Crie uma conta para organizar seus estudos no Santuário. O progresso da demonstração fica separado da sua conta.</p>
               <Link href="/cadastro" className={styles.secondaryButton}>Conhecer o cadastro</Link>
             </div>
           </section>
