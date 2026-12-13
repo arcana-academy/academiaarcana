@@ -700,3 +700,11 @@
 - **Rollback:** reverter o commit deste lote (sem ação de banco).
 - **Pendências:** CI do PR; autorização de merge; publicação no Render (item 1) segue dependente de #536 e AA-011. PRs `#928` a `#933` e os 11 PRs antigos mantidos intocados.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
+
+### Desfecho do lote "item 4" — PR #934 mesclado (13/12/2026)
+
+- [DOC, 13/12/2026] **Autorização da Fundadora:** "Aprovado, pode fazer" → merge do PR `#934` na `main`. Cada ação externa (tirar do rascunho, merge) foi confirmada pela Fundadora no controle de permissões da sessão. Sem deploy no Render e sem ação no Supabase.
+- [REPO, GitHub, 13/12/2026] **CI no head `79ebaaa`:** os 6 checks obrigatórios aprovados (`Quality Gate`, `Database Tests`, `CodeQL (javascript-typescript)`, `CodeQL (actions)`, `Secret scan`, `Dependency Review`), além de `Isolated two-account Auth and RLS exercise`, `Friend Request Authorization`, `Dark pattern scan`, `Aevral review` (sem achados de segurança), `CodeFactor` e `guardrails/scan`. `DeepSource: JavaScript` em falha também no `main` de base `8006528` (não obrigatório); 5 apontamentos *minor* corrigidos no commit `79ebaaa` e 1 mantido (nome `a` no E2E, padrão do arquivo), aceito pela Fundadora com a aprovação do PR. `ECC Tools / Security Evidence` só como comentário (sem permissão para publicar check).
+- [REPO, GitHub, 13/12/2026] **Ações externas, em ordem:** (1) PR `#934` marcado como pronto para revisão; (2) última conversa de revisão resolvida (exigência `required_review_thread_resolution` da regra da `main`); (3) **merge por squash** → `main` **`040f4b667b82616ccb1c32475acaa3b45071b73c`**.
+- **Produção Render:** sem alteração (segue em `c844e33`; deploy automático desligado). **Próximo passo indicado pela Fundadora:** preparar a publicação no Render. Antes, avaliar com ela a trava P0 `#536` (o `buildCommand` do `render.yaml` executa `assert-build-secret-isolation-536.cjs`, que falha fechado sem a configuração de isolamento) e a revisão de privacidade AA-011. Deploy exige autorização própria.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
