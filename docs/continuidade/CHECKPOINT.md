@@ -801,3 +801,32 @@
   - `npm run build` e E2E não executados localmente (a trava #536 bloqueia o build neste contêiner de propósito); ficam a cargo da CI.
 - **Rollback:** reverter o commit deste lote.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, produção em `22d84c7`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — PRs do Dependabot `#929` e `#933` mesclados; levantamento dos demais
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:**
+  - merge do `#945` (lote do `minimatch` acima);
+  - levantamento somente leitura dos PRs `#928`–`#933`;
+  - atualizar as branches dos PRs `#929` e `#933` com o `main` e mesclá-los quando os checks obrigatórios passassem;
+  - tratar como falsos alarmes os alertas do GuardRails e do ECC Tools no `#933`;
+  - este registro em PR em rascunho, com merge.
+  - Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 1:** PR `#945` mesclado por squash → `main` `18ff21145c5c8ea599d568a780be259d9aa54cd8`. Os alertas `#17` e `#19` do Dependabot passaram a `fixed`; não há alertas de dependência abertos.
+- [REPO, GitHub, 13/12/2026] **Levantamento (sem alterar nada):**
+  - `#928`: em conflito e parado desde 07/12. Provavelmente superado; revisar antes de propor o fechamento.
+  - `#930`: dependências de produção, incluindo Next `16.4.6` → `16.5.1`. O Quality Gate falhou no E2E `tests/e2e/cronograma-production-pilot.spec.ts:242`, que compara a tela do Cronograma pixel a pixel. **Não mesclar** antes de analisar essa diferença.
+  - `#931`: fechado pelo próprio Dependabot.
+  - `#932`: CLI do Supabase `2.122.0` → `^3.6.0`. É só de desenvolvimento, mas é versão principal nova; verificações verdes.
+- [REPO, GitHub, 13/12/2026] **Ação externa 2:** branch do `#929` atualizada com o `main`. Com todos os checks obrigatórios aprovados e `mergeable_state` `clean`, o PR foi **mesclado por squash** → `main` **`e85a03269f3fe46a833f8efe1c562557151fc3a6`**. Mudança: digest da imagem `node` no `Dockerfile`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 3:** branch do `#933` atualizada com o `main` duas vezes (a segunda depois do merge do `#929`). Com todos os checks obrigatórios aprovados, o PR foi **mesclado por squash** → `main` **`6e87aeb0460085a8fbfb05d841b35b30ea80f9ff`**. Mudança: 5 actions do GitHub atualizadas em 23 workflows, todas fixadas por SHA.
+- [REPO, 13/12/2026] **Alertas de robôs não obrigatórios no `#933`, analisados e aceitos como falsos alarmes pela Fundadora:**
+  - GuardRails, "Github Key" em `codeql.yml:49`: o valor é o SHA do commit da tag `v4.39.6` do `github/codeql-action`, conferido com `git ls-remote`. Não é chave.
+  - ECC Tools, "Environment variable with secret exposed" em `cp04-asana-review-regression.yml`: o arquivo só lista **nomes** de segredos para garantir que eles estejam **ausentes**; o bloco `env:` contém só `CI: "true"`. O trecho já existia no `main`; o `#933` mudou ali apenas a versão do `setup-node`.
+- **Produção:** inalterada, em `22d84c7` (deploy automático desligado). Nenhuma ação no Render, no Supabase ou no banco.
+- **Rollback:** reverter o commit do `#929` ou do `#933` no `main`.
+- **Pendências:**
+  - analisar a diferença visual do `#930`;
+  - revisar o `#928` antes de propor o fechamento;
+  - avaliar o `#932` (CLI do Supabase v3);
+  - #594/#595 aguardam decisões humanas (custódia e revisores).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
