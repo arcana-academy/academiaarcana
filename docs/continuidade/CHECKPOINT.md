@@ -884,3 +884,27 @@
   - #594/#595 aguardam decisões humanas (custódia e revisores);
   - publicar em produção as atualizações já no `main` só com autorização específica.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — PR `#950` (CLI do Supabase 3.6.0 na CI e local, telemetria desligada) mesclado
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:**
+  - lote da CLI do Supabase v3: uma branch e um PR em rascunho para levar a CLI a `3.6.0` nos workflows e no `package.json`, com a telemetria desligada e a confirmação automática nos testes;
+  - depois da CI verde: mesclar o `#950` e fazer este registro (branch e PR em rascunho próprios).
+  - Custo incremental pago: `R$ 0,00`.
+- [REPO, 13/12/2026] **Conteúdo do `#950`** (branch `claude/supabase-cli-v3`, head `d1c9e92`, base `22a585b`):
+  - `database-tests.yml`, `friend-request-authorization-regression.yml` e `local-auth-revocation.yml`: `supabase/setup-cli` `version: 2.118.0` → `3.6.0`; `env` no nível do workflow com `SUPABASE_TELEMETRY_DISABLED: "1"` e `DO_NOT_TRACK: "1"` (a v3 envia telemetria à PostHog por padrão); `supabase test db --db-url` → `supabase test db --yes --db-url` (a v3 pede confirmação para `--db-url`);
+  - `package.json`: `supabase` `^3.6.0`; `package-lock.json` regenerado com `npm@11.19.1`, `--package-lock-only --ignore-scripts`;
+  - `README.md`: instruções locais com a telemetria desligada e `--yes` só para o banco local descartável, nunca contra projeto remoto;
+  - os 4 workflows `fallback-historical-*-536` ficaram **inalterados** (só rodam em branches históricas).
+- [EXEC, 13/12/2026] **Verificações locais:** `npm ci --ignore-scripts` OK; `scripts/verify-dependency-lifecycle-scripts.cjs` OK; `npm audit --package-lock-only` 0 vulnerabilidades; `npm run lint` limpo; YAML dos 3 workflows válido; CLI 3.6.0 com `--yes` passou a confirmação e, com as variáveis de telemetria, não tentou contato com a PostHog. **Não rodados localmente** (ficaram a cargo da CI): typecheck, testes unitários, build, E2E e testes de banco (sem Docker).
+- [REPO, GitHub, 13/12/2026] **CI no head `d1c9e92`:** todos os checks obrigatórios aprovados (Quality Gate, Database Tests, CodeQL JS/TS e actions, Secret scan, Dependency Review), além de Friend Request Authorization, testes isolados de Auth/RLS, GuardRails, ECC Tools, DeepSource (nota A), Aevral, CodeFactor e dpulls. CodeRabbit e Supabase Preview pulados, como de costume.
+- [REPO, GitHub, 13/12/2026] **Logs dos 3 jobs de banco:** `version: 3.6.0` nos três; Database Tests 21/21 `Result: PASS`; Friend Request 1/1 `PASS`; Auth/RLS aprovado; nenhuma ocorrência de `posthog`; nenhuma linha `##[error]` real.
+- [REPO, GitHub, 13/12/2026] **Ação externa 1:** PR `#950` marcado como pronto e mesclado por squash → `main` **`e58ac76e2e69c1c58b502863d7c17bcd3f7cdb0c`**.
+- **Produção:** inalterada, em `22d84c7` (deploy automático desligado). Nenhuma ação no Render, no Supabase ou no banco.
+- **Rollback:** reverter o commit do `#950` no `main` (volta CLI, workflows, lock e README juntos).
+- **Pendências:**
+  - o PR `#932` (Dependabot, `supabase` `^3.6.0`) continua **aberto** e agora está superado pelo `#950`; fechá-lo depende de autorização;
+  - se desejado, refazer as simplificações de teste do `#928` a partir do `main`;
+  - #594/#595 aguardam decisões humanas (custódia e revisores);
+  - publicar em produção as atualizações já no `main` só com autorização específica.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
