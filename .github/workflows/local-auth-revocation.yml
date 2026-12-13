@@ -16,6 +16,11 @@ concurrency:
   group: local-auth-revocation-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  # Supabase CLI v3 envia telemetria ao PostHog por padrão; desligada (LGPD, sem terceiros).
+  SUPABASE_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+
 jobs:
   local-auth-revocation:
     name: Isolated two-account Auth and RLS exercise
@@ -35,7 +40,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: 2.118.0
+          version: 3.6.0
 
       - name: Install test dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
