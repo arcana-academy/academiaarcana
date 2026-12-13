@@ -781,3 +781,23 @@
   - Nada de produção, banco ou Render foi alterado neste lote.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
 - **Próximo passo:** a Fundadora escolhe a próxima frente (por exemplo: revisar os PRs `#928`–`#933`, investigar as variáveis mascaradas ou avaliar o custo da #594).
+
+## 13/12/2026 — alertas do Dependabot do `minimatch` (#17 e #19)
+
+- [DOC, 13/12/2026] **Autorização da Fundadora:** ler os alertas de dependências; depois, branch, atualização só do `package-lock.json`, testes e PR em rascunho. O merge depende de nova autorização. Custo incremental pago: `R$ 0,00`.
+- [WEB, GitHub Dependabot, 13/12/2026] **Alertas abertos:**
+  - `#17`: GHSA-g3hv-75wg-m249, negação de serviço, corrigido em `11.0.1`;
+  - `#19`: GHSA-c859-jr93-m5j4, `escape()` impreciso, corrigido em `11.0.8`.
+  - Os dois são de gravidade média, do `minimatch` (faixa afetada `>= 7`), dependência transitiva **só de desenvolvimento**.
+- [REPO, 13/12/2026] **Causa:** `eslint-config-next 16.4.6` → `typescript-eslint 8.70.0` → `@typescript-eslint/typescript-estree 8.70.0` → `minimatch 10.2.6`. A outra cópia (`3.1.5`, de plugins do ESLint) está fora da faixa afetada. Nada disso vai para o servidor nem para o navegador.
+- [REPO, 13/12/2026] **Arquivo alterado:** só `package-lock.json`, gerado com `npm update typescript-eslint --package-lock-only`. A família `typescript-eslint`/`@typescript-eslint/*` foi de `8.70.0` para `8.75.0`, dentro da faixa `^8.56.0` que o `eslint-config-next` aceita, e passou a usar `minimatch 11.0.13`. Junto mudaram `brace-expansion`, `ignore` e `semver` (subdependências) e entrou `@isaacs/nonrecursive-glob-match 1.1.0`. Todos os pacotes alterados são de desenvolvimento, e nenhum tem script de instalação. `package.json` não mudou.
+- [EXEC, 13/12/2026] **Verificações locais (Node `v24.24.0`):**
+  - `npm ci --ignore-scripts`: OK;
+  - `verify-dependency-lifecycle-scripts.cjs`: OK;
+  - `npm audit`: 0 vulnerabilidades;
+  - `npm run lint`: limpo;
+  - `npm run typecheck`: 0 erros;
+  - `npm test`: 327 arquivos, 2351 testes aprovados.
+  - `npm run build` e E2E não executados localmente (a trava #536 bloqueia o build neste contêiner de propósito); ficam a cargo da CI.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, produção em `22d84c7`, custo incremental pago `R$ 0,00`.
