@@ -112,17 +112,19 @@ function useDemoFocus(setNotice: (message: string) => void) {
   return { duration, remainingMs, running, seconds, toggleFocus, resetFocus };
 }
 
+/** Identifica a ação disponível sem confundir pausa com sessão encerrada. */
+function focusActionLabel({ running, remainingMs, duration }: ReturnType<typeof useDemoFocus>) {
+  if (running) return "Pausar";
+  if (remainingMs > 0 && remainingMs < duration * 1000) return "Retomar foco";
+  return "Começar foco";
+}
+
 /** Mostra as durações disponíveis e os controles da sessão em curso. */
 function FocusControls({ focus, onRegister }: {
   focus: ReturnType<typeof useDemoFocus>;
   onRegister: () => void;
 }) {
   const { duration, remainingMs, running, seconds, toggleFocus, resetFocus } = focus;
-  const paused = !running && seconds < duration && seconds > 0;
-  let actionLabel = "Começar foco";
-  if (paused) actionLabel = "Retomar foco";
-  if (running) actionLabel = "Pausar";
-
   return (
     <>
       <fieldset className={styles.durations} disabled={running || remainingMs !== duration * 1000}>
@@ -138,11 +140,11 @@ function FocusControls({ focus, onRegister }: {
           </button>
         ))}
       </fieldset>
-      <div className={styles.clock} role="timer" aria-label={"Tempo restante: " + timeLabel(seconds)} aria-live="off">{timeLabel(seconds)}</div>
+      <div className={styles.clock} role="timer" aria-label={`Tempo restante: ${timeLabel(seconds)}`} aria-live="off">{timeLabel(seconds)}</div>
       <div className={styles.focusActions}>
         <button type="button" className={styles.primaryButton} onClick={toggleFocus} disabled={seconds === 0}>
           {running ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
-          {actionLabel}
+          {focusActionLabel(focus)}
         </button>
         <button type="button" className={styles.secondaryButton} onClick={() => resetFocus()}>Reiniciar tempo</button>
       </div>
