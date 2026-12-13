@@ -908,3 +908,31 @@
   - #594/#595 aguardam decisões humanas (custódia e revisores);
   - publicar em produção as atualizações já no `main` só com autorização específica.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — diagnóstico geral, PR `#946` (ferramentas de desenvolvimento) e conferência da publicação
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:**
+  - "autorizo mesclar o PR 946 e depois publicar no Render";
+  - opção (a) para o `#946`: etiqueta `refresh-visual-baselines` e atualização da branch, para a CI gerar novas referências visuais e a Fundadora conferir as imagens antes do merge;
+  - este registro em PR em rascunho.
+  - Custo incremental pago: `R$ 0,00`.
+- [EXEC, 13/12/2026] **Diagnóstico local no `main` `4b59ed6`** (Node 24.22.3, npm 11.19.1, `npm ci --ignore-scripts`):
+  - `npm run typecheck` e `npm run lint`: sem erros;
+  - `npm test`: 327 arquivos / 2351 testes aprovados (a linha "1 failed" no log é texto de exemplo dentro de `scripts/security/test-local-authenticated-nextjs-e2e.test.mjs`, não uma falha);
+  - `npm run test:a11y`: 55 testes aprovados;
+  - `npm audit --omit=dev`: 0 vulnerabilidades;
+  - não executados: `npm run build` e `npm run test:e2e` (ficam a cargo da CI).
+- [WEB, 13/12/2026] **Produção:** `/`, `/login` e `/privacidade` respondem `200`, sem erros no console. Cabeçalhos de segurança presentes (CSP com nonce, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`). `robots.txt` e `sitemap.xml` respondem `200`; `/manifest.webmanifest` responde `404` (depende da decisão adiada sobre PWA, AA-022).
+- [WEB, Render, 13/12/2026] **Publicação já feita fora desta sessão:** o deploy `dep-dcfiqbtg1s2s73ao35p0` (commit `4b59ed6`, gatilho `api`) começou às 23:41:35 UTC e está `live` desde 23:43:29 UTC. O `/api/health` informa `revision` `4b59ed608a09709ab472099b0a8e8d869aa8cc3b`. Produção = `main`; **esta sessão não disparou deploy**. O deploy anterior (`22d84c7`) foi desativado.
+- [REPO, GitHub, 13/12/2026] **PR `#946`** (Dependabot: `@playwright/test` 1.65.1 → 1.66.0, `@types/node` 26.6.12, `@vitejs/plugin-react` 6.3.1, `eslint-config-next` 16.5.1, `vite` 8.4.2; só `package.json` e `package-lock.json`):
+  - no head `0412e63`, todos os checks obrigatórios passaram, menos o **Quality Gate**. Dentro dele, lint, tipos, testes unitários, acessibilidade e build passaram; falhou só a etapa E2E, no teste `cronograma-production-pilot.spec.ts:242` (impressão digital visual);
+  - as impressões de **celular e tablet** do Cronograma mudaram com o Chromium do Playwright 1.66; a de desktop ficou igual. A base do PR (`e58ac76`) estava só 1 commit (documentação) atrás do `main`, então a diferença vem da atualização;
+  - as imagens da CI não puderam ser baixadas nesta sessão (rede bloqueia o armazenamento de artefatos do GitHub); a conferência visual fica com a Fundadora.
+- [REPO, GitHub, 13/12/2026] **Ações externas, em ordem:** (1) etiqueta `refresh-visual-baselines` adicionada ao `#946`; (2) branch do `#946` atualizada com o `main` (novo head `f06a68f`), o que dispara o `autofix` para gerar as novas referências.
+- **Pendências:**
+  - conferência, pela Fundadora, das telas de celular e tablet no artefato `cronograma-visual-review` do `#946`;
+  - merge do `#946` só depois dessa conferência e com os checks obrigatórios aprovados;
+  - não é preciso nova publicação depois do `#946` (só ferramentas de desenvolvimento);
+  - recomendações já apresentadas e não autorizadas: revisar o `#850` (hCaptcha Free, com avaliação LGPD), decidir a fonte do título do login (Georgia no visual aprovado × Cormorant na página inicial) e o manifesto de app (AA-022).
+- **Rollback:** tirar a etiqueta do `#946`; reverter o commit de referências do autofix, se ele não for aceito.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
