@@ -5,10 +5,15 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   getClaims: vi.fn(),
   createClient: vi.fn(),
+  cookieGetAll: vi.fn(),
+  cookieDelete: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
-import { signOut } from "./actions";
+vi.mock("next/headers", () => ({
+  cookies: () => Promise.resolve({ getAll: mocks.cookieGetAll, delete: mocks.cookieDelete }),
+}));
+import { endLocalBrowserSession, signOut } from "./actions";
 
 // Synthetic values only.
 const subjectId = "owner1";
@@ -190,5 +195,42 @@ describe("signOut result and scope contract", () => {
       status: "rejected", sameSessionConfirmed: false, attemptId,
     });
     expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("endLocalBrowserSession (unidentified session, this browser only)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.createClient.mockResolvedValue({ auth: { signOut: mocks.signOut } });
+    mocks.signOut.mockResolvedValue({ error: null });
+    // Synthetic cookie names only.
+    mocks.cookieGetAll.mockReturnValue([
+      { name: "sb-synthetic-auth-token.0" }, { name: "sb-synthetic-auth-token.1" },
+      { name: "sb-synthetic-auth-token-code-verifier" }, { name: "aa-preference" },
+    ]);
+  });
+
+  it("ends only the session stored in this browser, never other devices", async () => {
+    await expect(endLocalBrowserSession()).resolves.toEqual({ status: "ended" });
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(mocks.cookieDelete).not.toHaveBeenCalled();
+  });
+
+  it("removes only this browser's auth cookies when Supabase reports an error", async () => {
+    mocks.signOut.mockResolvedValue({ error: { name: "AuthRetryableFetchError", status: 503 } });
+    await expect(endLocalBrowserSession()).resolves.toEqual({ status: "cookies_removed" });
+    expect(mocks.cookieDelete.mock.calls.map(call => call[0])).toEqual([
+      "sb-synthetic-auth-token.0", "sb-synthetic-auth-token.1",
+      "sb-synthetic-auth-token-code-verifier",
+    ]);
+    expect(mocks.signOut).not.toHaveBeenCalledWith({ scope: "global" });
+  });
+
+  it("removes this browser's auth cookies when the request throws", async () => {
+    mocks.signOut.mockRejectedValue(new Error("network"));
+    await expect(endLocalBrowserSession()).resolves.toEqual({ status: "cookies_removed" });
+    expect(mocks.cookieDelete).toHaveBeenCalledTimes(3);
+    expect(mocks.cookieDelete).not.toHaveBeenCalledWith("aa-preference");
   });
 });

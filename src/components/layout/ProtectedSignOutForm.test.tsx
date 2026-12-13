@@ -7,8 +7,12 @@ import {
 } from "@/components/workspace/workspace-draft-store";
 import type { WorkspaceDraftState } from "@/components/workspace/PageEditor";
 
-const mocks = vi.hoisted(() => ({ signOut: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
-vi.mock("@/lib/auth/actions", () => ({ signOut: mocks.signOut }));
+const mocks = vi.hoisted(() => ({
+  signOut: vi.fn(), endLocalBrowserSession: vi.fn(), replace: vi.fn(), refresh: vi.fn(),
+}));
+vi.mock("@/lib/auth/actions", () => ({
+  signOut: mocks.signOut, endLocalBrowserSession: mocks.endLocalBrowserSession,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
 }));
@@ -24,7 +28,6 @@ const startRoutineReview = () => {
 };
 const confirmRoutineRisk = () => {
   fireEvent.click(screen.getByRole("radio", { name: /Já conferi minhas outras abas/ }));
-  fireEvent.click(screen.getByRole("checkbox", { name: /Compreendo que outras abas/ }));
   fireEvent.click(screen.getByRole("button", { name: /Já conferi — sair desta sessão/ }));
 };
 
@@ -37,6 +40,25 @@ describe("ProtectedSignOutForm", () => {
       attemptId: string, scope: "local" | "global" = "local") => ({
       status: "confirmed", subjectId, sessionId, scope, attemptId,
     }));
+    mocks.endLocalBrowserSession.mockResolvedValue({ status: "ended" });
+  });
+
+  it("asks a single question for the everyday logout, without a repeated checkbox", () => {
+    render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
+    startRoutineReview();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    const confirm = screen.getByRole("button", { name: /Já conferi — sair desta sessão/u });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: /Já conferi minhas outras abas/u }));
+    expect(confirm).toBeEnabled();
+  });
+
+  it("offers exactly one way to cancel the review", () => {
+    render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
+    startRoutineReview();
+    expect(screen.getAllByRole("button", { name: /Cancelar|Voltar para verificar/u })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Sair de todos os dispositivos" }));
+    expect(screen.getAllByRole("button", { name: /Cancelar|Voltar para verificar/u })).toHaveLength(1);
   });
 
   it("blocks everyday logout when another page has a pending draft", () => {
@@ -63,7 +85,6 @@ describe("ProtectedSignOutForm", () => {
     render(<ProtectedSignOutForm subjectId="a" sessionId="session-a" />);
     startRoutineReview();
     fireEvent.click(screen.getByRole("radio", { name: /Há um estudo pendente/ }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /Compreendo que outras abas/ }));
     expect(screen.getByRole("button", { name: /Já conferi — sair desta sessão/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("radio", { name: /Não tenho certeza/ }));
     expect(screen.getByRole("button", { name: /Já conferi — sair desta sessão/ })).toBeDisabled();
@@ -185,14 +206,36 @@ describe("ProtectedSignOutForm", () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
   });
-  it("offers a way back to login when the session cannot be identified", () => {
+  it("ends this browser's session before going back to login when it cannot be identified", async () => {
     render(<ProtectedSignOutForm subjectId={null} sessionId={null} />);
     expect(screen.queryByRole("button", { name: /^Sair$/u })).not.toBeInTheDocument();
     expect(screen.getByText(/Copie o texto que ainda não foi salvo/u)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Entrar novamente/u }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
+    expect(mocks.endLocalBrowserSession).toHaveBeenCalledTimes(1);
     expect(mocks.signOut).not.toHaveBeenCalled();
-    expect(mocks.replace).toHaveBeenCalledWith("/login");
     expect(mocks.refresh).toHaveBeenCalled();
+  });
+
+  it("still reaches login when ending this browser's session fails", async () => {
+    mocks.endLocalBrowserSession.mockRejectedValueOnce(new Error("lost response"));
+    render(<ProtectedSignOutForm subjectId={null} sessionId={null} />);
+    fireEvent.click(screen.getByRole("button", { name: /Entrar novamente/u }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("does not end this browser's session twice on a double click", async () => {
+    let resolve: ((value: unknown) => void) | undefined;
+    mocks.endLocalBrowserSession.mockImplementationOnce(() => new Promise(r => { resolve = r; }));
+    render(<ProtectedSignOutForm subjectId={null} sessionId={null} />);
+    fireEvent.click(screen.getByRole("button", { name: /Entrar novamente/u }));
+    const busy = screen.getByRole("button", { name: /Saindo deste navegador/u });
+    expect(busy).toBeDisabled();
+    fireEvent.click(busy);
+    expect(mocks.endLocalBrowserSession).toHaveBeenCalledTimes(1);
+    resolve?.({ status: "ended" });
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
   });
 
   it("sends an already ended session to login instead of an uncertain dead end", async () => {
