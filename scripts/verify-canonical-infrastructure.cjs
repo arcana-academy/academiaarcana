@@ -346,7 +346,7 @@
     "runtime: node",
     "branch: main",
     'autoDeployTrigger: "off"',
-    "buildCommand: node scripts/security/assert-build-secret-isolation-536.cjs && node scripts/verify-dependency-lifecycle-scripts.cjs && npm ci --ignore-scripts && npm rebuild unrs-resolver --ignore-scripts=false && npm run build",
+    "buildCommand: /bin/sh scripts/security/render-build-536.sh",
     'key: SKIP_INSTALL_DEPS',
     "startCommand: npm start",
     "healthCheckPath: /api/health",

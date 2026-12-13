@@ -66,7 +66,73 @@ describe("P0 #536 build secret isolation fail-closed contract", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
     const buildLine = render.split(/\r?\n/).find(line => /^\s*buildCommand:\s*/.test(line));
     assert.ok(buildLine, "Render build command must exist");
-    assert.match(buildLine, /^\s*buildCommand:\s*node scripts\/security\/assert-build-secret-isolation-536\.cjs\s*&&/);
+    assert.equal(buildLine.trim(), "buildCommand: /bin/sh scripts/security/render-build-536.sh");
     assert.match(pkg.scripts.prebuild, /^node scripts\/security\/assert-build-secret-isolation-536\.cjs\s*&&/);
+  });
+});
+
+describe("Render isolated build entry point", () => {
+  const entry = path.join(__dirname, "render-build-536.sh");
+
+  function runFixture(t, { rejectGuard = false, localFile = false } = {}) {
+    const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "render-536-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    if (localFile) fs.writeFileSync(path.join(dir, ".env.production.local"), "TEST=canary");
+    for (const name of ["npm", "node"]) {
+      fs.writeFileSync(path.join(dir, name), `#!/bin/sh
+set -eu
+if env | grep -q 'private-canary'; then exit 31; fi
+test "$NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY" = "public example"
+test "$NPM_CONFIG_IGNORE_SCRIPTS" = true
+test -d "$HOME"
+echo "${name} $*"
+${rejectGuard ? "exit 42" : ""}
+`, { mode: 0o700 });
+    }
+    return spawnSync("/bin/sh", [entry], {
+      cwd: dir,
+      encoding: "utf8",
+      env: {
+        PATH: dir + ":/usr/bin:/bin",
+        HOME: "private-canary",
+        OPENAI_API_KEY: "private-canary",
+        RENDER_INTERNAL_TOKEN: "private-canary",
+        NEXT_PUBLIC_UNREVIEWED: "private-canary",
+        NODE_OPTIONS: "private-canary",
+        NPM_CONFIG_USERCONFIG: "private-canary",
+        NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_AAAAAAAAAA_BBBBBBBBBBB_CCCCCCCC",
+        NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY: "public example",
+      },
+    });
+  }
+
+  const guard = "node scripts/security/assert-build-secret-isolation-536.cjs";
+  it("isolates every tool and runs the guard before installation", (t) => {
+    const run = runFixture(t);
+    assert.equal(run.status, 0);
+    assert.doesNotMatch(run.stderr + run.stdout, /private-canary/);
+    assert.deepEqual(run.stdout.trim().split("\n"), [
+      guard,
+      "node scripts/verify-public-runtime-config.mjs",
+      "node scripts/verify-dependency-lifecycle-scripts.cjs",
+      "npm ci --ignore-scripts",
+      "npm rebuild unrs-resolver --ignore-scripts=false",
+      "npm run prebuild",
+      "npm run build",
+    ]);
+  });
+
+  it("never starts installation when the guard fails", (t) => {
+    const run = runFixture(t, { rejectGuard: true });
+    assert.equal(run.status, 42);
+    assert.equal(run.stdout.trim(), guard);
+  });
+
+  it("rejects file-based overrides before invoking any tools", (t) => {
+    const run = runFixture(t, { localFile: true });
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, "");
+    assert.doesNotMatch(run.stderr, /canary/);
   });
 });

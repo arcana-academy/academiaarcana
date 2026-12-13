@@ -7,7 +7,7 @@ const path = require("node:path");
 const { readFileSync } = require("node:fs");
 const { declaredBuildCommand, verifyLiveBuildContract } = require("./verify-render-live-build-536.cjs");
 
-const canonical = "node scripts/security/assert-build-secret-isolation-536.cjs && node scripts/verify-dependency-lifecycle-scripts.cjs && npm ci --ignore-scripts && npm rebuild unrs-resolver --ignore-scripts=false && npm run build";
+const canonical = "/bin/sh scripts/security/render-build-536.sh";
 const observed = "node scripts/verify-dependency-lifecycle-scripts.cjs && npm ci --ignore-scripts && npm rebuild esbuild unrs-resolver --ignore-scripts=false && npm run build";
 const yaml = (command = canonical) => `services:\n  - type: web\n    name: academiaarcana\n    autoDeployTrigger: "off"\n    buildCommand: ${command}\n`;
 const service = (command = canonical) => ({
@@ -37,27 +37,16 @@ describe("P0 #536: actual Render build contract vs versioned blueprint", () => {
     rejects(() => verifyLiveBuildContract(service(observed), yaml()));
   });
 
-  it("rejects missing, reordered, or ineffective early guards", () => {
+  it("rejects commands outside the isolated entry point", () => {
     for (const command of [
-      canonical.replace("node scripts/security/assert-build-secret-isolation-536.cjs && ", ""),
+      "node scripts/security/assert-build-secret-isolation-536.cjs && npm run build",
       `npm ci --ignore-scripts && ${canonical}`,
-      canonical.replace("npm ci --ignore-scripts", "npm ci"),
-      canonical.replace(" && npm run build", " && echo success"),
-    ]) rejects(() => declaredBuildCommand(yaml(command)));
-  });
-
-  it("rejects unexpected added shell steps or a different dependency rebuild", () => {
-    rejects(() => verifyLiveBuildContract(service(canonical + " && echo unsafe"), yaml()));
-    rejects(() => verifyLiveBuildContract(service(observed), yaml(observed)));
-  });
-
-  it("rejects the isolated extra esbuild rebuild in live service metadata", () => {
-    const changedRebuildOnly = canonical.replace(
-      "npm rebuild unrs-resolver --ignore-scripts=false",
-      "npm rebuild esbuild unrs-resolver --ignore-scripts=false",
-    );
-    assert.notEqual(changedRebuildOnly, canonical);
-    rejects(() => verifyLiveBuildContract(service(changedRebuildOnly), yaml()));
+      `${canonical} && echo success`,
+      observed,
+    ]) {
+      rejects(() => declaredBuildCommand(yaml(command)));
+      rejects(() => verifyLiveBuildContract(service(command), yaml()));
+    }
   });
 
   it("accepts the exact checked-in render.yaml contract with synthetic matching service metadata", () => {
@@ -95,4 +84,15 @@ describe("P0 #536: actual Render build contract vs versioned blueprint", () => {
     assert.doesNotMatch(run.stdout + run.stderr, /hiddenSecret/);
     assert.match(run.stderr, /NO-GO/);
   });
+});
+
+it("keeps the existing Render service on the same command without taking ownership of variables", () => {
+  const adoption = readFileSync(path.join(__dirname, "../../render-existing.yaml"), "utf8");
+  assert.equal(verifyLiveBuildContract(service(), adoption), true);
+  assert.doesNotMatch(adoption, /envVars:|envVarGroups:|fromGroup:/);
+  assert.match(adoption, /^    plan: free$/m);
+  assert.match(adoption, /^    region: ohio$/m);
+  assert.match(adoption, /^    branch: main$/m);
+  assert.match(adoption, /^    name: academiaarcana$/m);
+  assert.match(adoption, /^    repo: https:\/\/github\.com\/arcana-academy\/academiaarcana$/m);
 });
