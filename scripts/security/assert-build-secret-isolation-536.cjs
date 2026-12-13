@@ -3,6 +3,8 @@
 // P0 #536: fail closed BEFORE dependency install or Next.js compilation.
 // This detects exposed credential-bearing environment variables by NAME only.
 // It must not log, hash, or otherwise inspect credential values beyond nonemptiness.
+// On failure it prints only the NAMES it refused (never values), so the owner
+// can locate the variable in the hosting dashboard (diagnostic batch, 13/12/2026).
 const PUBLIC_BROWSER_KEYS = new Set([
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
   "NEXT_PUBLIC_HONEYBADGER_API_KEY",
@@ -32,7 +34,21 @@ function verify(env) {
   return true;
 }
 
-module.exports = { isSensitiveName, exposedNames, verify };
+const SAFE_ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/u;
+
+/**
+ * Renders refused variable NAMES for the build log. Values are never read here.
+ * Names outside the plain identifier shape are masked so the log cannot be
+ * used to smuggle arbitrary text.
+ */
+function describeRefusedNames(names) {
+  return [...new Set(names)]
+    .map((name) => (SAFE_ENV_NAME.test(name) ? name : "<nome-fora-do-padrao>"))
+    .sort()
+    .join(", ");
+}
+
+module.exports = { isSensitiveName, exposedNames, verify, describeRefusedNames };
 
 if (require.main === module) {
   try {
@@ -40,6 +56,9 @@ if (require.main === module) {
     process.stdout.write("P0 #536 build credential preflight: PASS (no credential-bearing variables).\n");
   } catch {
     process.stderr.write("P0 #536 build credential preflight: FAIL CLOSED; no build attempted.\n");
+    process.stderr.write(
+      `P0 #536 refused variable names (values never printed): ${describeRefusedNames(exposedNames(process.env))}\n`,
+    );
     process.exitCode = 1;
   }
 }

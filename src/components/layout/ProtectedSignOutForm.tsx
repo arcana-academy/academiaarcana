@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { signOut } from "@/lib/auth/actions";
+import { endLocalBrowserSession, signOut } from "@/lib/auth/actions";
 import {
   beginLogout, clearConfirmedSessionDrafts, getDraftGeneration, hasProtectedDrafts,
   hasUncertainLogout, isCurrentDraftContext, quarantineVisibleDrafts,
@@ -26,6 +26,7 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
   const [review, setReview] = useState<Review | null>(null);
   const [peerAnswer, setPeerAnswer] = useState<PeerAnswer>("none");
   const [riskAccepted, setRiskAccepted] = useState(false);
+  const [leavingUnverified, setLeavingUnverified] = useState(false);
   const submitting = useRef(false);
   const reviewFocus = useRef<HTMLFieldSetElement>(null);
   const localButton = useRef<HTMLButtonElement>(null);
@@ -77,7 +78,7 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
     if (!review || review.scope !== scope || review.subjectId !== subjectId ||
         review.sessionId !== sessionId ||
         review.generation !== getDraftGeneration(subjectId, sessionId) ||
-        !riskAccepted ||
+        (scope === "global" && !riskAccepted) ||
         (scope === "local" && (peerAnswer !== "checked" || hasPending ||
           hasProtectedDrafts(subjectId, sessionId)))) {
       setReview(null);
@@ -158,9 +159,26 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
     }
   }
 
+  /**
+   * "Entrar novamente": ends only this browser's session (never other devices) and
+   * always takes the person to login, even if ending the session fails.
+   */
+  async function leaveUnverifiedSession() {
+    if (leavingUnverified) return;
+    setLeavingUnverified(true);
+    try {
+      // Ends only this browser's session, so a shared computer is not left signed in.
+      await endLocalBrowserSession();
+    } catch {
+      // A failure here must never trap the person: login is still the way out.
+    }
+    router.replace("/login");
+    router.refresh();
+  }
+
   if (!subjectId || !sessionId) {
-    // Without a verified session there is nothing this tab can end; never call the
-    // action, and never leave the person without a way out.
+    // Without a verified session the identity-checked logout cannot run; this tab only
+    // ends the session stored in this browser (never other devices) and goes to login.
     return (
       <div data-aa-protected-sign-out="true">
         <p role="status" aria-live="polite">
@@ -168,8 +186,9 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
           antes de continuar, porque ele pode se perder ao entrar novamente.
         </p>
         <button className="aa-button aa-button-ghost aa-button-sm" type="button"
-          onClick={() => { router.replace("/login"); router.refresh(); }}>
-          Entrar novamente
+          onClick={() => { leaveUnverifiedSession().catch(() => undefined); }}
+          disabled={leavingUnverified} aria-busy={leavingUnverified}>
+          {leavingUnverified ? "Saindo deste navegador…" : "Entrar novamente"}
         </button>
       </div>
     );
@@ -216,7 +235,7 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
               <p id={`${id}-peer-question`}>Você já conferiu as outras abas e salvou o que deseja manter?</p>
               <label><input type="radio" name={`${id}-peer`} value="checked"
                 checked={peerAnswer === "checked"}
-                onChange={() => setPeerAnswer("checked")} /> Já conferi minhas outras abas.</label>
+                onChange={() => setPeerAnswer("checked")} /> Já conferi minhas outras abas e salvei o que quero manter.</label>
               <label><input type="radio" name={`${id}-peer`} value="pending"
                 checked={peerAnswer === "pending"}
                 onChange={() => setPeerAnswer("pending")} /> Há um estudo pendente em outra aba.</label>
@@ -228,18 +247,17 @@ export function ProtectedSignOutForm({ subjectId, sessionId }: ProtectedSignOutF
                 : null}
             </div>
           ) : null}
-          <label><input type="checkbox" checked={riskAccepted}
-            onChange={event => setRiskAccepted(event.currentTarget.checked)} />
-            {review.scope === "local"
-              ? "Compreendo que outras abas podem perder estudos não salvos ao encerrar esta sessão."
-              : "Confirmo que desejo encerrar todas as sessões, mesmo com risco de perder rascunhos não salvos."}
-          </label>
+          {review.scope === "global" ? (
+            <label><input type="checkbox" checked={riskAccepted}
+              onChange={event => setRiskAccepted(event.currentTarget.checked)} />
+              Confirmo que desejo encerrar todas as sessões, mesmo com risco de perder rascunhos não salvos.
+            </label>
+          ) : null}
           <div>
             <button type="button" onClick={closeReview}>Cancelar e continuar estudando</button>
-            <button type="button" onClick={closeReview}>Voltar para verificar meus estudos</button>
             <button type="submit" name="logoutIntent"
               value={review.scope === "local" ? "local-confirm" : "global-confirm"}
-              disabled={!riskAccepted || (review.scope === "local" && peerAnswer !== "checked")}>
+              disabled={review.scope === "local" ? peerAnswer !== "checked" : !riskAccepted}>
               {review.scope === "local" ? "Já conferi — sair desta sessão"
                 : "Confirmar saída de todos os dispositivos"}
             </button>

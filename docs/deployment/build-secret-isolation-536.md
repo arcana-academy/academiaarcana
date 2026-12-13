@@ -45,3 +45,26 @@ Consequências:
 **Recomendação registrada, não aplicada:** avaliar (com o dono de Segurança e revisão independente) uma
 allowlist explícita e pequena para tokens da plataforma de CI no guard. Qualquer alteração nesse arquivo
 muda o limite de confiança de um controle P0 e exige teste sintético novo, portanto não é feita aqui.
+
+## Compilação do serviço Node em 13/12/2026
+
+O comando versionado é `/bin/sh scripts/security/render-build-536.sh`. O shell inicial
+do Render substitui o próprio processo usando `exec /usr/bin/env -i`. Apenas o caminho
+das ferramentas, as variáveis públicas enumeradas e controles fixos são repassados.
+O instalador recebe um diretório pessoal temporário. O script recusa arquivos de
+ambiente do Next, configuração npm local e arquivos montados em `/etc/secrets`.
+A verificação de credenciais continua obrigatória antes da instalação e no
+`prebuild`, invocado explicitamente porque scripts automáticos estão desativados.
+
+O escopo é a herança de ambiente de processos. O Render ainda controla o checkout,
+o shell inicial, o sistema de arquivos e a seleção de ferramentas. Isso não comprova
+isolamento entre hosts, nem autoriza expor segredos ao provedor de compilação.
+Não adicionar credenciais ao serviço para testar o filtro. A migração para imagem
+pré-compilada e as evidências de encerramento de #536 continuam separadas.
+
+Para o serviço já existente, usar somente `render-existing.yaml` com sincronização
+automática desligada. O arquivo omite variáveis para preservar as administradas
+no Render. Conferir o plano antes de aplicar e recusar criação de outro serviço,
+mudanças de custo, de variáveis ou de branch. Manter `SKIP_INSTALL_DEPS=true` e
+`NPM_CONFIG_IGNORE_SCRIPTS=true`. Validar a revisão exata em `/api/health`, a
+prontidão e as rotas públicas. Se o build falhar, manter a versão anterior ativa.

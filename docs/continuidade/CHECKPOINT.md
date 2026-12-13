@@ -679,3 +679,125 @@
 - **11 PRs antigos mantidos abertos e intocados:** `#842`, `#844`, `#846`, `#847`, `#848`, `#849`, `#850`, `#852`, `#863` (LGPD), `#865` e `#867`.
 - **Supabase e Render:** sem alteração (schema já sincronizado em `35` entradas remotas; Render segue em `c844e33`, deploy automático desligado).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
+
+---
+
+## 13/12/2026 — lote "item 4": ajustes de uso na saída da conta
+
+- [DOC, 12–13/12/2026] **Autorizações da Fundadora:** escolheu o item 4 (ajustes de uso na saída) e autorizou commit na branch `claude/exciting-ritchie-2n1a2w`, envio ao GitHub, PR em rascunho `[DRAFT/NO-GO]` e registro neste checkpoint. **Merge na `main` não autorizado** (exige nova autorização). Sem Supabase, sem Render, sem deploy. Custo incremental pago: `R$ 0,00`.
+- [REPO, 13/12/2026] **Base:** `main` em `8006528f1e2b1c38ca457f0183b82b51a5371e61` (relido de `origin/main` antes do registro).
+- [REPO, 13/12/2026] **Mudanças:**
+  1. **"Entrar novamente" passa a encerrar a sessão deste navegador** (observação registrada em 06/12): nova ação `endLocalBrowserSession` em `src/lib/auth/actions.ts` chama `supabase.auth.signOut({ scope: "local" })` (só este navegador, nunca outros aparelhos; sem entrada do cliente). Se o Supabase falhar ou a chamada lançar erro, remove apenas os cookies de autenticação `sb-*-auth-token*` deste navegador. Limite conhecido: nesse caso de falha, o token de renovação pode continuar válido no servidor até expirar. `ProtectedSignOutForm.tsx` sempre leva ao login, mesmo se a ação falhar, e bloqueia clique duplo ("Saindo deste navegador…").
+  2. **Menos atrito na saída comum** (pendência da revisão da #885): removida a caixa "Compreendo que outras abas…", que repetia a pergunta; a saída local exige só a escolha "Já conferi minhas outras abas e salvei o que quero manter." A saída de todos os dispositivos mantém a confirmação especial (caixa obrigatória). Bloqueios por rascunho pendente, por geração de edição e por resposta "pendente/não tenho certeza" preservados.
+  3. **Botões duplicados** (pendência da revisão da #885): removido "Voltar para verificar meus estudos"; fica só "Cancelar e continuar estudando".
+- **Arquivos:** `src/components/layout/ProtectedSignOutForm.tsx` (+ teste), `src/lib/auth/actions.ts` (+ teste), `tests/e2e/protected-sign-out.spec.ts`, este checkpoint. Sem migração, sem alteração em `package.json`, `render.yaml` ou workflows.
+- [EXEC, 12/12/2026] **Verificações locais (Node `v24.24.0`, binário oficial baixado só para a sessão):**
+  - `npm run typecheck`: 0 erros. `npm run lint`: 0 erros/avisos. `git diff --check`: limpo.
+  - `npm test`: **326/326 arquivos, 2.347/2.347 testes** aprovados (7 novos: pergunta única, cancelamento único, saída do navegador com sucesso, com falha e com clique duplo; ação no servidor com sucesso, com erro e com exceção).
+  - `npm run test:a11y`: **10/10 arquivos, 55/55 testes** aprovados.
+  - **Não executados localmente:** `npm run build` (bloqueado de propósito fora do Render pela trava P0 #536, "fail closed") e `npm run test:e2e` (adaptado; precisa de Supabase local) — a cargo da CI do PR.
+- [WEB, 12/12/2026] Site no ar respondeu `200` em `/`, `/login` e `/api/health` (primeira abertura ~14 s por servidor em repouso). Produção segue em `c844e33`.
+- **Rollback:** reverter o commit deste lote (sem ação de banco).
+- **Pendências:** CI do PR; autorização de merge; publicação no Render (item 1) segue dependente de #536 e AA-011. PRs `#928` a `#933` e os 11 PRs antigos mantidos intocados.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
+
+### Desfecho do lote "item 4" — PR #934 mesclado (13/12/2026)
+
+- [DOC, 13/12/2026] **Autorização da Fundadora:** "Aprovado, pode fazer" → merge do PR `#934` na `main`. Cada ação externa (tirar do rascunho, merge) foi confirmada pela Fundadora no controle de permissões da sessão. Sem deploy no Render e sem ação no Supabase.
+- [REPO, GitHub, 13/12/2026] **CI no head `79ebaaa`:** os 6 checks obrigatórios aprovados (`Quality Gate`, `Database Tests`, `CodeQL (javascript-typescript)`, `CodeQL (actions)`, `Secret scan`, `Dependency Review`), além de `Isolated two-account Auth and RLS exercise`, `Friend Request Authorization`, `Dark pattern scan`, `Aevral review` (sem achados de segurança), `CodeFactor` e `guardrails/scan`. `DeepSource: JavaScript` em falha também no `main` de base `8006528` (não obrigatório); 5 apontamentos *minor* corrigidos no commit `79ebaaa` e 1 mantido (nome `a` no E2E, padrão do arquivo), aceito pela Fundadora com a aprovação do PR. `ECC Tools / Security Evidence` só como comentário (sem permissão para publicar check).
+- [REPO, GitHub, 13/12/2026] **Ações externas, em ordem:** (1) PR `#934` marcado como pronto para revisão; (2) última conversa de revisão resolvida (exigência `required_review_thread_resolution` da regra da `main`); (3) **merge por squash** → `main` **`040f4b667b82616ccb1c32475acaa3b45071b73c`**.
+- **Produção Render:** sem alteração (segue em `c844e33`; deploy automático desligado). **Próximo passo indicado pela Fundadora:** preparar a publicação no Render. Antes, avaliar com ela a trava P0 `#536` (o `buildCommand` do `render.yaml` executa `assert-build-secret-isolation-536.cjs`, que falha fechado sem a configuração de isolamento) e a revisão de privacidade AA-011. Deploy exige autorização própria.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — tentativa de publicação no Render: barrada pela trava P0 #536 (produção inalterada)
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora (nesta conversa):** (1) leitura, só dos **nomes**, das variáveis de ambiente do serviço `academiaarcana` no Render; (2) merge do PR `#936` após os checks obrigatórios; (3) **uma** publicação manual do serviço `academiaarcana` com a versão final do `main`, sem mudar configuração, e registro do resultado neste checkpoint. Custo incremental pago: `R$ 0,00` (serviço no plano `free`).
+- [WEB, Render, 13/12/2026] **Leitura (sem valores):** o serviço tem 7 variáveis próprias: `NEXT_PUBLIC_AUTH_CAPTCHA_PROVIDER`, `NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NPM_CONFIG_IGNORE_SCRIPTS`, `PORT`, `SKIP_INSTALL_DEPS`. A ferramenta usada **não lista variáveis vindas de grupos de ambiente vinculados**. Configuração lida: plano `free`, `autoDeploy: no`, `autoDeployTrigger: off`, branch `main`, `buildCommand` igual ao do `render.yaml`.
+- [EXEC, 13/12/2026] Trava `assert-build-secret-isolation-536.cjs` rodada localmente em ambiente limpo, com cópias fictícias dessas 7 variáveis: **PASS**.
+- [REPO, GitHub, 13/12/2026] **Ação externa 1:** PR `#936` (registro do merge do `#934`) marcado como pronto e **mesclado por squash** → `main` **`43b32a2dc123faea8e23a7b387c28ee9925f74e8`**, com os checks obrigatórios aprovados.
+- [WEB, Render, 13/12/2026] **Ação externa 2:** publicação manual pedida ao Render (deploy `dep-dceum0lg1s2s738qk4q0`, commit `43b32a2`, 00:46:58 UTC). **Resultado: `build_failed` em 14 s.** O log mostra `P0 #536 build credential preflight: FAIL CLOSED; no build attempted.` Nenhuma dependência foi instalada e nada foi compilado.
+- [WEB, 13/12/2026] **Produção inalterada:** segue no deploy `dep-dcau2p2vcj2c73b9q7t0` (commit `c844e33`, status `live`). `/`, `/login` e `/api/health` responderam `200` logo depois da falha.
+- **Diagnóstico [HIP]:** a trava não mudou desde `c844e33` (ela passou na publicação de 06/12). O ambiente de montagem do Render agora tem ao menos uma variável **com nome de credencial** que não aparece entre as 7 variáveis próprias do serviço. Causas prováveis: grupo de ambiente vinculado ao serviço, ou variável injetada pela plataforma. Por desenho, a trava não imprime o nome. **Não desligar a trava.**
+- **Pendências:** a Fundadora conferir no painel do Render (aba *Environment* do serviço → grupos de ambiente vinculados) quais **nomes** de variáveis existem fora das 7 listadas, sem copiar valores; depois decidir como separar esse segredo da montagem (desvincular o grupo do serviço ou mover a variável para fora do ambiente de montagem). Nova tentativa de deploy exige nova autorização. AA-011 continua HOLD.
+- **Rollback:** não necessário (a montagem falhou antes de qualquer troca de versão).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — lote de diagnóstico da trava P0 #536 (mostrar só os nomes barrados)
+
+- [DOC, 13/12/2026] **Autorização da Fundadora:** lote de diagnóstico: a trava passa a escrever no registro de montagem **só os nomes** das variáveis que barra (nunca valores); commit, PR em rascunho e merge após os testes; depois uma nova tentativa de publicação no Render para ler o nome. Custo incremental pago: `R$ 0,00`.
+- [WEB, Render, 13/12/2026] **Achado que motivou o lote:** a Fundadora confirmou no painel que **não há grupo de ambiente vinculado** ao serviço. Os registros de 06/12 (deploy `dep-dcau2p2vcj2c73b9q7t0`) mostram que o comando de montagem ainda **não** chamava a trava, e que a etapa `prebuild` (que também a chama) **não rodou** no Render. Causa provável: a variável `NPM_CONFIG_IGNORE_SCRIPTS`, que faz o npm pular etapas `pre*`. O comando de montagem do serviço passou a chamar a trava em 07/12; a tentativa de 13/12 foi a primeira execução real dela no Render. A variável barrada não está entre as 7 do serviço; hipótese [HIP]: é injetada pela plataforma.
+- [REPO, 13/12/2026] **Arquivos:** `scripts/security/assert-build-secret-isolation-536.cjs` (na falha, nova linha `P0 #536 refused variable names (values never printed): …` com nomes únicos e ordenados; nomes fora do formato de identificador são mascarados como `<nome-fora-do-padrao>`; a regra de bloqueio não mudou) e `scripts/security/test-build-secret-isolation-536.test.cjs` (o teste antigo, que proibia imprimir o nome, foi substituído por um que exige os nomes e proíbe os valores; novo teste de mascaramento).
+- [EXEC, 13/12/2026] **Verificações locais (Node `v24.24.0`):** `node --test scripts/security/*536*.test.cjs`: **21/21** aprovados; `npx vitest run tests/infrastructure`: **11/11 arquivos, 212/212 testes**; `npm run typecheck`: 0 erros; `eslint` nos 2 arquivos: limpo; `git diff --check`: limpo. `npm run build` e E2E não executados localmente (fora do escopo; a trava bloqueia o build neste contêiner de propósito).
+- **Rollback:** reverter o commit deste lote (a trava volta a omitir os nomes). Sem banco, sem `render.yaml`, sem workflows.
+- **Próximo passo:** merge após os checks obrigatórios; nova tentativa de publicação (deve falhar de novo, agora mostrando o nome); com o nome, propor a correção à Fundadora.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, produção em `c844e33`.
+
+### Desfecho do lote de diagnóstico #536 — PR #939 mesclado e nova tentativa de publicação (13/12/2026)
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:** o lote de diagnóstico (merge do PR `#939` após os testes e uma nova tentativa de publicação no Render). Ela também aceitou como falso alarme o apontamento *minor* da DeepSource (`no-implicit-globals` em `describeRefusedNames`) e autorizou resolver essa conversa. Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 13/12/2026] **CI no head `c09e4ab`:** os 6 checks obrigatórios aprovados. `DeepSource: JavaScript` falhou com o apontamento *minor* acima (respondido no PR). `DeepSource: Secrets` também falhou, provavelmente pelos valores fictícios do teste (`sensitive-canary-never-print`); o painel não abre a partir da sessão, e o motivo foi registrado em comentário no PR. Nenhum dos dois é obrigatório.
+- [REPO, GitHub, 13/12/2026] **Ações externas, em ordem:** (1) conversa da DeepSource resolvida; (2) PR `#939` marcado como pronto; (3) **merge por squash** → `main` **`c58d2b85629e5cece488aefb6fe032fdaeb48c27`**. Depois disso, entraram na `main` o `#938` (`c60739a`, script isolado de montagem) e o `#940` (`22d84c7`), mesclados fora desta sessão.
+- [WEB, Render, 13/12/2026] **Ação externa 4:** publicação manual pedida ao Render (deploy `dep-dcevjnom7kps73cmgo0g`, commit `c60739a`, 01:50:23 UTC). **Resultado: `build_failed` em 20 s**, de novo na trava. Linha nova do registro: `P0 #536 refused variable names (values never printed): <nome-fora-do-padrao>, <nome-fora-do-padrao>`.
+- **Leitura do resultado:** são **duas** variáveis barradas, e as duas têm nomes fora do formato comum de identificador (letras, números e `_`). Por isso não vieram das 7 variáveis do painel, que têm formato comum. Isso reforça a hipótese [HIP] de variáveis injetadas pela plataforma de montagem (por exemplo, funções de shell exportadas, cujo nome leva `%%`). O registro mostra que o serviço vivo **ainda usa o comando de montagem antigo**, não o `/bin/sh scripts/security/render-build-536.sh` que o `#938` pôs no `render.yaml`.
+- [WEB, 13/12/2026] **Produção inalterada:** segue em `c844e33`. `/` e `/api/health` responderam `200` logo depois da falha.
+- **Proposta (não aplicada; exige autorização própria):** trocar o comando de montagem do serviço vivo para `/bin/sh scripts/security/render-build-536.sh`, conforme `render-existing.yaml` e `docs/deployment/build-secret-isolation-536.md`. O script inicia a montagem com o ambiente limpo (`env -i`) e repassa só as variáveis públicas listadas, então as variáveis da plataforma não chegam à trava. Mudança administrativa no Render, sem custo, sem mexer em variáveis, branch nem plano; depois disso, uma nova publicação. Se a montagem falhar, a versão anterior continua no ar.
+- **Rollback:** não necessário (a montagem falhou antes de qualquer troca de versão).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — publicação no Render concluída com o comando de montagem isolado (#536)
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:** (1) ela mesma trocou no painel do Render o comando de montagem (*Build Command*) do serviço `academiaarcana` para `/bin/sh scripts/security/render-build-536.sh`; (2) nova publicação; (3) merge do PR `#941`. Custo incremental pago: `R$ 0,00`.
+- [WEB, Render, 13/12/2026] **Conferência (somente leitura) antes de publicar:** `buildCommand` = `/bin/sh scripts/security/render-build-536.sh`; plano `free`, branch `main`, `autoDeploy: no`, `autoDeployTrigger: off`, prévias `manual`. Variáveis não foram lidas nem alteradas.
+- [WEB, Render, 13/12/2026] **Ação externa 1:** publicação manual (deploy `dep-dcevucvf3r2c73f8eehg`, commit `22d84c7`, 02:13:07 UTC). O registro mostra `P0 #536 build credential preflight: PASS (no credential-bearing variables).`, a configuração pública do Supabase verificada e a fronteira de dependências verificada. **Resultado: `live` às 02:15:54 UTC.** Avisos não bloqueantes no registro: `EBADDEVENGINES` (npm `11.21.3` no Render × `11.19.1` declarado) e mensagens do `common.sh` do Render (`/colors.sh`, `start_directory`), efeito do ambiente limpo; nenhuma impediu a montagem.
+- [REPO, GitHub, 13/12/2026] **Ação externa 2:** PR `#941` (registro do lote de diagnóstico) marcado como pronto e **mesclado por squash** → `main` **`540559c7e9419687f6711f33b6b4cb9238dfd827`**, com os checks obrigatórios aprovados. A publicação acima usou `22d84c7`; a diferença para `540559c` é só este arquivo de documentação.
+- [WEB, 13/12/2026] **Verificação depois da publicação:** `/`, `/login` e `/api/health` responderam `200`; `/api/health` informa `revision` `22d84c7257cf1efacb1c08c8a5cd843adaa7c7eb`. Produção deixou `c844e33` (06/12).
+- **Rollback:** no painel do Render, *Rollback* para o deploy `dep-dcau2p2vcj2c73b9q7t0` (`c844e33`); para voltar o comando de montagem, reverter o campo *Build Command* (o comando antigo voltaria a ser barrado pela trava).
+- **Pendências:** a #536 **não** está encerrada. O comando isolado limita a herança de variáveis na montagem; o encerramento ainda exige imagem pré-compilada ou fronteira equivalente, prova negativa e assinaturas (ver `docs/deployment/build-secret-isolation-536.md`). QA oficial continua `NOT_RUN`; AA-011 `HOLD`. As duas variáveis com nome fora do padrão vistas em `dep-dcevjnom7kps73cmgo0g` continuam sem identificação (não chegam mais à trava). Prévias antigas `#850`/`#863` no Render e PRs `#928`–`#933` seguem intocados.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — teste de produção corrigido e #536 encerrada por decisão da Fundadora
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:** (1) disparo manual do *Production Smoke* para `22d84c7` e comentário de evidência na #536, sem fechá-la; (2) correção do teste em PR em rascunho (`#943`), com merge depois que os checks obrigatórios passassem e novo disparo do *Production Smoke*; (3) fechar a #536 quando esse teste passasse, pelos critérios registrados na própria issue; (4) este registro em PR em rascunho. Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 1:** *Production Smoke* manual (execução `49133360298`, `expected_revision` `22d84c7`): aprovado em revisão, alias, health, readiness, rotas públicas e CSP. **Falhou** só no passo do diagnóstico de integrações (HTTP `401`). Causa: o teste estava desatualizado. Desde o `#916`, `/api/integrations/status` exige login e responde `401` com `{"error":"authentication_required"}` e `Cache-Control: private, no-store`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 2:** comentário de evidência na #536 (marcador `AA-536-ISOLATED-BUILD-LIVE-EVIDENCE-20261213`).
+- [REPO, 13/12/2026] **Arquivo alterado no `#943`:** `.github/workflows/production-smoke.yml`. O passo antigo de contrato das integrações foi trocado por *Check integration diagnostics stay protected*, que exige `401`, corpo só com `authentication_required` e resposta não armazenável em cache. O conteúdo do diagnóstico continua coberto por `src/app/api/integrations/status/route.test.ts`.
+- [EXEC, 13/12/2026] **Verificações locais do `#943`:**
+  - o passo novo, rodado contra produção: aprovado;
+  - `npx vitest run tests/infrastructure`: 11 arquivos, 212 testes aprovados;
+  - `route.test.ts`: 4/4 aprovados;
+  - `verify-deployment-platform.cjs` e `verify-canonical-infrastructure.cjs`: OK;
+  - YAML válido; `git diff --check` limpo.
+  - Não executados: `actionlint` (não instalado), build e E2E.
+- [REPO, GitHub, 13/12/2026] **Ação externa 3:** com todos os checks obrigatórios aprovados e `mergeable_state` `clean`, o PR `#943` foi marcado como pronto e **mesclado por squash** → `main` **`3426084c72b0e9aea732ed085ca6078b2e950610`**.
+- [REPO, GitHub, 13/12/2026] **Ação externa 4:** *Production Smoke* manual no `main` `3426084` (execução `49134812798`, `expected_revision` `22d84c7`): **success** em todos os passos, inclusive o novo. A produção continua em `22d84c7`; o `#943` mudou só o workflow, sem nova publicação.
+- [REPO, GitHub, 13/12/2026] **Ação externa 5:** comentário de encerramento na #536 (marcador `AA-536-CLOSURE-20261213`) e **issue #536 fechada** como `completed`, por decisão da Fundadora.
+- **Pendências fora da #536:**
+  - o caminho mais rigoroso (imagem pré-montada, revisão independente) segue nas issues #594 (custódia OCI, possível custo → avaliar `BLOCKED-COST`) e #595 (governança);
+  - as duas variáveis mascaradas da montagem antiga continuam sem identificação;
+  - prévias `#850`/`#863` e PRs `#928`–`#933` seguem intocados.
+- **Rollback:**
+  - teste: reverter o commit do `#943`;
+  - issue: reabrir a #536.
+  - Nada de produção, banco ou Render foi alterado neste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+- **Próximo passo:** a Fundadora escolhe a próxima frente (por exemplo: revisar os PRs `#928`–`#933`, investigar as variáveis mascaradas ou avaliar o custo da #594).
+
+## 13/12/2026 — alertas do Dependabot do `minimatch` (#17 e #19)
+
+- [DOC, 13/12/2026] **Autorização da Fundadora:** ler os alertas de dependências; depois, branch, atualização só do `package-lock.json`, testes e PR em rascunho. O merge depende de nova autorização. Custo incremental pago: `R$ 0,00`.
+- [WEB, GitHub Dependabot, 13/12/2026] **Alertas abertos:**
+  - `#17`: GHSA-g3hv-75wg-m249, negação de serviço, corrigido em `11.0.1`;
+  - `#19`: GHSA-c859-jr93-m5j4, `escape()` impreciso, corrigido em `11.0.8`.
+  - Os dois são de gravidade média, do `minimatch` (faixa afetada `>= 7`), dependência transitiva **só de desenvolvimento**.
+- [REPO, 13/12/2026] **Causa:** `eslint-config-next 16.4.6` → `typescript-eslint 8.70.0` → `@typescript-eslint/typescript-estree 8.70.0` → `minimatch 10.2.6`. A outra cópia (`3.1.5`, de plugins do ESLint) está fora da faixa afetada. Nada disso vai para o servidor nem para o navegador.
+- [REPO, 13/12/2026] **Arquivo alterado:** só `package-lock.json`, gerado com `npm update typescript-eslint --package-lock-only`. A família `typescript-eslint`/`@typescript-eslint/*` foi de `8.70.0` para `8.75.0`, dentro da faixa `^8.56.0` que o `eslint-config-next` aceita, e passou a usar `minimatch 11.0.13`. Junto mudaram `brace-expansion`, `ignore` e `semver` (subdependências) e entrou `@isaacs/nonrecursive-glob-match 1.1.0`. Todos os pacotes alterados são de desenvolvimento, e nenhum tem script de instalação. `package.json` não mudou.
+- [EXEC, 13/12/2026] **Verificações locais (Node `v24.24.0`):**
+  - `npm ci --ignore-scripts`: OK;
+  - `verify-dependency-lifecycle-scripts.cjs`: OK;
+  - `npm audit`: 0 vulnerabilidades;
+  - `npm run lint`: limpo;
+  - `npm run typecheck`: 0 erros;
+  - `npm test`: 327 arquivos, 2351 testes aprovados.
+  - `npm run build` e E2E não executados localmente (a trava #536 bloqueia o build neste contêiner de propósito); ficam a cargo da CI.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, produção em `22d84c7`, custo incremental pago `R$ 0,00`.

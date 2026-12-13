@@ -1,0 +1,15 @@
+# Existing service only. Keep runtime variables managed in Render.
+services:
+  - type: web
+    name: academiaarcana
+    runtime: node
+    plan: free
+    region: ohio
+    repo: https://github.com/arcana-academy/academiaarcana
+    branch: main
+    autoDeployTrigger: "off"
+    previews:
+      generation: manual
+    buildCommand: /bin/sh scripts/security/render-build-536.sh
+    startCommand: npm start
+    healthCheckPath: /api/health

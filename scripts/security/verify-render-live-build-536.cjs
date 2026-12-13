@@ -14,24 +14,22 @@ const { resolve } = require("node:path");
 const SERVICE_ID = "srv-dauor697lnhs739cicag";
 const WORKSPACE_ID = "tea-daa6v6tg1s2s73cb5gi0";
 const REPOSITORY = "https://github.com/arcana-academy/academiaarcana";
-const GUARD = "node scripts/security/assert-build-secret-isolation-536.cjs";
+const ISOLATED_BUILD = "/bin/sh scripts/security/render-build-536.sh";
 
 function refuse() {
   throw new Error("P0 #536: Render build contract NOT VERIFIED; NO-GO.");
 }
 
-function declaredBuildCommand(renderYaml) {
+/** Accept only the audited build entry point and manual deployments. */
+const declaredBuildCommand = (renderYaml) => {
   if (typeof renderYaml !== "string") refuse();
   if (!/^\s*autoDeployTrigger:\s*"off"\s*$/m.test(renderYaml)) refuse();
   const directives = [...renderYaml.matchAll(/^\s*buildCommand:\s*(\S[^\r\n]*)\s*$/gm)];
   if (directives.length !== 1) refuse();
   const command = directives[0][1].trim();
-  // The guard must precede *all* installation, rebuild and compilation steps.
-  if (!command.startsWith(`${GUARD} && `)) refuse();
-  if (!command.includes("npm ci --ignore-scripts")) refuse();
-  if (!command.endsWith(" && npm run build")) refuse();
+  if (command !== ISOLATED_BUILD) refuse();
   return command;
-}
+};
 
 function verifyLiveBuildContract(service, renderYaml) {
   const declared = declaredBuildCommand(renderYaml);
