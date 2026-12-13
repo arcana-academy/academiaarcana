@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 
 type SignOutScope = "local" | "global";
@@ -110,4 +111,31 @@ export async function signOut(
     // Transport failure can happen after revocation: never retry automatically.
     throw new Error("LOGOUT_RESULT_UNKNOWN");
   }
+}
+
+/** Supabase SSR auth cookies (including chunked `.0`, `.1` parts and the PKCE verifier). */
+const SUPABASE_AUTH_COOKIE = /^sb-[A-Za-z0-9_-]+-auth-token(?:-code-verifier)?(?:\.\d+)?$/u;
+
+export type LocalBrowserSessionResult = { status: "ended" | "cookies_removed" };
+
+/**
+ * Used when this tab cannot identify its session ("Entrar novamente"). It ends only the
+ * session stored in THIS browser — never other devices — so a shared computer is not
+ * left signed in. It takes no client input. If Supabase cannot confirm the revocation,
+ * the browser's auth cookies are still removed so the person does not stay signed in
+ * here; the refresh token may then remain valid on the server until it expires.
+ */
+export async function endLocalBrowserSession(): Promise<LocalBrowserSessionResult> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (!error) return { status: "ended" };
+  } catch {
+    // Fall through: removing this browser's cookies is still possible and safe.
+  }
+  const cookieStore = await cookies();
+  for (const { name } of cookieStore.getAll()) {
+    if (SUPABASE_AUTH_COOKIE.test(name)) cookieStore.delete(name);
+  }
+  return { status: "cookies_removed" };
 }

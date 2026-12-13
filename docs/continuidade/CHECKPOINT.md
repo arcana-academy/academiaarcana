@@ -679,3 +679,24 @@
 - **11 PRs antigos mantidos abertos e intocados:** `#842`, `#844`, `#846`, `#847`, `#848`, `#849`, `#850`, `#852`, `#863` (LGPD), `#865` e `#867`.
 - **Supabase e Render:** sem alteração (schema já sincronizado em `35` entradas remotas; Render segue em `c844e33`, deploy automático desligado).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.
+
+---
+
+## 13/12/2026 — lote "item 4": ajustes de uso na saída da conta
+
+- [DOC, 12–13/12/2026] **Autorizações da Fundadora:** escolheu o item 4 (ajustes de uso na saída) e autorizou commit na branch `claude/exciting-ritchie-2n1a2w`, envio ao GitHub, PR em rascunho `[DRAFT/NO-GO]` e registro neste checkpoint. **Merge na `main` não autorizado** (exige nova autorização). Sem Supabase, sem Render, sem deploy. Custo incremental pago: `R$ 0,00`.
+- [REPO, 13/12/2026] **Base:** `main` em `8006528f1e2b1c38ca457f0183b82b51a5371e61` (relido de `origin/main` antes do registro).
+- [REPO, 13/12/2026] **Mudanças:**
+  1. **"Entrar novamente" passa a encerrar a sessão deste navegador** (observação registrada em 06/12): nova ação `endLocalBrowserSession` em `src/lib/auth/actions.ts` chama `supabase.auth.signOut({ scope: "local" })` (só este navegador, nunca outros aparelhos; sem entrada do cliente). Se o Supabase falhar ou a chamada lançar erro, remove apenas os cookies de autenticação `sb-*-auth-token*` deste navegador. Limite conhecido: nesse caso de falha, o token de renovação pode continuar válido no servidor até expirar. `ProtectedSignOutForm.tsx` sempre leva ao login, mesmo se a ação falhar, e bloqueia clique duplo ("Saindo deste navegador…").
+  2. **Menos atrito na saída comum** (pendência da revisão da #885): removida a caixa "Compreendo que outras abas…", que repetia a pergunta; a saída local exige só a escolha "Já conferi minhas outras abas e salvei o que quero manter." A saída de todos os dispositivos mantém a confirmação especial (caixa obrigatória). Bloqueios por rascunho pendente, por geração de edição e por resposta "pendente/não tenho certeza" preservados.
+  3. **Botões duplicados** (pendência da revisão da #885): removido "Voltar para verificar meus estudos"; fica só "Cancelar e continuar estudando".
+- **Arquivos:** `src/components/layout/ProtectedSignOutForm.tsx` (+ teste), `src/lib/auth/actions.ts` (+ teste), `tests/e2e/protected-sign-out.spec.ts`, este checkpoint. Sem migração, sem alteração em `package.json`, `render.yaml` ou workflows.
+- [EXEC, 12/12/2026] **Verificações locais (Node `v24.24.0`, binário oficial baixado só para a sessão):**
+  - `npm run typecheck`: 0 erros. `npm run lint`: 0 erros/avisos. `git diff --check`: limpo.
+  - `npm test`: **326/326 arquivos, 2.347/2.347 testes** aprovados (7 novos: pergunta única, cancelamento único, saída do navegador com sucesso, com falha e com clique duplo; ação no servidor com sucesso, com erro e com exceção).
+  - `npm run test:a11y`: **10/10 arquivos, 55/55 testes** aprovados.
+  - **Não executados localmente:** `npm run build` (bloqueado de propósito fora do Render pela trava P0 #536, "fail closed") e `npm run test:e2e` (adaptado; precisa de Supabase local) — a cargo da CI do PR.
+- [WEB, 12/12/2026] Site no ar respondeu `200` em `/`, `/login` e `/api/health` (primeira abertura ~14 s por servidor em repouso). Produção segue em `c844e33`.
+- **Rollback:** reverter o commit deste lote (sem ação de banco).
+- **Pendências:** CI do PR; autorização de merge; publicação no Render (item 1) segue dependente de #536 e AA-011. PRs `#928` a `#933` e os 11 PRs antigos mantidos intocados.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, custo incremental pago `R$ 0,00`.

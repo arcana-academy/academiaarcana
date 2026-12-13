@@ -95,12 +95,10 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     await expect(review).toBeVisible();
     await expect(review).toBeFocused();
     await expect(a.page.getByRole("radio", { name: /Já conferi minhas outras abas/u })).not.toBeChecked();
-    await expect(a.page.getByRole("checkbox", { name: /Compreendo que outras abas/u })).not.toBeChecked();
+    await expect(review.getByRole("checkbox")).toHaveCount(0);
     await expect(confirmLocal(a.page)).toBeDisabled();
 
     await a.page.getByRole("radio", { name: /Já conferi minhas outras abas/u }).check();
-    await expect(confirmLocal(a.page)).toBeDisabled();
-    await a.page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
     await expect(confirmLocal(a.page)).toBeEnabled();
     await confirmLocal(a.page).click();
     await expect(a.page).toHaveURL(/\/login(?:[/?#]|$)/u);
@@ -126,7 +124,6 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     const account = await createAccount();
     const a = await newSignedInPage(browser, account);
     await signOutButton(a.page).click();
-    await a.page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
     await a.page.getByRole("radio", { name: /Há um estudo pendente/u }).check();
     await expect(confirmLocal(a.page)).toBeDisabled();
     await expect(a.page.getByText(/A saída cotidiana ficará bloqueada/u)).toBeVisible();
@@ -145,7 +142,6 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     });
     await signOutButton(a.page).click();
     await a.page.getByRole("radio", { name: /Já conferi minhas outras abas/u }).check();
-    await a.page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
     await confirmLocal(a.page).dblclick();
     await expect(a.page).toHaveURL(/\/login(?:[/?#]|$)/u);
     expect(actionPosts).toBe(1);
@@ -184,7 +180,6 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
     if (bStillRendersWithOldJwt) {
       await signOutButton(b.page).click();
       await b.page.getByRole("radio", { name: /Já conferi minhas outras abas/u }).check();
-      await b.page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
       const actionBodies: Promise<string>[] = [];
       b.page.on("response", (response) => {
         if (response.request().method() === "POST" && response.request().headers()["next-action"]) {
@@ -220,7 +215,6 @@ test.describe("AA-007 protected logout (local synthetic QA)", () => {
 
     await signOutButton(page).click();
     await page.getByRole("radio", { name: /Já conferi minhas outras abas/u }).check();
-    await page.getByRole("checkbox", { name: /Compreendo que outras abas/u }).check();
     await confirmLocal(page).click();
     await expect(page).toHaveURL(/\/login(?:[/?#]|$)/u);
 
