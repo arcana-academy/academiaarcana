@@ -70,6 +70,13 @@ insert into _ids values ('prof', public.post_classroom_message(
 ));
 reset role;
 
+-- Tudo roda numa transação só (now() igual para todas as linhas): a
+-- pergunta do aluno passa a ter sido feita um minuto antes, para a ordem
+-- não depender do desempate pelo identificador.
+update public.classroom_posts
+   set created_at = now() - interval '1 minute'
+ where id = (select v from _ids where k = 'aluno');
+
 -- ------------------------------------------------------- leitura
 select pg_temp.act('3');
 set local role authenticated;
