@@ -1,7 +1,7 @@
 # --platform is deliberate: the digest pin below is the linux/amd64 image
 # that Render runs, regardless of the builder host architecture.
 # hadolint ignore=DL3029
-FROM --platform=linux/amd64 node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS builder
+FROM --platform=linux/amd64 node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS builder
 
 WORKDIR /app
 
@@ -51,7 +51,7 @@ RUN npm run build \
   && mkdir -p .next/cache
 
 # hadolint ignore=DL3029
-FROM --platform=linux/amd64 node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS runtime
+FROM --platform=linux/amd64 node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS runtime
 
 WORKDIR /app
 
