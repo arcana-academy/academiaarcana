@@ -856,3 +856,31 @@
   - #594/#595 aguardam decisões humanas (custódia e revisores);
   - publicar em produção as atualizações já no `main` só com autorização específica.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — PR `#928` fechado (superado); PR `#932` (CLI do Supabase v3) mantido aberto, sem merge
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:**
+  - mesclar o PR `#948` (registro anterior);
+  - fechar o `#928` com comentário explicando que foi superado pelo `#938`;
+  - para o `#932`, opção (b): não mesclar agora e deixar para um lote que atualize juntas a CLI local e a da CI;
+  - este registro.
+  - Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 13/12/2026] **Ação externa 1:** PR `#948` mesclado por squash → `main` `1cfa34654d25fbe054768fd8c71e2f9e789ab68b`.
+- [REPO, 13/12/2026] **Análise do `#928`** (rascunho de manutenção de 07/12, head `7dae243`, base `8006528`):
+  - a parte principal refatorava `scripts/security/verify-render-live-build-536.cjs` (e o teste) para o contrato de build antigo (guarda + `npm ci --ignore-scripts` + `npm run build`). O `#938` (12/12, `c60739a`) trocou o contrato por `/bin/sh scripts/security/render-build-536.sh`, e o verificador mudou junto; `git merge-tree` mostra conflito nesses dois arquivos;
+  - a alteração do `CHECKPOINT.md` reescrevia o topo com o estado de 07/12, contra a regra de só acrescentar;
+  - sobram só simplificações em `test-docker-build-context-536.test.cjs` e `import-boundaries.test.ts`, que podem ser refeitas num lote novo a partir do `main`, se autorizado.
+- [REPO, GitHub, 13/12/2026] **Ação externa 2:** comentário publicado no `#928` com o motivo, e o PR foi **fechado sem merge**. A branch `maintenance/deepsource-docs-regressions-20261207` **não** foi apagada.
+- [REPO, 13/12/2026] **Análise do `#932`** (`supabase` `^2.122.0` → `^3.6.0`, só `package.json` e `package-lock.json`, head `230ae24`):
+  - o pacote `supabase` é dependência de desenvolvimento, sem script de instalação nas duas versões; nenhum script do `package.json` o usa (só `npx supabase` manual);
+  - os 7 workflows que usam a CLI (`database-tests`, `friend-request-authorization-regression`, `local-auth-revocation` e os 4 `fallback-historical-*-536`) instalam por `supabase/setup-cli` fixado em `2.118.0`. Os checks verdes do `#932` **não exercitaram** a versão 3;
+  - o PR está `behind` em relação ao `main`.
+- [DOC, 13/12/2026] **Decisão sobre o `#932`:** fica **aberto e sem merge**. Próximo lote, que depende de autorização: atualizar para 3.x a CLI local e a `version` do `setup-cli` nos 7 workflows, e rodar de novo todos os testes de banco com a versão 3.
+- **Produção:** inalterada, em `22d84c7` (deploy automático desligado). Nenhuma ação no Render, no Supabase ou no banco.
+- **Rollback:** reabrir o `#928`, se necessário (a branch foi mantida); reverter o commit deste registro.
+- **Pendências:**
+  - lote da CLI do Supabase v3 (`#932` + workflows);
+  - se desejado, refazer as simplificações de teste do `#928` a partir do `main`;
+  - #594/#595 aguardam decisões humanas (custódia e revisores);
+  - publicar em produção as atualizações já no `main` só com autorização específica.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
