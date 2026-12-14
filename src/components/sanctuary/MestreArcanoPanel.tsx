@@ -643,7 +643,7 @@ export function MestreArcanoPanel() {
           maxLength={8000}
           disabled={pending}
         />
-        <label htmlFor="mestre-arcano-help-level">Como prefere receber ajuda?</label>
+        <label className="aa-mestre-help-label" htmlFor="mestre-arcano-help-level">Como prefere receber ajuda?</label>
         <select
           id="mestre-arcano-help-level"
           className="aa-input"

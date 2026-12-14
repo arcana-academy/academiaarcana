@@ -133,7 +133,12 @@
 .aa-shell .aa-brand-kicker { color: #D2B08E; }
 .aa-shell .aa-brand-name { color: #EDE3D9; }
 .aa-shell .aa-sidebar-nav { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
-.aa-shell .aa-sidebar nav { min-height: 0; overflow-y: auto; }
+.aa-shell .aa-sidebar nav {
+  min-height: 0; overflow-y: auto; padding-bottom: .75rem;
+  /* Esmaece o fim da lista rolável para indicar que há mais itens abaixo. */
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 1.75rem), transparent);
+}
 .aa-shell .aa-sidebar-link { display: flex; align-items: center; gap: .8rem; min-height: 2.75rem; border: 1px solid transparent; border-radius: .55rem; padding: .55rem .75rem; color: #E2D6E7; text-decoration: none; }
 .aa-shell .aa-sidebar-link svg { flex: 0 0 auto; color: #DABF95; }
 .aa-shell .aa-sidebar-link:hover { background: rgb(96 68 116 / .32); }
@@ -181,6 +186,14 @@
 .aa-shell .aa-button-secondary { background: #2A2034; color: #F1E4EF; border-color: #B99D78; }
 @media (max-width: 80rem) {
   .aa-sanctuary-shortcuts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Telas baixas (ex.: notebooks de 768–900 px de altura): o lema decorativo cede
+   espaço para que todos os grupos do menu caibam sem ficar cortados. */
+@media (max-height: 58rem) {
+  .aa-shell .aa-sidebar-motto { padding: .8rem .6rem .2rem; font-size: 1rem; line-height: 1.3; }
+}
+@media (max-height: 50rem) {
+  .aa-shell .aa-sidebar-motto { display: none; }
 }
 @media (max-width: 64rem) {
   .aa-shell { grid-template-columns: 5.5rem minmax(0, 1fr); }
