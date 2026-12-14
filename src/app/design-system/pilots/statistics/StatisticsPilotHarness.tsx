@@ -15,18 +15,16 @@ import {
 import "./StatisticsPilotHarness.css";
 
 /**
- * Confere se o valor recebido (por exemplo, `?theme=` na URL) é um tema conhecido.
- * @param value valor bruto, que pode ser nulo
- * @returns `true` quando o valor é um `ThemeId` válido
+ * Confere se o valor recebido (por exemplo, o parâmetro `theme` da URL) é um
+ * tema conhecido da Academia Arcana.
  */
 function isThemeId(value: string | null): value is ThemeId {
   return Boolean(value && THEME_IDS.includes(value as ThemeId));
 }
 
 /**
- * Piloto de desenvolvimento que renderiza a `StatisticsView` real com dados sintéticos,
- * permitindo trocar tema e cenário para validação visual.
- * @param props.scenario cenário de dados sintéticos a exibir
+ * Piloto de desenvolvimento que renderiza a `StatisticsView` real com dados
+ * sintéticos, permitindo trocar tema e cenário para validação visual.
  */
 export function StatisticsPilotHarness({
   scenario,
