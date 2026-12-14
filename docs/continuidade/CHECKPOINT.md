@@ -983,3 +983,14 @@
 - **Pendências:** checks da CI no PR deste lote; merge só com autorização (página só de desenvolvimento, sem efeito em produção, então sem deploy necessário); `#946` continua aguardando a conferência das imagens pela Fundadora.
 - **Rollback:** reverter o commit deste lote (só apresentação de uma página de desenvolvimento).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 14/12/2026 — CI e merge do `#956` (contraste do piloto de Estatísticas)
+
+- [DOC, 14/12/2026] **Autorizações da Fundadora:** permissão por comando exato para o commit/push da branch `claude/stats-contrast-1797269666` e para criar o PR `#956` em rascunho; depois, "autorizo mesclar o PR 956" e "autorizo o PR em rascunho do checkpoint" (este registro). Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 14/12/2026] **Ajustes durante a CI:** o DeepSource apontou falta de comentário de documentação em `isThemeId` (função já existente no arquivo). Corrigido em `3a6a866` (JSDoc em `isThemeId` e `StatisticsPilotHarness`) e simplificado em `412e489` (mesmo formato aceito em `not-found.tsx`); conversa resolvida. Lint e typecheck locais OK antes de cada envio.
+- [REPO, GitHub, 14/12/2026] **CI no head `412e489`:** aprovados Quality Gate (com a E2E visual; referências do piloto sem mudança), Database Tests, teste de Auth/RLS com duas contas, CodeQL, Secret scan, Dependency Review, AccessLint, Aevral, CodeFactor, qlty, Dark pattern scan, guardrails e demais. **Pendente sem solução:** `DeepSource: JavaScript` = `failure` com nota A em todos os quesitos; o apontamento restante está "fora do diff" e só aparece no painel do DeepSource (`app.deepsource.com`, inacessível pela rede desta sessão). Registrado em comentário no `#956`. Não é check obrigatório (o `main` não tem proteção de branch exigindo-o). [UNKNOWN] qual é o apontamento.
+- [REPO, GitHub, 14/12/2026] **Ação externa:** `#956` tirado do rascunho e mesclado por squash: `main` = `4c43971849b21be3d08f35616cf1f3c6d8c23042`. Sem deploy (página só de desenvolvimento, sem efeito em produção).
+- [WEB, 14/12/2026] **Informativo:** a cota gratuita mensal do Sourcery acabou (volta em 01/01/2027); nenhum plano pago contratado.
+- **Pendências:** identificar no painel do DeepSource o apontamento restante do `#956` (precisa de acesso da Fundadora); `#946` continua aguardando a conferência das imagens pela Fundadora.
+- **Rollback:** reverter `4c43971` em novo PR (só apresentação de uma página de desenvolvimento).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
