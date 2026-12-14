@@ -957,3 +957,15 @@
 - **Pendências:** checks da CI no `#954`; se a E2E visual acusar mudança, gerar novas referências (etiqueta `refresh-visual-baselines`, exige autorização) e a Fundadora conferir; merge do `#954` e publicação no Render só com autorização; `#946` continua aguardando a conferência das imagens.
 - **Rollback:** reverter o commit deste lote no `#954` (só apresentação; sem dados, rotas ou contratos alterados).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 14/12/2026 — merge do `#954` e publicação no Render (Acabamento visual 1)
+
+- [DOC, 14/12/2026] **Autorização da Fundadora:** "autorizo mesclar o PR 954 e publicar no Render". Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 14/12/2026] **CI no head `5e3f5c0`** (antes do merge): todos os checks aprovados, inclusive os 6 obrigatórios (Quality Gate com a E2E visual, Secret scan, CodeQL JS/TS e actions, Database Tests, Dependency Review), além do teste de Auth/RLS com duas contas, AccessLint, DeepSource (nota A; o único apontamento, falta de comentário de documentação em `NotFound`, foi corrigido em `5e3f5c0` e a conversa resolvida), CodeFactor, guardrails e Aevral. **As referências visuais E2E não precisaram ser regeradas.**
+- [REPO, GitHub, 14/12/2026] **Ações externas, em ordem:**
+  1. `#954` tirado do rascunho e mesclado por squash: `main` = `8b89c200ad8074961196db19f1aeb5d48237984d` (base anterior `4b59ed6`);
+  2. [WEB, Render] deploy manual `dep-dcg29trncjis73ekcap0` (commit `8b89c20`, serviço `srv-dauor697lnhs739cicag`) disparado às 17:18:47 UTC; `/api/health` respondeu `revision` `8b89c20…` às 17:20 UTC.
+- [WEB, 14/12/2026] **Conferência em produção** (1366 px e 390 px): `/`, `/login`, `/cadastro`, `/privacidade`, `/termos` respondem `200` e `/nao-existe` responde `404` com a nova tela escura; títulos em Cormorant Upright; link "Termos de Uso" no rodapé da página inicial; sem rolagem lateral nem imagem quebrada. O único erro de console é o próprio `404` da página inexistente (esperado).
+- **Pendências:** `#946` continua aguardando a conferência das imagens pela Fundadora; recomendação não autorizada: melhorar o contraste do topo do piloto de desenvolvimento `/design-system/pilots/statistics`.
+- **Rollback:** no Render, voltar ao deploy `dep-dcfiqbtg1s2s73ao35p0` (commit `4b59ed6`); no código, reverter `8b89c20` em novo PR.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
