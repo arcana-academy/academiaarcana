@@ -12,11 +12,20 @@ import {
   statisticsPilotScenarios,
   type StatisticsPilotScenario,
 } from "./statistics-pilot-fixtures";
+import "./StatisticsPilotHarness.css";
 
+/**
+ * Confere se o valor recebido (por exemplo, o parâmetro `theme` da URL) é um
+ * tema conhecido da Academia Arcana.
+ */
 function isThemeId(value: string | null): value is ThemeId {
   return Boolean(value && THEME_IDS.includes(value as ThemeId));
 }
 
+/**
+ * Piloto de desenvolvimento que renderiza a `StatisticsView` real com dados
+ * sintéticos, permitindo trocar tema e cenário para validação visual.
+ */
 export function StatisticsPilotHarness({
   scenario,
 }: {
@@ -38,7 +47,7 @@ export function StatisticsPilotHarness({
       data-pilot-status="validation"
       data-scenario={scenario}
     >
-      <header className="aa-surface aa-card-default">
+      <header className="aa-surface aa-card-default statistics-pilot-header">
         <p className="aa-eyebrow">Fase 2 · Ciclo 12 · production pilot</p>
         <h1>Estatísticas — validação da presentation layer real</h1>
         <p className="aa-state-copy">

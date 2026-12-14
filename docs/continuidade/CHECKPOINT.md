@@ -969,3 +969,17 @@
 - **Pendências:** `#946` continua aguardando a conferência das imagens pela Fundadora; recomendação não autorizada: melhorar o contraste do topo do piloto de desenvolvimento `/design-system/pilots/statistics`.
 - **Rollback:** no Render, voltar ao deploy `dep-dcfiqbtg1s2s73ao35p0` (commit `4b59ed6`); no código, reverter `8b89c20` em novo PR.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 14/12/2026 — merge do `#955` e lote "Contraste do piloto de Estatísticas"
+
+- [DOC, 14/12/2026] **Autorizações da Fundadora:** "autorizo mesclar o PR 955" e "autorizo melhorar o contraste do piloto de Estatísticas". Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 14/12/2026] **Ação externa:** `#955` (registro do checkpoint, só documentação) com todos os checks aprovados no head `54a558f`, tirado do rascunho e mesclado por squash: `main` = `23ab147b610ea7cdbb3bcfd851d31d2c5ecb0d1d`. Sem deploy (nenhum código mudou).
+- [REPO, 14/12/2026] **Causa do baixo contraste:** a classe global `.aa-surface` (`src/app/globals.css`) usa um gradiente escuro fixo, enquanto a cor do texto segue o tema. No tema `pergaminho-claro`, o topo do piloto ficava com texto escuro sobre fundo escuro.
+- [REPO, 14/12/2026] **Arquivos alterados** (branch nova a partir de `23ab147`):
+  - `src/app/design-system/pilots/statistics/StatisticsPilotHarness.tsx`: classe `statistics-pilot-header` no cabeçalho e importação do novo CSS;
+  - `src/app/design-system/pilots/statistics/StatisticsPilotHarness.css` (novo): fundo, borda e cores do cabeçalho pelos tokens do tema (`--aa-surfaces-panel`, `--aa-border-default`, `--aa-text-primary`, `--aa-text-secondary`, `--aa-accent-primary`), sem cores fixas.
+- [EXEC, 14/12/2026] **Conferência local** (servidor de desenvolvimento, dados sintéticos): contraste medido nos 41 temas do seletor para sobrelinha, título, texto e rótulos; o menor valor foi 4,86:1 (`paper-light`, sobrelinha), e todos ficaram acima do mínimo WCAG AA de 4,5:1. No `pergaminho-claro`, de 6,67:1 a 12,08:1.
+- [EXEC, 14/12/2026] **Verificações:** `npm run typecheck` OK; `npm run lint` OK; `npm test` 327 arquivos / 2351 testes aprovados; `npm run test:a11y` 55 aprovados; `npm run build` OK (ambiente limpo). `npm run test:e2e` fica a cargo da CI. As referências visuais da E2E do piloto fotografam só a área `statistics-view`, não o cabeçalho, então não devem mudar.
+- **Pendências:** checks da CI no PR deste lote; merge só com autorização (página só de desenvolvimento, sem efeito em produção, então sem deploy necessário); `#946` continua aguardando a conferência das imagens pela Fundadora.
+- **Rollback:** reverter o commit deste lote (só apresentação de uma página de desenvolvimento).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
