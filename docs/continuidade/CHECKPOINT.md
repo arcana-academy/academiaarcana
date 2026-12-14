@@ -994,3 +994,12 @@
 - **Pendências:** identificar no painel do DeepSource o apontamento restante do `#956` (precisa de acesso da Fundadora); `#946` continua aguardando a conferência das imagens pela Fundadora.
 - **Rollback:** reverter `4c43971` em novo PR (só apresentação de uma página de desenvolvimento).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 14/12/2026 — CI e merge do `#957` (registro do checkpoint do `#956`)
+
+- [DOC, 14/12/2026] **Autorizações da Fundadora:** "autorizo o PR em rascunho do checkpoint" (criou o `#957`), "autorizo mesclar o PR 957" e, de novo, "autorizo o PR em rascunho do checkpoint" (este registro). Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 14/12/2026] **CI no head `f9444ac`** (só documentação): todos os checks aprovados, inclusive Quality Gate (com a E2E), Database Tests, teste de Auth/RLS com duas contas, CodeQL, Secret scan, Dependency Review, AccessLint, CodeFactor, qlty, guardrails, DeepSource JavaScript/SQL/Secrets (nota A; desta vez o `DeepSource: JavaScript` passou) e ECC Tools (3 aprovados, 1 neutro informativo). Aevral neutro.
+- [REPO, GitHub, 14/12/2026] **Ação externa:** `#957` tirado do rascunho e mesclado por squash: `main` = `33268b00d513d776973f3b46d707b8b659f81ce2` (base anterior `4c43971`). Sem deploy (nenhum código mudou).
+- **Pendências:** identificar no painel do DeepSource o apontamento restante do `#956` (precisa de acesso da Fundadora); `#946` continua aguardando a conferência das imagens pela Fundadora.
+- **Rollback:** reverter `33268b0` em novo PR (só documentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
