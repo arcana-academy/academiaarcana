@@ -908,3 +908,52 @@
   - #594/#595 aguardam decisões humanas (custódia e revisores);
   - publicar em produção as atualizações já no `main` só com autorização específica.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 13/12/2026 — diagnóstico geral, PR `#946` (ferramentas de desenvolvimento) e conferência da publicação
+
+- [DOC, 13/12/2026] **Autorizações da Fundadora:**
+  - "autorizo mesclar o PR 946 e depois publicar no Render";
+  - opção (a) para o `#946`: etiqueta `refresh-visual-baselines` e atualização da branch, para a CI gerar novas referências visuais e a Fundadora conferir as imagens antes do merge;
+  - este registro em PR em rascunho.
+  - Custo incremental pago: `R$ 0,00`.
+- [EXEC, 13/12/2026] **Diagnóstico local no `main` `4b59ed6`** (Node 24.22.3, npm 11.19.1, `npm ci --ignore-scripts`):
+  - `npm run typecheck` e `npm run lint`: sem erros;
+  - `npm test`: 327 arquivos / 2351 testes aprovados (a linha "1 failed" no log é texto de exemplo dentro de `scripts/security/test-local-authenticated-nextjs-e2e.test.mjs`, não uma falha);
+  - `npm run test:a11y`: 55 testes aprovados;
+  - `npm audit --omit=dev`: 0 vulnerabilidades;
+  - não executados: `npm run build` e `npm run test:e2e` (ficam a cargo da CI).
+- [WEB, 13/12/2026] **Produção:** `/`, `/login` e `/privacidade` respondem `200`, sem erros no console. Cabeçalhos de segurança presentes (CSP com nonce, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`). `robots.txt` e `sitemap.xml` respondem `200`; `/manifest.webmanifest` responde `404` (depende da decisão adiada sobre PWA, AA-022).
+- [WEB, Render, 13/12/2026] **Publicação já feita fora desta sessão:** o deploy `dep-dcfiqbtg1s2s73ao35p0` (commit `4b59ed6`, gatilho `api`) começou às 23:41:35 UTC e está `live` desde 23:43:29 UTC. O `/api/health` informa `revision` `4b59ed608a09709ab472099b0a8e8d869aa8cc3b`. Produção = `main`; **esta sessão não disparou deploy**. O deploy anterior (`22d84c7`) foi desativado.
+- [REPO, GitHub, 13/12/2026] **PR `#946`** (Dependabot: `@playwright/test` 1.65.1 → 1.66.0, `@types/node` 26.6.12, `@vitejs/plugin-react` 6.3.1, `eslint-config-next` 16.5.1, `vite` 8.4.2; só `package.json` e `package-lock.json`):
+  - no head `0412e63`, todos os checks obrigatórios passaram, menos o **Quality Gate**. Dentro dele, lint, tipos, testes unitários, acessibilidade e build passaram; falhou só a etapa E2E, no teste `cronograma-production-pilot.spec.ts:242` (impressão digital visual);
+  - as impressões de **celular e tablet** do Cronograma mudaram com o Chromium do Playwright 1.66; a de desktop ficou igual. A base do PR (`e58ac76`) estava só 1 commit (documentação) atrás do `main`, então a diferença vem da atualização;
+  - as imagens da CI não puderam ser baixadas nesta sessão (rede bloqueia o armazenamento de artefatos do GitHub); a conferência visual fica com a Fundadora.
+- [REPO, GitHub, 13/12/2026] **Ações externas, em ordem:** (1) etiqueta `refresh-visual-baselines` adicionada ao `#946`; (2) branch do `#946` atualizada com o `main` (novo head `f06a68f`), o que dispara o `autofix` para gerar as novas referências.
+- [REPO, GitHub, 13/12/2026] **Resultado do autofix:** commit `b1f6a32` (`autofix-ci[bot]`) muda só `tests/e2e/cronograma-pilot-baselines.json`: mobile `9c2faa24…` → `c38f801e…` e tablet `59da22f6…` → `a418ef25…`; desktop inalterado. Os valores novos são exatamente os medidos na falha do head `0412e63`.
+- [REPO, GitHub, 13/12/2026] **Checks no head `b1f6a32`:** os 6 obrigatórios aprovados (Quality Gate, Secret scan, CodeQL JS/TS e actions, Database Tests, Dependency Review), além de Friend Request Authorization, Aevral, CodeFactor, Sourcery e dpulls. Falharam dois não obrigatórios:
+  - `guardrails/scan` (já falhava por limite do plano, ver registro do `#930`);
+  - `Isolated two-account Auth and RLS exercise`, na etapa de instalar o navegador: o `apt` do runner recebeu `403 Forbidden` de `packages.microsoft.com` (infraestrutura externa, sem relação com o diff; passou no head anterior `0412e63`). Não foi reexecutado: rodar workflow manualmente exige autorização própria.
+- [REPO, GitHub, 13/12/2026] **Imagens para conferência:** o artefato `cronograma-visual-review-378c34b…` da execução `49170858348` (head `0412e63`) contém as telas geradas com o Playwright 1.66; as impressões dessas telas são as gravadas em `b1f6a32`. A execução do novo head não gerou artefato porque o teste passou.
+- **Pendências:**
+  - conferência, pela Fundadora, das telas de celular e tablet no artefato `cronograma-visual-review` da execução `49170858348` do `#946`;
+  - merge do `#946` só depois dessa conferência e com os checks obrigatórios aprovados;
+  - não é preciso nova publicação depois do `#946` (só ferramentas de desenvolvimento);
+  - recomendações já apresentadas e não autorizadas: revisar o `#850` (hCaptcha Free, com avaliação LGPD), decidir a fonte do título do login (Georgia no visual aprovado × Cormorant na página inicial) e o manifesto de app (AA-022).
+- **Rollback:** tirar a etiqueta do `#946`; reverter o commit de referências do autofix, se ele não for aceito.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 14/12/2026 — lote "Acabamento visual 1" (fontes do Brand Book, 404/erro, rodapé e cabeçalho legal)
+
+- [REPO, 14/12/2026] **Base:** `main` `4b59ed6`; branch `claude/nifty-planck-bqut0h` (PR `#954`, rascunho).
+- [DOC, 14/12/2026] **Autorização da Fundadora:** "sim" ao lote "Acabamento visual 1" (itens 1, 2, 4, 5 e 6 e conferência local das telas internas) e, para o item 3, "As fontes que eu decidi do google fontes": **Cormorant Upright nos títulos e Literata no texto** (Brand Book, SIL OFL, já servidas pelo `next/font`). Custo incremental pago: `R$ 0,00`.
+- [REPO, 14/12/2026] **Arquivos alterados:**
+  - `src/app/arcana-visual-approved.css`: todas as ocorrências de Georgia como fonte principal trocadas por Cormorant Upright (peso 600) nas telas de acesso (marca, título, frase da ilustração) e nos subtítulos do shell interno; lema da barra lateral em Cormorant 400; texto das telas de acesso em Literata; nova seção C111 para as telas de estado (404 e erro). Georgia continua só como reserva.
+  - `src/app/not-found.tsx` e `src/app/error.tsx`: tema Dark Fantasy (`aa-dark-page`), selo institucional, título Cormorant, texto Literata e botões espaçados que quebram linha no celular. Textos, papéis (`role="alert"`, `aria-labelledby`) e o aviso ao Honeybadger mantidos; a página de erro ganhou o link "Voltar ao início" e o título passou de `h2` para `h1` (é o título único da tela).
+  - `src/components/generated/AcademiaArcanaLanding.generated.tsx`: link "Termos de Uso" no rodapé; ícone do passo 3 em 76 px (o desenho do Santuário ocupa só o centro do quadro; os outros dois seguem em 54 px).
+  - `src/components/legal/LegalDocumentView.tsx` e `.module.css`: selo e nome em Cormorant no topo das páginas legais (link para o início); texto em Literata; cor pela variável `--aa-accent-primary`.
+- [EXEC, 14/12/2026] **Conferência local** (servidor de desenvolvimento com dados sintéticos, 1366 px e 390 px): 15 rotas antes e 7 depois (`/`, `/login`, `/cadastro`, `/recuperar-senha`, `/redefinir-senha`, `/privacidade`, `/termos`, `/nao-existe`, pilotos `mvp`, `focus`, `cronograma`, `statistics` e páginas `portais`, `proofs`, `eventos`, `temas-fixos`): sem rolagem lateral, sem imagem quebrada, sem erro de página.
+- [EXEC, 14/12/2026] **Achado não corrigido (fora do lote):** no piloto de desenvolvimento `/design-system/pilots/statistics`, o bloco do topo tem texto escuro sobre fundo escuro (pouco legível). É uma página só de desenvolvimento, coberta por referência visual da E2E; fica como recomendação.
+- [EXEC, 14/12/2026] **Verificações:** `npm run typecheck` OK; `npm run lint` OK; `npm test` 327 arquivos / 2351 testes aprovados (a 1ª execução falhou em `visual-consumers.test.ts` por cor fixa no CSS legal; corrigido com variável e reexecutado); `npm run test:a11y` 55 aprovados; `npm run build` OK (num ambiente limpo, pois a proteção P0 #536 recusa corretamente o build com as credenciais da sessão presentes). `npm run test:e2e` não executado localmente: fica a cargo da CI. As referências visuais E2E das telas de acesso/404 podem mudar com as fontes novas.
+- **Pendências:** checks da CI no `#954`; se a E2E visual acusar mudança, gerar novas referências (etiqueta `refresh-visual-baselines`, exige autorização) e a Fundadora conferir; merge do `#954` e publicação no Render só com autorização; `#946` continua aguardando a conferência das imagens.
+- **Rollback:** reverter o commit deste lote no `#954` (só apresentação; sem dados, rotas ou contratos alterados).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
