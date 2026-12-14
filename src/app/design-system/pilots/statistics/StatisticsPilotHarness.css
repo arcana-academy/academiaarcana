@@ -1,0 +1,17 @@
+/* Cabeçalho do piloto de desenvolvimento de Estatísticas.
+   A regra geral `.aa-surface` usa um fundo escuro fixo, mas o texto segue o tema;
+   nos temas claros isso deixava texto escuro sobre fundo escuro. Aqui o fundo, a
+   borda e o texto seguem os tokens do tema ativo, como já faz a StatisticsView. */
+.statistics-pilot-header.aa-surface {
+  border-color: var(--aa-border-default);
+  background: var(--aa-surfaces-panel);
+  color: var(--aa-text-primary);
+}
+
+.statistics-pilot-header .aa-eyebrow {
+  color: var(--aa-accent-primary);
+}
+
+.statistics-pilot-header .aa-state-copy {
+  color: var(--aa-text-secondary);
+}

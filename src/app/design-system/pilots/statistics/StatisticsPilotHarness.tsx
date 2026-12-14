@@ -12,6 +12,7 @@ import {
   statisticsPilotScenarios,
   type StatisticsPilotScenario,
 } from "./statistics-pilot-fixtures";
+import "./StatisticsPilotHarness.css";
 
 function isThemeId(value: string | null): value is ThemeId {
   return Boolean(value && THEME_IDS.includes(value as ThemeId));
@@ -38,7 +39,7 @@ export function StatisticsPilotHarness({
       data-pilot-status="validation"
       data-scenario={scenario}
     >
-      <header className="aa-surface aa-card-default">
+      <header className="aa-surface aa-card-default statistics-pilot-header">
         <p className="aa-eyebrow">Fase 2 · Ciclo 12 · production pilot</p>
         <h1>Estatísticas — validação da presentation layer real</h1>
         <p className="aa-state-copy">
