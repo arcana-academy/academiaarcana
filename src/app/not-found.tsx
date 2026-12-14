@@ -1,15 +1,24 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="aa-not-found">
-      <div className="aa-card aa-card-elevated aa-not-found-card">
-        <p className="aa-page-eyebrow">Academia Arcana</p>
-        <h1>Página não encontrada</h1>
-        <p className="aa-page-description">
+    <main className="aa-dark-page aa-status-screen" aria-labelledby="not-found-title">
+      <div className="aa-status-card">
+        <Image
+          className="aa-status-seal"
+          src="/assets/brand/aa-institutional-seal.svg"
+          alt=""
+          width={72}
+          height={72}
+          priority
+        />
+        <p className="aa-status-eyebrow">Academia Arcana</p>
+        <h1 id="not-found-title">Página não encontrada</h1>
+        <p className="aa-status-description">
           O caminho solicitado não existe ou já não está disponível.
         </p>
-        <div className="aa-not-found-actions">
+        <div className="aa-status-actions">
           <Link className="aa-button aa-button-primary" href="/">
             Voltar ao início
           </Link>

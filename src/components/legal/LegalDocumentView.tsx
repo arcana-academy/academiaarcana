@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import type { LegalDocument, LegalSection } from "@/lib/legal/legal-documents";
@@ -102,6 +103,13 @@ function LegalTopBar({ crossLink }: { crossLink: { href: string; label: string }
   return (
     <nav className={styles.topbar} aria-label="Navegação da página legal">
       <Link className={styles.brand} href="/">
+        <Image
+          className={styles.brandSeal}
+          src="/assets/brand/aa-institutional-seal.svg"
+          alt=""
+          width={36}
+          height={36}
+        />
         Academia Arcana
       </Link>
       <Link className={styles.crossLink} href={crossLink.href}>

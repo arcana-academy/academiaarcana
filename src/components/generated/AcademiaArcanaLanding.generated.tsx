@@ -28,9 +28,9 @@ const resources = [
 ] as const;
 
 const steps = [
-  { icon: "/assets/brand/aa-institutional-seal.svg", title: "1. Crie sua conta", text: "Cadastro gratuito, com cuidado com seus dados." },
-  { icon: "/assets/grimoires/aa-grimoire-cover-base.svg", title: "2. Escolha seu caminho", text: "Defina interesses e objetivos e comece pelos conteúdos." },
-  { icon: "/assets/icons/aa-sanctuary.svg", title: "3. Estude e evolua", text: "Pratique, revise e acompanhe seu progresso no Santuário." },
+  { icon: "/assets/brand/aa-institutional-seal.svg", iconSize: 54, title: "1. Crie sua conta", text: "Cadastro gratuito, com cuidado com seus dados." },
+  { icon: "/assets/grimoires/aa-grimoire-cover-base.svg", iconSize: 54, title: "2. Escolha seu caminho", text: "Defina interesses e objetivos e comece pelos conteúdos." },
+  { icon: "/assets/icons/aa-sanctuary.svg", iconSize: 76, title: "3. Estude e evolua", text: "Pratique, revise e acompanhe seu progresso no Santuário." },
 ] as const;
 
 const navLinks = [
@@ -132,7 +132,7 @@ function StepList() {
     <ol className={styles.steps}>
       {steps.map((step) => (
         <li key={step.title} className={styles.step}>
-          <span className={styles.medal}><Image src={step.icon} alt="" width={54} height={54} /></span>
+          <span className={styles.medal}><Image src={step.icon} alt="" width={step.iconSize} height={step.iconSize} /></span>
           <h3 className={styles.stepTitle}>{step.title}</h3>
           <p className={styles.stepText}>{step.text}</p>
         </li>
@@ -229,7 +229,7 @@ function FooterBrand() {
   );
 }
 
-/** Rodapé com links de acesso e privacidade. */
+/** Rodapé com links de acesso, privacidade e termos de uso. */
 function LandingFooter() {
   return (
     <footer className={styles.footer}>
@@ -239,6 +239,7 @@ function LandingFooter() {
           <Link href="/login" className={styles.footerLink}>Entrar</Link>
           <Link href="/cadastro" className={styles.footerLink}>Criar conta</Link>
           <Link href="/privacidade" className={styles.footerLink}>Privacidade</Link>
+          <Link href="/termos" className={styles.footerLink}>Termos de Uso</Link>
         </nav>
         <p className={styles.copy}>© 2026 Academia Arcana</p>
       </div>

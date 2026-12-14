@@ -1,6 +1,7 @@
 .page {
   min-height: 100vh;
   color: var(--aa-text-primary);
+  font-family: var(--font-arcana-literata), Georgia, serif;
   background: var(--aa-surfaces-canvas);
 }
 
@@ -20,10 +21,20 @@
 }
 
 .brand {
-  color: var(--aa-text-primary);
-  font-family: var(--aa-typography-heading);
-  font-size: 1.35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--aa-accent-primary);
+  font-family: var(--font-arcana-cormorant), Georgia, serif;
+  font-weight: 600;
+  font-size: 1.45rem;
   text-decoration: none;
+}
+
+.brandSeal {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
 }
 
 .crossLink {
