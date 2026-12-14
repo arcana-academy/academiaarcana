@@ -929,8 +929,13 @@
   - as impressões de **celular e tablet** do Cronograma mudaram com o Chromium do Playwright 1.66; a de desktop ficou igual. A base do PR (`e58ac76`) estava só 1 commit (documentação) atrás do `main`, então a diferença vem da atualização;
   - as imagens da CI não puderam ser baixadas nesta sessão (rede bloqueia o armazenamento de artefatos do GitHub); a conferência visual fica com a Fundadora.
 - [REPO, GitHub, 13/12/2026] **Ações externas, em ordem:** (1) etiqueta `refresh-visual-baselines` adicionada ao `#946`; (2) branch do `#946` atualizada com o `main` (novo head `f06a68f`), o que dispara o `autofix` para gerar as novas referências.
+- [REPO, GitHub, 13/12/2026] **Resultado do autofix:** commit `b1f6a32` (`autofix-ci[bot]`) muda só `tests/e2e/cronograma-pilot-baselines.json`: mobile `9c2faa24…` → `c38f801e…` e tablet `59da22f6…` → `a418ef25…`; desktop inalterado. Os valores novos são exatamente os medidos na falha do head `0412e63`.
+- [REPO, GitHub, 13/12/2026] **Checks no head `b1f6a32`:** os 6 obrigatórios aprovados (Quality Gate, Secret scan, CodeQL JS/TS e actions, Database Tests, Dependency Review), além de Friend Request Authorization, Aevral, CodeFactor, Sourcery e dpulls. Falharam dois não obrigatórios:
+  - `guardrails/scan` (já falhava por limite do plano, ver registro do `#930`);
+  - `Isolated two-account Auth and RLS exercise`, na etapa de instalar o navegador: o `apt` do runner recebeu `403 Forbidden` de `packages.microsoft.com` (infraestrutura externa, sem relação com o diff; passou no head anterior `0412e63`). Não foi reexecutado: rodar workflow manualmente exige autorização própria.
+- [REPO, GitHub, 13/12/2026] **Imagens para conferência:** o artefato `cronograma-visual-review-378c34b…` da execução `49170858348` (head `0412e63`) contém as telas geradas com o Playwright 1.66; as impressões dessas telas são as gravadas em `b1f6a32`. A execução do novo head não gerou artefato porque o teste passou.
 - **Pendências:**
-  - conferência, pela Fundadora, das telas de celular e tablet no artefato `cronograma-visual-review` do `#946`;
+  - conferência, pela Fundadora, das telas de celular e tablet no artefato `cronograma-visual-review` da execução `49170858348` do `#946`;
   - merge do `#946` só depois dessa conferência e com os checks obrigatórios aprovados;
   - não é preciso nova publicação depois do `#946` (só ferramentas de desenvolvimento);
   - recomendações já apresentadas e não autorizadas: revisar o `#850` (hCaptcha Free, com avaliação LGPD), decidir a fonte do título do login (Georgia no visual aprovado × Cormorant na página inicial) e o manifesto de app (AA-022).
