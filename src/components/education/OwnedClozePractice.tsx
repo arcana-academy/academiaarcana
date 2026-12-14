@@ -58,7 +58,7 @@ export function OwnedClozePractice({ page }: { page: ConceptComparisonExcerpt })
           {count} lacuna(s). Ative cada botão para revelar a palavra original e ocultá-la novamente.
         </p>
       )}
-      <div className="aa-card aa-card-default whitespace-pre-wrap break-words" aria-label="Texto salvo com lacunas">
+      <div className="aa-card aa-card-default aa-preserved-text" aria-label="Texto salvo com lacunas">
         {parts.map((part, index) =>
           part.kind === "text" ? (
             <span key={index}>{part.text}</span>
