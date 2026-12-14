@@ -10,6 +10,19 @@ const prompts: ReadonlyArray<{ key: ReflectionField; label: string; hint: string
   { key: "example", label: "Como você aplicaria os dois em um exemplo?", hint: "Crie um exemplo com suas próprias palavras." },
 ];
 
+/**
+ * Gives each saved excerpt a stable key from its own text, numbering repeated
+ * texts so two identical excerpts never share a key.
+ */
+function keyedExcerpts(blocks: readonly string[]): Array<{ key: string; text: string }> {
+  const occurrences = new Map<string, number>();
+  return blocks.map((text) => {
+    const count = (occurrences.get(text) ?? 0) + 1;
+    occurrences.set(text, count);
+    return { key: `${count}:${text}`, text };
+  });
+}
+
 /** Temporary metacognitive comparison; no mutation, analytics or submission. */
 export function ActiveConceptComparison({
   pages,
@@ -26,12 +39,12 @@ export function ActiveConceptComparison({
       </p>
       <div className="aa-concept-comparison-grid">
         {pages.map((page, index) => (
-          <article className="aa-surface aa-sanctuary-section" key={page.id} aria-label={"Conteúdo " + (index + 1) + ": " + page.title}>
+          <article className="aa-surface aa-sanctuary-section" key={page.id} aria-label={`Conteúdo ${index + 1}: ${page.title}`}>
             <h3>{page.title}</h3>
             {page.blocks.length ? (
-              <ol className="aa-list" aria-label={"Trechos salvos de " + page.title}>
-                {page.blocks.map((block, position) => (
-                  <li className="aa-list-item" key={position}><p className="aa-concept-excerpt">{block}</p></li>
+              <ol className="aa-list" aria-label={`Trechos salvos de ${page.title}`}>
+                {keyedExcerpts(page.blocks).map((excerpt) => (
+                  <li className="aa-list-item" key={excerpt.key}><p className="aa-concept-excerpt">{excerpt.text}</p></li>
                 ))}
               </ol>
             ) : (
