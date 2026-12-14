@@ -1,6 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 
+/**
+ * Página 404 da Academia Arcana, no tema Dark Fantasy.
+ *
+ * Mostra o selo institucional, explica que o caminho não existe e oferece
+ * dois caminhos de volta: a página inicial e o Santuário.
+ */
 export default function NotFound() {
   return (
     <main className="aa-dark-page aa-status-screen" aria-labelledby="not-found-title">
