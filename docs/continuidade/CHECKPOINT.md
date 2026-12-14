@@ -1003,3 +1003,21 @@
 - **Pendências:** identificar no painel do DeepSource o apontamento restante do `#956` (precisa de acesso da Fundadora); `#946` continua aguardando a conferência das imagens pela Fundadora.
 - **Rollback:** reverter `33268b0` em novo PR (só documentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 14/12/2026 — merge do `#958` e lote "Acabamento visual 2" (telas internas)
+
+- [DOC, 14/12/2026] **Autorizações da Fundadora:** "autorizo mesclar o PR 958", "continuar melhorando a aparência do site" e "autorizo o PR em rascunho do Acabamento visual 2". Custo incremental pago: `R$ 0,00`.
+- [REPO, GitHub, 14/12/2026] **Ação externa:** `#958` (registro do checkpoint do `#957`, só documentação) com todos os checks aprovados no head `068a36c`, tirado do rascunho e mesclado por squash: `main` = `0b0dc4dc4369d7e62b58e6f9693de3353f23b1d4`. Sem deploy. Este registro evita abrir um PR só para anotar o `#958`.
+- [EXEC, 14/12/2026] **Como as telas internas foram conferidas:** página temporária local (não versionada, apagada depois) renderizando `AuthenticatedShell` + `Sanctuary` com o view model sintético de `Sanctuary.test.tsx`, servidor de desenvolvimento com credenciais Supabase sintéticas, 1366 px e 390 px.
+- [REPO, 14/12/2026] **Causa principal encontrada:** `RelewiseSearch.tsx` e `ActiveConceptComparison.tsx` usavam classes utilitárias no estilo Tailwind (`sr-only`, `flex`, `gap-2`, `mt-4`, `space-y-2`, `animate-spin`, `grid`, `md:grid-cols-2`, `whitespace-pre-wrap`, `break-words`), mas o projeto não tem Tailwind; por isso o rótulo "Pesquisar" aparecia visível e desalinhado, o ícone de carregamento não girava e a leitura comparativa não formava duas colunas.
+- [REPO, 14/12/2026] **Arquivos alterados:**
+  - `src/components/search/RelewiseSearch.tsx`: rótulo com `aa-visually-hidden`; classes `aa-search-form`, `aa-search-feedback`, `aa-search-results` e `aa-spin-icon`;
+  - `src/components/education/ActiveConceptComparison.tsx`: classes `aa-concept-comparison-grid` e `aa-concept-excerpt`;
+  - `src/components/sanctuary/MestreArcanoPanel.tsx`: classe `aa-mestre-help-label` no rótulo "Como prefere receber ajuda?";
+  - `src/app/globals.css`: `.aa-button` sem sublinhado (links com aparência de botão); sobrelinha do topo sem quebra de linha; rótulo e campo do Mestre Arcano em linhas inteiras (rótulo logo acima da lista); novas classes da busca (com `prefers-reduced-motion` desligando a rotação) e da leitura comparativa;
+  - `src/app/arcana-visual-approved.css`: fim da lista rolável do menu lateral esmaecido; lema do menu menor em telas com até 58rem de altura e oculto com até 50rem, para os grupos "Progresso" e "Conta" não aparecerem cortados.
+- [EXEC, 14/12/2026] **Verificações:** `npm run typecheck` OK (após limpar tipos gerados da página temporária em `.next/dev`); `npm run lint` OK; `npm test` 327 arquivos / 2351 testes aprovados; `npm run test:a11y` 55 aprovados; `npm run build` OK (ambiente limpo). `npm run test:e2e` fica a cargo da CI.
+- [EXEC, 14/12/2026] **Observação sem mudança:** o circunflexo de "você" fica alto nos títulos em Cormorant Upright; é o desenho da própria fonte escolhida pela Fundadora, não um erro.
+- **Pendências:** checks da CI no PR deste lote; se a E2E visual acusar mudança, gerar novas referências só com autorização; merge e publicação no Render só com autorização; `#946` continua aguardando a conferência das imagens pela Fundadora; apontamento do DeepSource no `#956` continua [UNKNOWN].
+- **Rollback:** reverter o commit deste lote (só apresentação; sem dados, rotas, autenticação ou contratos alterados).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.

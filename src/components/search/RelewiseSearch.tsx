@@ -93,8 +93,8 @@ export function RelewiseSearch() {
       <p className="aa-eyebrow">Busca inteligente</p>
       <h2 id="relewise-search-title">Encontre o que você procura</h2>
 
-      <form onSubmit={onSubmit} role="search" className="mt-4 flex gap-2">
-        <label className="sr-only" htmlFor="relewise-search">
+      <form onSubmit={onSubmit} role="search" className="aa-search-form">
+        <label className="aa-visually-hidden" htmlFor="relewise-search">
           Pesquisar
         </label>
         <input
@@ -112,7 +112,7 @@ export function RelewiseSearch() {
           aria-label="Pesquisar"
         >
           {loading ? (
-            <LoaderCircle aria-hidden="true" className="animate-spin" />
+            <LoaderCircle aria-hidden="true" className="aa-spin-icon" />
           ) : (
             <Search aria-hidden="true" />
           )}
@@ -120,19 +120,19 @@ export function RelewiseSearch() {
       </form>
 
       {error ? (
-        <p className="aa-field-error mt-2" role="alert">
+        <p className="aa-field-error aa-search-feedback" role="alert">
           {error}
         </p>
       ) : null}
 
       {!loading && !error && submittedTerm !== null && results.length === 0 ? (
-        <p className="mt-4" role="status">
+        <p className="aa-search-feedback" role="status">
           Nenhum resultado encontrado.
         </p>
       ) : null}
 
       {results.length > 0 ? (
-        <ul className="mt-4 space-y-2" aria-label="Resultados da busca">
+        <ul className="aa-search-results" aria-label="Resultados da busca">
           {results.map((result, index) => (
             <li
               key={result.productId ?? `result-${index}`}

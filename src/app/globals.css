@@ -164,6 +164,7 @@ a { color: inherit; }
   padding: 0 calc(var(--aa-spacing-md) * var(--aa-density-scale));
   font: inherit;
   font-weight: 650;
+  text-decoration: none;
   cursor: pointer;
   transition: transform var(--aa-motion-normal) ease, background-color var(--aa-motion-normal) ease, border-color var(--aa-motion-normal) ease;
 }
@@ -407,6 +408,7 @@ p {
 }
 
 .aa-topbar-eyebrow {
+  white-space: nowrap;
   color: var(--aa-accent-primary);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1783,6 +1785,15 @@ p {
   align-items: end;
 }
 
+.aa-mestre-form > .aa-mestre-input,
+.aa-mestre-help-label {
+  grid-column: 1 / -1;
+}
+
+.aa-mestre-help-label {
+  margin-bottom: -0.35rem;
+}
+
 .aa-mestre-input {
   min-height: 7rem;
   resize: vertical;
@@ -2949,4 +2960,60 @@ html[data-aa-contrast="high"] .workspace-page-editor[data-aa-paper-style] {
   display: grid;
   gap: var(--aa-spacing-sm);
   justify-items: start;
+}
+
+/* Busca inteligente do Santuário: campo e botão lado a lado, sem utilitários externos. */
+.aa-search-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+  margin-top: 1rem;
+}
+
+.aa-search-form .aa-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.aa-search-form .aa-button {
+  flex: 0 0 auto;
+}
+
+.aa-search-feedback {
+  margin-top: 0.75rem;
+}
+
+.aa-search-results {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aa-spin-icon {
+  animation: aa-spin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aa-spin-icon {
+    animation: none;
+  }
+}
+
+/* Leitura comparativa: duas colunas em telas largas, uma no celular. */
+.aa-concept-comparison-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .aa-concept-comparison-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.aa-concept-excerpt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

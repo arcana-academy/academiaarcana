@@ -24,14 +24,14 @@ export function ActiveConceptComparison({
         Leia os trechos que você salvou e elabore suas próprias relações.
         A comparação não usa inteligência artificial e não atribui notas, XP ou progresso.
       </p>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="aa-concept-comparison-grid">
         {pages.map((page, index) => (
           <article className="aa-surface aa-sanctuary-section" key={page.id} aria-label={"Conteúdo " + (index + 1) + ": " + page.title}>
             <h3>{page.title}</h3>
             {page.blocks.length ? (
               <ol className="aa-list" aria-label={"Trechos salvos de " + page.title}>
                 {page.blocks.map((block, position) => (
-                  <li className="aa-list-item" key={position}><p className="whitespace-pre-wrap break-words">{block}</p></li>
+                  <li className="aa-list-item" key={position}><p className="aa-concept-excerpt">{block}</p></li>
                 ))}
               </ol>
             ) : (
