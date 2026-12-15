@@ -1142,3 +1142,14 @@
 - **Pendências:** teste com leitor de tela real e com pessoas [UNKNOWN]; próximos lotes da Etapa 4 (SEO, Lighthouse no celular, LGPD e proteção de menores).
 - **Rollback:** reverter o commit deste lote (só apresentação e documentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 4, lote 2: revisão técnica de SEO
+
+- [DOC, 15/12/2026] **Autorização:** a mesma da Etapa 4 ("pode seguir para a Etapa 4"). Custo incremental pago: R$ 0,00 (nenhuma ferramenta paga de SEO).
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755`. Mesmo branch e mesma PR (#964).
+- [EXEC, 15/12/2026] **Revisão:** relatório em `docs/audits/AA-E4-02-SEO-TECNICO-2026-12-15.md` (metadados, canônico, Open Graph, H1, idioma, `robots.txt`, sitemap e 404 no build local). Sem pesquisa de palavras-chave nem concorrentes (site não publicado; ferramentas pagas).
+- [REPO, 15/12/2026] **Arquivos alterados:** `src/app/not-found.tsx` (título próprio "Página não encontrada · Academia Arcana"; o `noindex` automático do Next.js foi mantido sem duplicar); `src/app/not-found.test.tsx` (+1 teste, visto falhando antes); relatório acima; este registro.
+- [EXEC, 15/12/2026] **Verificações:** `npm run typecheck` OK; `npm run lint` OK; `npm test` 330/2370; `npm run build` OK; título e `robots` da 404 conferidos no HTML servido.
+- **Recomendações que dependem da Fundadora:** encurtar o título da página inicial; dados estruturados só depois da decisão do logo; `og:title` com o nome do site nas telas de acesso; `noindex` em `/recuperar-senha`; conteúdo público para ranquear assuntos.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.

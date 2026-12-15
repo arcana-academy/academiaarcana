@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+
+/**
+ * Título próprio na aba ("Página não encontrada · Academia Arcana"). O Next.js já marca toda 404 como
+ * `noindex`; repetir `robots` aqui duplicaria a etiqueta.
+ */
+export const metadata: Metadata = {
+  title: "Página não encontrada",
+};
 
 /**
  * Página 404 da Academia Arcana, no tema Dark Fantasy.
