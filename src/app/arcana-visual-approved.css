@@ -238,8 +238,8 @@
   min-height: 13rem;
   align-items: center;
   padding: clamp(1.2rem, 2.8vw, 2.5rem);
-  background: linear-gradient(95deg, #23172F 12%, rgb(24 15 35 / .7) 70%),
-    url('/arcana/arcana-hero.svg') center / cover no-repeat;
+  background: linear-gradient(95deg, #23172F 12%, rgb(24 15 35 / .55) 70%),
+    url('/images/fundos/gotico-ameixa-v01.webp') center / cover no-repeat, #23172F;
 }
 .aa-shell .academy-page > .aa-page-header h1 { color: #F3D7AC; }
 .aa-shell .academy-paths-header h2 { font: 600 clamp(1.45rem, 2.2vw, 2rem) var(--font-arcana-cormorant), Georgia, serif; color: #F0D8B7; }
@@ -691,4 +691,17 @@ main.aa-status-screen h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); line-
       url('/images/biblioteca/banners-biblioteca-v01-800.webp') 80% center / cover no-repeat,
       #1C1226;
   }
+}
+
+/* Etapa 2, lote 2 (15/12/2026) — Academia: fundo gótico e fachada recortada (AA-DOC-002). */
+.aa-shell .academy-page > .aa-page-header { gap: clamp(1rem, 3vw, 2.5rem); }
+.aa-shell .academy-header-illustration {
+  flex: 0 0 auto;
+  width: clamp(14rem, 26vw, 22rem);
+  height: auto;
+  filter: drop-shadow(0 .6rem 1.2rem rgb(0 0 0 / .5));
+}
+@media (max-width: 48rem) {
+  .aa-shell .academy-page > .aa-page-header { flex-direction: column-reverse; align-items: flex-start; }
+  .aa-shell .academy-header-illustration { width: min(70vw, 18rem); align-self: center; }
 }

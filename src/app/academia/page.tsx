@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { getSanctuary } from "@/application/sanctuary/get-sanctuary";
@@ -119,6 +120,15 @@ export default async function AcademiaPage() {
               Organize seus estudos, escolha um próximo passo e retome quando precisar.
             </p>
           </div>
+          <Image
+            className="academy-header-illustration"
+            src="/images/arquitetura/fachada-da-academia-v01-800.webp"
+            alt=""
+            width={800}
+            height={450}
+            sizes="(max-width: 48rem) 70vw, 22rem"
+            priority
+          />
         </header>
 
         <AcademyJourney journey={journey} />

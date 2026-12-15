@@ -35,7 +35,7 @@ Fonte: pasta do Google Drive "ACADEMIA ARCANA - IMAGENS DO SITE" (aprovada para 
 | `/images/arquitetura/estante-gotica-v01.webp` | arquitetura | 1024×1536 | 375 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/arquitetura/estante-gotica-v01-800.webp` | arquitetura | 800×1200 | 266 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/arquitetura/fachada-da-academia-v01.webp` | arquitetura | 1600×900 | 401 KB | Hero e seções | Fachada gótica da Academia Arcana ao entardecer | EM USO — fundo da chamada final da página inicial |
-| `/images/arquitetura/fachada-da-academia-v01-800.webp` | arquitetura | 800×450 | 118 KB | Hero e seções | Fachada gótica da Academia Arcana ao entardecer | EM USO — fundo da chamada final da página inicial |
+| `/images/arquitetura/fachada-da-academia-v01-800.webp` | arquitetura | 800×450 | 118 KB | Hero e seções | Fachada gótica da Academia Arcana ao entardecer | EM USO — fundo da chamada final da página inicial; ilustração do cabeçalho de `/academia` (`alt=""`, decorativa) |
 | `/images/arquitetura/janela-gotica-v01.webp` | arquitetura | 1024×1536 | 395 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/arquitetura/janela-gotica-v01-800.webp` | arquitetura | 800×1200 | 282 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/arquitetura/porta-aberta-v01.webp` | arquitetura | 1122×1402 | 309 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
@@ -82,7 +82,7 @@ Fonte: pasta do Google Drive "ACADEMIA ARCANA - IMAGENS DO SITE" (aprovada para 
 | `/images/objetos/pena-e-tinteiro-v01-800.webp` | objetos | 800×800 | 75 KB | Cards e seções temáticas | `alt=""` (decorativa) | EM USO — cartão "Prática constante" da página inicial (decorativa) |
 | `/images/objetos/pilha-de-livros-v01.webp` | objetos | 1254×1254 | 292 KB | Cards e seções temáticas | `alt=""` (decorativa) | EM USO — cartão "Estudo personalizado" da página inicial (decorativa) |
 | `/images/objetos/pilha-de-livros-v01-800.webp` | objetos | 800×800 | 139 KB | Cards e seções temáticas | `alt=""` (decorativa) | EM USO — cartão "Estudo personalizado" da página inicial (decorativa) |
-| `/images/fundos/gotico-ameixa-v01.webp` | fundos | 1600×900 | 31 KB | Fundos de página | `alt=""` (decorativa) | APROVADO — decorativo |
+| `/images/fundos/gotico-ameixa-v01.webp` | fundos | 1600×900 | 31 KB | Fundos de página | `alt=""` (decorativa) | EM USO — fundo do cabeçalho de `/academia` (decorativo) |
 | `/images/fundos/gotico-ameixa-v01-800.webp` | fundos | 800×450 | 9 KB | Fundos de página | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/fundos/gotico-moldura-v01.webp` | fundos | 1600×900 | 32 KB | Fundos de página | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/fundos/gotico-moldura-v01-800.webp` | fundos | 800×450 | 9 KB | Fundos de página | `alt=""` (decorativa) | APROVADO — decorativo |

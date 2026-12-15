@@ -1082,3 +1082,18 @@
 - **Pendências:** CI do novo head da #964; DeepSource JS em falha sem apontamento visível ([UNKNOWN], comentário na PR); link do Figma para conferir paridade; logo e favicon sem decisão; próximas páginas da Etapa 2 (Academia, Santuário e demais) em lotes seguintes.
 - **Rollback:** reverter o commit deste lote (só apresentação; sem dados, rotas, autenticação ou contratos alterados).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 2, lote 2: imagens aplicadas na página da Academia
+
+- [DOC, 15/12/2026] **Autorização da Fundadora:** "pode seguir com os próximos lotes da Etapa 2" (dentro das autorizações da sessão: branch, commits locais e PR em draft; sem merge, deploy, produção, migração, gasto ou exclusão). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch` antes de gravar). Mesmo branch e mesma PR (#964).
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `src/app/academia/page.tsx`: fachada da Academia (`fachada-da-academia-v01-800.webp`, `alt=""`, decorativa) ao lado do título do cabeçalho, com `priority` por estar no topo da página;
+  - `src/app/arcana-visual-approved.css`: fundo do cabeçalho da Academia passa a usar `gotico-ameixa-v01` sob o degradê já existente; no celular (≤48rem) a fachada fica acima do título;
+  - `src/app/academia/page.test.tsx`: 1 asserção nova (vista falhando antes da implementação);
+  - `docs/visual/AA-DOC-002-manifesto-assets.md`: fachada -800 e `gotico-ameixa-v01` marcadas "EM USO".
+- [REPO, 15/12/2026] **Decisão:** o cabeçalho genérico `.aa-page > .aa-page-header` (usado por muitas páginas e coberto por baselines visuais de e2e) **não** foi alterado; a mudança vale só para `.academy-page`.
+- [EXEC, 15/12/2026] **Verificações locais:** `npm run typecheck` OK (1ª rodada acusou só tipos gerados em cache pela prévia local; limpo `.next/dev`, ignorado pelo git, e repetido); `npm run lint` OK; `npm test` 327/2352 aprovados; `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. Capturas 1366px e 390px do cabeçalho (prévia local temporária, não versionada e apagada). Contraste medido do texto sobre o novo fundo (pior trecho): título 12,2; parágrafos 9,74–10,59 (mínimo AA 4,5). `npm run test:e2e` não executado localmente (fica com a CI).
+- **Pendências:** CI do novo head da #964; link do Figma para paridade; logo e favicon sem decisão; próximos lotes da Etapa 2 (página 404/estados, ornamentos e ícones da prancha 07 ainda sem uso).
+- **Rollback:** reverter o commit deste lote (só apresentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
