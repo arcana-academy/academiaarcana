@@ -1064,3 +1064,21 @@
 - **Pendências:** checks da CI no PR deste lote; aplicação das imagens nas páginas (Etapa 2); escolha de logo e favicon; licença/autoria das imagens geradas [UNKNOWN] (AA-DOC-003); avaliar se ~14 MB de imagens no Git é aceitável ou se convém reduzir (ex.: tirar versões não usadas depois da Etapa 2) — exclusão só com autorização.
 - **Rollback:** reverter o commit deste lote (imagens novas, documentos e metadata; sem dados, rotas, autenticação ou contratos alterados).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 2, lote 1: imagens aplicadas na página inicial e em Grimórios
+
+- [DOC, 15/12/2026] **Autorização da Fundadora:** "pode seguir para a Etapa 2" (dentro das autorizações da sessão: branch, commits locais e PR em draft; sem merge, deploy, produção, migração, gasto ou exclusão). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch`). Mesmo branch e mesma PR da Etapa 1 (#964).
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `src/components/generated/AcademiaArcanaLanding.generated.tsx` e `.module.css`: fundo da abertura passa a ser `hero-biblioteca-desktop-v01` (cena do mockup aprovado; versão -800 no celular); os 4 cartões de "Seu caminho de estudo" trocam os ícones de linha pelos objetos ilustrados (pilha de livros, lanterna, pena e tinteiro, esfera armilar, `alt=""`); chamada final com a fachada da Academia ao fundo;
+  - `src/app/grimorios/page.tsx` e `src/app/arcana-visual-approved.css`: cabeçalho de Grimórios com o banner da Biblioteca ao fundo (classe `grimoires-page-header`) e o livro aberto como ilustração do estado vazio;
+  - `src/app/grimorios/page.test.tsx`: 2 asserções novas (vistas falhando antes da implementação);
+  - `docs/visual/AA-DOC-002-manifesto-assets.md`: status "EM USO" e local de cada imagem aplicada.
+- [REPO, 15/12/2026] **Decisões:**
+  - não existe rota `/biblioteca`; a "biblioteca pessoal" do estudante é `/grimorios`, tratada junto com o Grimório;
+  - login e cadastro **não** foram alterados: já usam a ilustração aprovada no C105, travada por `c105-approved-illustrations.test.ts`, e o Drive não tem imagem própria para essas telas;
+  - Figma: o repositório não guarda o link do arquivo (só os nós 5:7 e 2:17 citados pela Fundadora); a referência usada foi o mockup `11-Mockup-Pagina-Inicial-Desktop-V01` do Drive. Paridade com o Figma: [UNKNOWN] até haver o link.
+- [EXEC, 15/12/2026] **Verificações locais:** `npm run typecheck` OK; `npm run lint` OK; `npm test` 327/2352 aprovados (a 1ª rodada acusou cor literal `rgb()` no CSS Module, vetada por `visual-consumers.test.ts`; corrigida com `color-mix` sobre variável semântica e testada de novo); `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. Capturas 1366px e 390px da página inicial e de Grimórios (prévia local temporária com o `AuthenticatedShell`, não versionada e apagada). axe-core (WCAG 2.2 A/AA) na página inicial: 0 violações nas duas larguras. Contraste medido do texto sobre as imagens (pior trecho do fundo): página inicial 9,27–14,25; Grimórios 6,24–9,70 (mínimo AA 4,5). `npm run test:e2e` não executado localmente (fica com a CI).
+- **Pendências:** CI do novo head da #964; DeepSource JS em falha sem apontamento visível ([UNKNOWN], comentário na PR); link do Figma para conferir paridade; logo e favicon sem decisão; próximas páginas da Etapa 2 (Academia, Santuário e demais) em lotes seguintes.
+- **Rollback:** reverter o commit deste lote (só apresentação; sem dados, rotas, autenticação ou contratos alterados).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.

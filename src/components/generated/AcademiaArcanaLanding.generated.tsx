@@ -10,13 +10,15 @@ import styles from "./AcademiaArcanaLanding.module.css";
  * Página inicial no tema Dark Fantasy Arcane + Arcane Academic.
  * Direção visual aprovada pela Fundadora em 06/12/2026 (prévia do acervo de referências).
  * Reutiliza ícones e selo institucionais de /public/assets; não recria lettering canônico.
+ * Etapa 2 (15/12/2026): hero, objetos dos cartões e fundo da chamada final vêm de
+ * /public/images (pasta do Drive aprovada; ver docs/visual/AA-DOC-002-manifesto-assets.md).
  */
 
 const studyPath = [
-  { icon: "/assets/icons/aa-library-mark.svg", title: "Estudo personalizado", text: "Defina objetivos e áreas de interesse e siga trilhas feitas para o seu momento.", tone: "teal" },
-  { icon: "/assets/gamification/aa-contained-arcane-flame.svg", title: "Revisão inteligente", text: "Reforce o que aprendeu com revisões espaçadas e resumos organizados.", tone: "violet" },
-  { icon: "/assets/intelligence/aa-arcane-core.svg", title: "Prática constante", text: "Aplique o conhecimento com exercícios e atividades guiadas.", tone: "teal" },
-  { icon: "/assets/icons/aa-cronograma.svg", title: "Organização", text: "Conteúdos, progresso, metas e anotações em um só lugar.", tone: "violet" },
+  { icon: "/images/objetos/pilha-de-livros-v01-800.webp", title: "Estudo personalizado", text: "Defina objetivos e áreas de interesse e siga trilhas feitas para o seu momento.", tone: "teal" },
+  { icon: "/images/objetos/lanterna-v01-800.webp", title: "Revisão inteligente", text: "Reforce o que aprendeu com revisões espaçadas e resumos organizados.", tone: "violet" },
+  { icon: "/images/objetos/pena-e-tinteiro-v01-800.webp", title: "Prática constante", text: "Aplique o conhecimento com exercícios e atividades guiadas.", tone: "teal" },
+  { icon: "/images/objetos/esfera-armilar-v01-800.webp", title: "Organização", text: "Conteúdos, progresso, metas e anotações em um só lugar.", tone: "violet" },
 ] as const;
 
 const resources = [
@@ -102,7 +104,7 @@ function StudyPathList() {
     <ul className={styles.pathGrid}>
       {studyPath.map((item) => (
         <li key={item.title} className={`${styles.frame} ${item.tone === "teal" ? styles.frameTeal : ""} ${styles.pathCard}`}>
-          <Image src={item.icon} alt="" width={72} height={72} className={styles.pathIcon} />
+          <Image src={item.icon} alt="" width={112} height={112} sizes="7rem" className={styles.pathIcon} />
           <h3 className={styles.cardTitle}>{item.title}</h3>
           <p className={styles.cardText}>{item.text}</p>
         </li>

@@ -47,7 +47,7 @@ export default async function GrimoiresPage({ searchParams }: GrimoiresPageProps
   return (
     <AuthenticatedShell currentPath="/grimorios">
       <main className="aa-page" aria-labelledby="grimorios-title">
-        <header className="aa-page-header">
+        <header className="aa-page-header grimoires-page-header">
           <div className="aa-page-header-knowledge">
             <Image
               className="aa-knowledge-mark"
@@ -78,6 +78,13 @@ export default async function GrimoiresPage({ searchParams }: GrimoiresPageProps
           </section>
         ) : grimoires.length === 0 ? (
           <section className="aa-surface aa-sanctuary-section grimoires-library-state" aria-labelledby="grimorios-empty-title">
+            <Image
+              className="grimoires-empty-illustration"
+              src="/images/grimorios/livro-aberto-v01-800.webp"
+              alt=""
+              width={160}
+              height={160}
+            />
             <p className="aa-eyebrow">Sua biblioteca</p>
             <h2 id="grimorios-empty-title">Nenhum grimório ainda</h2>
             <p>Crie seu primeiro grimório para organizar seus estudos e reunir o conhecimento que deseja desenvolver.</p>

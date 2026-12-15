@@ -662,3 +662,33 @@ main.aa-status-screen h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); line-
 .aa-status-description { margin: 0 0 .6rem; max-width: 28rem; color: var(--aa-text-secondary); line-height: 1.7; }
 .aa-status-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
 .aa-status-actions .aa-button { min-height: 2.9rem; padding-inline: 1.3rem; }
+
+
+/* Etapa 2 (15/12/2026) — imagens aprovadas do Drive em Grimórios (AA-DOC-002). */
+.aa-shell .grimoires-page-header {
+  min-height: 13rem;
+  align-items: center;
+  padding: clamp(1.2rem, 2.8vw, 2.5rem);
+  border: 1px solid rgb(185 157 120 / .32);
+  border-radius: 1rem;
+  background:
+    linear-gradient(95deg, #1C1226 18%, rgb(28 18 38 / .82) 48%, rgb(28 18 38 / .15) 78%),
+    url('/images/biblioteca/banners-biblioteca-v01.webp') right center / cover no-repeat,
+    #1C1226;
+}
+.aa-shell .grimoires-page-header h1 { color: #F3D7AC; }
+.aa-shell .grimoires-empty-illustration {
+  display: block;
+  width: clamp(7rem, 18vw, 10rem);
+  height: auto;
+  margin: 0 auto 1rem;
+  filter: drop-shadow(0 .5rem 1rem rgb(0 0 0 / .45));
+}
+@media (max-width: 48rem) {
+  .aa-shell .grimoires-page-header {
+    background:
+      linear-gradient(180deg, rgb(28 18 38 / .55), #1C1226 85%),
+      url('/images/biblioteca/banners-biblioteca-v01-800.webp') 80% center / cover no-repeat,
+      #1C1226;
+  }
+}
