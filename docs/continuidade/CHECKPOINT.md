@@ -1036,3 +1036,14 @@
 - **Pendências:** checks da CI no PR deste lote; merge e publicação no Render só com autorização; classes ainda sem estilo para um lote futuro (`aa-app-*`, `aa-feature-*`, `aa-section-*`, `aa-auth-age`, `aa-mestre-source-summary`, `grimoires-library-item`, `workspace-*`); definir qual paleta é a oficial (Google Drive x site atual) antes de qualquer lote de cores; `#946` continua aguardando a conferência das imagens pela Fundadora.
 - **Rollback:** reverter o commit deste lote (só apresentação; sem dados, rotas, autenticação ou contratos alterados).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — merge e publicação do `#960` (Acabamento visual 3)
+
+- [DOC, 15/12/2026] **Autorizações da Fundadora:** "autorizo mesclar o PR 960 e publicar no Render" e "autorizo o PR em rascunho do checkpoint" (este registro). Custo incremental pago: R$ 0,00.
+- [REPO, GitHub, 15/12/2026] **Correção durante a CI:** commit `41da5f3` trocou a chave com índice de array por chave estável (`gap-N` / `text-N`) no `OwnedClozePractice` (apontamento do DeepSource dentro do diff). Verificado localmente: typecheck, lint, `npm test` 327/2351 e `npm run test:a11y` 10/55 aprovados.
+- [REPO, GitHub, 15/12/2026] **CI no head `41da5f3`:** todos os checks aprovados, inclusive Quality Gate (com a E2E), Database Tests, teste de Auth/RLS com duas contas, CodeQL, Secret scan, Dependency Review, AccessLint e DeepSource SQL/Secrets. DeepSource JS segue em falha só por itens fora do diff, visíveis apenas no painel ([UNKNOWN]); nota geral A. Explicação registrada no PR (comentário 7718131437).
+- [REPO, GitHub, 15/12/2026] **Ação externa:** `#960` tirado do rascunho e mesclado por squash: `main` = `c3800ae74ac453e756719de0ad55440649a8ea0c` (base anterior `b33ba9c`).
+- [WEB, Render, 15/12/2026] **Ação externa:** deploy manual `dep-dcg8a9jncjis73fv1qkg` do serviço `srv-dauor697lnhs739cicag`, ativo às 00:10 UTC. Conferência no ar: `/` 200, `/login` 200, `/cadastro` 200, `/santuario` 307 (redireciona para o login, esperado); a classe `aa-preserved-text` presente no CSS publicado.
+- **Pendências:** classes ainda sem estilo para um lote futuro (`aa-app-*`, `aa-feature-*`, `aa-section-*`, `aa-auth-age`, `aa-mestre-source-summary`, `grimoires-library-item`, `workspace-*`); definir a paleta oficial (Google Drive x site) antes de lote de cores; `#946` aguardando a conferência das imagens pela Fundadora; apontamentos fora do diff do DeepSource ([UNKNOWN]).
+- **Rollback:** reverter `c3800ae` em novo PR e publicar de novo no Render (só apresentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
