@@ -48,3 +48,15 @@ Nenhuma mudança de código ficou neste lote.
 3. Pré-carregar só o peso 600 da Cormorant (o usado nos títulos), e não os dois pesos, para tirar o
    CLS intermitente sem disputar a rede.
 4. Rever o JavaScript compartilhado das telas de acesso (estimativa de 102 KiB não usados).
+
+## Adendo — medição só de leitura no Render (15/12/2026)
+
+- [WEB, 15/12/2026] `https://academiaarcana.onrender.com` responde a revisão `c3800ae` (versão anterior,
+  **sem** as mudanças desta PR). Apenas leituras (GET); nada foi alterado.
+- O primeiro acesso levou **35,8 s** (o plano gratuito adormece o serviço sem uso); os seguintes, ~0,6 s.
+- Lighthouse no celular (mesmas condições, 2–3 rodadas válidas): `/` desempenho 96–98, LCP 2,1–2,6 s,
+  CLS 0,000; `/login` desempenho 86–93, LCP 3,1–3,7 s.
+- Leitura: no Render a página inicial fica perto do "bom" (LCP ≤ 2,5 s). Como a versão é outra, a
+  comparação é só indicativa; a medição desta PR em produção depende de autorização de deploy.
+- O despertar de 35 s afeta quem chega primeiro e os robôs de busca: avaliar com a Fundadora (custo do
+  plano pago = decisão financeira; manter o gratuito = aceitar o atraso).

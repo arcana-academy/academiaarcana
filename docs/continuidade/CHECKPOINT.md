@@ -1164,3 +1164,16 @@
 - **Pendências:** medir no Render quando houver autorização de publicação; CSS que bloqueia a pintura; peso 600 da Cormorant; próximo lote da Etapa 4 (LGPD e proteção de menores).
 - **Rollback:** reverter o commit deste lote (só documentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 4, lote 4: LGPD e proteção de menores (+ adendos dos lotes 2 e 3)
+
+- [DOC, 15/12/2026] **Autorização:** a mesma da Etapa 4. Revisão técnica, não parecer jurídico. Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755`. Mesmo branch e mesma PR (#964).
+- [EXEC, 15/12/2026] **Páginas públicas (build local):** 0 pedidos a terceiros, 0 cookies, `localStorage` vazio, sem analytics.
+- [REPO, 15/12/2026] **Achados** (`docs/audits/AA-E4-04-LGPD-MENORES-2026-12-15.md`): (1) confirmação de 16+ só no navegador — contornável chamando o cadastro do Supabase direto; (2) política candidata não cita a regra de 16 anos; (3) Honeybadger sem filtro de e-mail quando a chave estiver ativa; (4) Mestre Arcano depende de a OpenAI guardar as conversas (inativo, BLOCKED-COST); (5) provedor de IA não nomeado na política; (6) `GAP-PRIV-588` (exclusão de conta). **Nenhuma mudança de código**: 1 e 6 exigem Supabase/migração (não autorizados); 2, 4 e 5 são texto legal ou serviço pago; 3 é decisão de produto.
+- [WEB, 15/12/2026] **Adendo ao lote 3 (só leitura, GET):** o Render responde a revisão `c3800ae` (anterior à PR). Primeiro acesso 35,8 s (serviço adormecido no plano gratuito). Lighthouse no celular: `/` desempenho 96–98, LCP 2,1–2,6 s; `/login` 86–93, LCP 3,1–3,7 s. Nada foi alterado no Render.
+- [REPO, 15/12/2026] **Correção no relatório de SEO:** onde dizia "site não publicado", agora diz "ainda não lançado oficialmente; o Render roda versão anterior".
+- **Estado da Etapa 4:** verificações, WCAG 2.2 AA, SEO, Lighthouse e LGPD/menores **revisados**; 2 correções aplicadas (contraste de Grimórios, título da 404). QA oficial continua `NOT_RUN`.
+- **Pendências:** decisões da Fundadora sobre os achados de LGPD, título da página inicial, dados estruturados (depois do logo), plano do Render; teste com leitor de tela real.
+- **Rollback:** reverter o commit deste lote (só documentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.

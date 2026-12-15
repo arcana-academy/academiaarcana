@@ -2,8 +2,9 @@
 
 > Data: 15/12/2026 · Estado do projeto: DRAFT/NO-GO · QA oficial: NOT_RUN.
 > Escopo: **só SEO técnico e de página**, no build local. Não houve pesquisa de palavras-chave,
-> comparação com concorrentes nem dados de posição: o site não está publicado e as ferramentas
-> para isso (Ahrefs, Semrush) são pagas ou não estão conectadas. [UNKNOWN] volume de busca.
+> comparação com concorrentes nem dados de posição: o site ainda não foi lançado oficialmente (o serviço
+> no Render roda uma versão anterior, sem as mudanças desta PR) e as ferramentas para isso (Ahrefs,
+> Semrush) são pagas ou não estão conectadas. [UNKNOWN] volume de busca.
 
 ## Resumo
 
