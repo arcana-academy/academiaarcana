@@ -1153,3 +1153,14 @@
 - **Recomendações que dependem da Fundadora:** encurtar o título da página inicial; dados estruturados só depois da decisão do logo; `og:title` com o nome do site nas telas de acesso; `noindex` em `/recuperar-senha`; conteúdo público para ranquear assuntos.
 - **Rollback:** reverter o commit deste lote.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 4, lote 3: Lighthouse no celular
+
+- [DOC, 15/12/2026] **Autorização:** a mesma da Etapa 4. Lighthouse 12.8.2 gratuito, instalado numa pasta temporária fora do repositório (sem dependência nova no projeto). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755`. Mesmo branch e mesma PR (#964).
+- [EXEC, 15/12/2026] **Medição (build local, celular simulado, mediana de 3–5 rodadas):** desempenho 87–93; acessibilidade, boas práticas e SEO 100 (SEO 69 em `/privacidade` só pelo `noindex` intencional); LCP 3,1–4,2 s (precisa melhorar); CLS 0,000–0,003 (1 rodada de 10 com 0,252 na página inicial, troca de fonte). Relatório: `docs/audits/AA-E4-03-LIGHTHOUSE-CELULAR-2026-12-15.md`.
+- [EXEC, 15/12/2026] **Tentativas descartadas por falta de ganho medido:** pré-carregar a imagem do topo (LCP igual) e pré-carregar a fonte Cormorant (CLS 0,000, mas LCP pior). Ambas desfeitas; **nenhuma mudança de código** neste lote.
+- [UNKNOWN] Números em produção (Render) não medidos.
+- **Pendências:** medir no Render quando houver autorização de publicação; CSS que bloqueia a pintura; peso 600 da Cormorant; próximo lote da Etapa 4 (LGPD e proteção de menores).
+- **Rollback:** reverter o commit deste lote (só documentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
