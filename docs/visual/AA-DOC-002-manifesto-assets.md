@@ -40,8 +40,8 @@ Fonte: pasta do Google Drive "ACADEMIA ARCANA - IMAGENS DO SITE" (aprovada para 
 | `/images/arquitetura/janela-gotica-v01-800.webp` | arquitetura | 800×1200 | 282 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/arquitetura/porta-aberta-v01.webp` | arquitetura | 1122×1402 | 309 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/arquitetura/porta-aberta-v01-800.webp` | arquitetura | 800×1000 | 184 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
-| `/images/arquitetura/porta-fechada-v01.webp` | arquitetura | 1122×1402 | 225 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
-| `/images/arquitetura/porta-fechada-v01-800.webp` | arquitetura | 800×1000 | 133 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
+| `/images/arquitetura/porta-fechada-v01.webp` | arquitetura | 1122×1402 | 225 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo (a página 404 usa a versão -800) |
+| `/images/arquitetura/porta-fechada-v01-800.webp` | arquitetura | 800×1000 | 133 KB | Hero e seções | `alt=""` (decorativa) | EM USO — ilustração da página 404 (`alt=""`, decorativa) |
 | `/images/arquitetura/portal-gotico-v01.webp` | arquitetura | 1122×1402 | 283 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/arquitetura/portal-gotico-v01-800.webp` | arquitetura | 800×1000 | 170 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
 | `/images/arquitetura/torre-gotica-v01.webp` | arquitetura | 1024×1536 | 255 KB | Hero e seções | `alt=""` (decorativa) | APROVADO — decorativo |
@@ -84,8 +84,8 @@ Fonte: pasta do Google Drive "ACADEMIA ARCANA - IMAGENS DO SITE" (aprovada para 
 | `/images/objetos/pilha-de-livros-v01-800.webp` | objetos | 800×800 | 139 KB | Cards e seções temáticas | `alt=""` (decorativa) | EM USO — cartão "Estudo personalizado" da página inicial (decorativa) |
 | `/images/fundos/gotico-ameixa-v01.webp` | fundos | 1600×900 | 31 KB | Fundos de página | `alt=""` (decorativa) | EM USO — fundo do cabeçalho de `/academia` (decorativo) |
 | `/images/fundos/gotico-ameixa-v01-800.webp` | fundos | 800×450 | 9 KB | Fundos de página | `alt=""` (decorativa) | APROVADO — decorativo |
-| `/images/fundos/gotico-moldura-v01.webp` | fundos | 1600×900 | 32 KB | Fundos de página | `alt=""` (decorativa) | APROVADO — decorativo |
-| `/images/fundos/gotico-moldura-v01-800.webp` | fundos | 800×450 | 9 KB | Fundos de página | `alt=""` (decorativa) | APROVADO — decorativo |
+| `/images/fundos/gotico-moldura-v01.webp` | fundos | 1600×900 | 32 KB | Fundos de página | `alt=""` (decorativa) | EM USO — fundo da página 404 (decorativo; versão -800 no celular) |
+| `/images/fundos/gotico-moldura-v01-800.webp` | fundos | 800×450 | 9 KB | Fundos de página | `alt=""` (decorativa) | EM USO — fundo da página 404 (decorativo; versão -800 no celular) |
 | `/images/grimorios/livro-aberto-v01.webp` | grimorios | 1254×1254 | 193 KB | Cards e seções temáticas (Grimório) | Grimório aberto com páginas ornamentadas | EM USO — estado vazio de `/grimorios` (decorativa) |
 | `/images/grimorios/livro-aberto-v01-800.webp` | grimorios | 800×800 | 90 KB | Cards e seções temáticas (Grimório) | Grimório aberto com páginas ornamentadas | EM USO — estado vazio de `/grimorios` (decorativa) |
 | `/images/icones/prancha-referencia-v01.webp` | icones | 1254×1254 | 273 KB | Ícones de navegação e cards | `alt=""` (decorativa) | REFERÊNCIA — prancha original dos ícones |

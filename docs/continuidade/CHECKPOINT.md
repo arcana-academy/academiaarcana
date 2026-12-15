@@ -1097,3 +1097,17 @@
 - **Pendências:** CI do novo head da #964; link do Figma para paridade; logo e favicon sem decisão; próximos lotes da Etapa 2 (página 404/estados, ornamentos e ícones da prancha 07 ainda sem uso).
 - **Rollback:** reverter o commit deste lote (só apresentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 2, lote 3: imagens aplicadas na página 404
+
+- [DOC, 15/12/2026] **Autorização da Fundadora:** "pode seguir com os próximos lotes da Etapa 2" (dentro das autorizações da sessão; sem merge, deploy, produção, migração, gasto ou exclusão). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch` antes de gravar). Mesmo branch e mesma PR (#964).
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `src/app/not-found.tsx`: a porta fechada (`porta-fechada-v01-800.webp`, `alt=""`, decorativa) substitui o selo pequeno no topo do cartão; o nome "Academia Arcana" continua logo abaixo; os dois caminhos de volta (início e Santuário) foram mantidos;
+  - `src/app/arcana-visual-approved.css`: fundo emoldurado `gotico-moldura-v01` só na tela 404 (versão -800 no celular), com véu escuro; a tela de erro (`error.tsx`) mantém o visual C111;
+  - `src/app/not-found.test.tsx` (novo): 1 teste (visto falhando antes da implementação);
+  - `docs/visual/AA-DOC-002-manifesto-assets.md`: porta fechada -800 e `gotico-moldura` marcadas "EM USO".
+- [EXEC, 15/12/2026] **Verificações locais:** `npm run typecheck` OK; `npm run lint` OK; `npm test` 328/2353 aprovados; `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. Capturas 1366px e 390px de uma rota inexistente no servidor local. axe-core (WCAG 2.2 A/AA): 0 violações nas duas larguras. Contraste medido: título 12,69–12,86; texto 10,67–11,05 (mínimo AA 4,5). `npm run test:e2e` não executado localmente (fica com a CI).
+- **Pendências:** CI do novo head da #964; ornamentos (03), ícones (07) e demais peças de arquitetura ainda sem uso; link do Figma; logo e favicon sem decisão.
+- **Rollback:** reverter o commit deste lote (só apresentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.

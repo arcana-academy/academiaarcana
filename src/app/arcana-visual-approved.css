@@ -705,3 +705,19 @@ main.aa-status-screen h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); line-
   .aa-shell .academy-page > .aa-page-header { flex-direction: column-reverse; align-items: flex-start; }
   .aa-shell .academy-header-illustration { width: min(70vw, 18rem); align-self: center; }
 }
+
+/* Etapa 2, lote 3 (15/12/2026) — tela 404 com a porta fechada aprovada (AA-DOC-002).
+   Fundo emoldurado só na tela 404; a tela de erro mantém o visual C111. */
+main.aa-status-screen:has(#not-found-title) {
+  background: linear-gradient(rgb(16 13 23 / .55), rgb(16 13 23 / .75)), url('/images/fundos/gotico-moldura-v01.webp') center / cover no-repeat, #100D17;
+}
+.aa-status-illustration {
+  width: 10rem;
+  height: auto;
+  margin-top: -.4rem;
+  filter: drop-shadow(0 .6rem 1.2rem rgb(0 0 0 / .5));
+}
+@media (max-width: 48rem) {
+  main.aa-status-screen:has(#not-found-title) { background-image: linear-gradient(rgb(16 13 23 / .55), rgb(16 13 23 / .75)), url('/images/fundos/gotico-moldura-v01-800.webp'); }
+  .aa-status-illustration { width: 7.5rem; }
+}
