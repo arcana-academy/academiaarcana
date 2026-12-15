@@ -237,6 +237,7 @@
 .aa-shell .academy-page > .aa-page-header {
   min-height: 13rem;
   align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
   padding: clamp(1.2rem, 2.8vw, 2.5rem);
   background: linear-gradient(95deg, #23172F 12%, rgb(24 15 35 / .55) 70%),
     url('/images/fundos/gotico-ameixa-v01.webp') center / cover no-repeat, #23172F;
@@ -694,7 +695,6 @@ main.aa-status-screen h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); line-
 }
 
 /* Etapa 2, lote 2 (15/12/2026) — Academia: fundo gótico e fachada recortada (AA-DOC-002). */
-.aa-shell .academy-page > .aa-page-header { gap: clamp(1rem, 3vw, 2.5rem); }
 .aa-shell .academy-header-illustration {
   flex: 0 0 auto;
   width: clamp(14rem, 26vw, 22rem);

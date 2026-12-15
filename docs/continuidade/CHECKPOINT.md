@@ -1111,3 +1111,4 @@
 - **Pendências:** CI do novo head da #964; ornamentos (03), ícones (07) e demais peças de arquitetura ainda sem uso; link do Figma; logo e favicon sem decisão.
 - **Rollback:** reverter o commit deste lote (só apresentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+- [REPO, 15/12/2026] **Correção pós-CI (lotes 2–3):** o CodeFactor apontou seletor CSS duplicado (`.aa-shell .academy-page > .aa-page-header`, criado no lote 2). O `gap` foi movido para a regra original e a regra repetida removida (mesmo resultado visual). Reexecutados: `npm run lint` OK, `npm test` 328/2353, `npm run test:a11y` 10/55, `npm run build` OK. DeepSource JS segue em falha sem apontamento no diff ([UNKNOWN]; já comentado na PR).
