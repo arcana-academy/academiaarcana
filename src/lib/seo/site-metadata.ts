@@ -14,6 +14,19 @@ export const DEFAULT_SITE_DESCRIPTION =
  */
 export const FALLBACK_SITE_URL = "http://localhost:3000";
 
+/**
+ * Imagem de compartilhamento (Open Graph / Twitter) aprovada pela Fundadora
+ * em 15/12/2026. Origem e hash: docs/visual/AA-DOC-003-proveniencia-assets.md.
+ * Fica aqui, e não só no layout, porque um `openGraph` definido por rota
+ * substitui por inteiro o do layout no Next.js.
+ */
+export const SOCIAL_SHARE_IMAGE = {
+  url: "/images/identidade/open-graph-v01.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Academia Arcana — Seu caminho, seu ritmo, suas descobertas.",
+} as const;
+
 export type SiteEnvironment = Record<string, string | undefined>;
 
 type RouteMetadata = {
@@ -355,11 +368,13 @@ export function pageMetadata(
       url: route,
       title: entry.title,
       description: entry.description,
+      images: [SOCIAL_SHARE_IMAGE],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: entry.title,
       description: entry.description,
+      images: [SOCIAL_SHARE_IMAGE.url],
     },
   };
 }

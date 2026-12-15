@@ -1047,3 +1047,20 @@
 - **Pendências:** classes ainda sem estilo para um lote futuro (`aa-app-*`, `aa-feature-*`, `aa-section-*`, `aa-auth-age`, `aa-mestre-source-summary`, `grimoires-library-item`, `workspace-*`); definir a paleta oficial (Google Drive x site) antes de lote de cores; `#946` aguardando a conferência das imagens pela Fundadora; apontamentos fora do diff do DeepSource ([UNKNOWN]).
 - **Rollback:** reverter `c3800ae` em novo PR e publicar de novo no Render (só apresentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 1: assets do Google Drive no site (imagens + Open Graph)
+
+- [DOC, 15/12/2026] **Autorizações da Fundadora nesta sessão:** "Os assets da pasta do Drive "ACADEMIA ARCANA - IMAGENS DO SITE" (id 1k3D2dHbpJmwKNJNIMOSENsrw_hVA2MNj) estão APROVADOS para uso no site" e "Autorizado: criar branch local, commits locais e PR em draft". **Não autorizado:** merge, deploy, produção, migração, gasto, exclusão. Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch` antes de gravar). Branch `claude/gifted-lovelace-1ejjko`.
+- [WEB, 15/12/2026] **Origem:** 43 PNGs na pasta do Drive (não ~40), baixados pelo conector Google Drive; 42 convertidos; o mockup `11-…` ficou fora do repositório (só referência de layout).
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `public/images/<categoria>/` (93 arquivos WebP + 1 JPG, ~14 MB): versão até 1600 px e versão mobile `-800`; prancha 07 recortada em 9 ícones de 256 px; Open Graph também em JPG 1200×630;
+  - `scripts/assets/convert-drive-assets.py`: conversão reproduzível, imprime relatório com SHA-256 por arquivo de origem;
+  - `docs/visual/AA-DOC-002-manifesto-assets.md` (novo): inventário com dimensões, uso pretendido, texto alternativo em pt-BR (decorativas com `alt=""`) e status;
+  - `docs/visual/AA-DOC-003-proveniencia-assets.md` (novo): id no Drive, nome original e SHA-256 de cada PNG;
+  - `src/lib/seo/site-metadata.ts`, `src/app/layout.tsx` e `src/lib/seo/site-metadata.test.ts`: imagem de compartilhamento `SOCIAL_SHARE_IMAGE` em todas as rotas, cartão `summary_large_image`. Fica no helper porque um `openGraph` por rota substitui por inteiro o do layout no Next.js.
+- [DOC, 15/12/2026] **Decisão pendente da Fundadora:** logo e favicon — resposta "Ainda não decidi" para os dois. Os candidatos V01/V02 estão convertidos, marcados como CANDIDATO no AA-DOC-002, e o logo/favicon atuais (`src/app/favicon.ico`, `src/app/icon.svg`) **não** foram trocados.
+- [EXEC, 15/12/2026] **Verificações locais (Node 24 / npm 11.19.1):** `npm run typecheck` OK; `npm run lint` OK; `npm test` 327 arquivos / 2352 testes aprovados (+1 teste novo, que falhou antes da implementação); `npm run test:a11y` 10/55 aprovados; `npm run build` em ambiente limpo com os valores sintéticos de Supabase usados pela CI: OK; `next start` local mostrou `og:image` (1200×630, alt em pt-BR) e `twitter:card=summary_large_image` no HTML de `/`, e a imagem respondeu 200. `npm run test:e2e` não executado localmente (fica a cargo da CI).
+- **Pendências:** checks da CI no PR deste lote; aplicação das imagens nas páginas (Etapa 2); escolha de logo e favicon; licença/autoria das imagens geradas [UNKNOWN] (AA-DOC-003); avaliar se ~14 MB de imagens no Git é aceitável ou se convém reduzir (ex.: tirar versões não usadas depois da Etapa 2) — exclusão só com autorização.
+- **Rollback:** reverter o commit deste lote (imagens novas, documentos e metadata; sem dados, rotas, autenticação ou contratos alterados).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
