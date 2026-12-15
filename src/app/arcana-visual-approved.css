@@ -685,7 +685,18 @@ main.aa-status-screen h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); line-
   margin: 0 auto 1rem;
   filter: drop-shadow(0 .5rem 1rem rgb(0 0 0 / .45));
 }
-@media (max-width: 48rem) {
+/* Etapa 4 (15/12/2026) — WCAG 1.4.3: entre 769 e 1279 px o texto alcançava a parte clara da
+   ilustração (contraste medido 2,2–4,3). Até 960 px vale o degradê vertical do celular; acima,
+   o degradê escuro passa a cobrir a coluna de texto. */
+@media (min-width: 60.0625rem) and (max-width: 79.9375rem) {
+  .aa-shell .grimoires-page-header {
+    background:
+      linear-gradient(95deg, #1C1226 40%, rgb(28 18 38 / .9) 68%, rgb(28 18 38 / .3) 92%),
+      url('/images/biblioteca/banners-biblioteca-v01.webp') right center / cover no-repeat,
+      #1C1226;
+  }
+}
+@media (max-width: 60rem) {
   .aa-shell .grimoires-page-header {
     background:
       linear-gradient(180deg, rgb(28 18 38 / .55), #1C1226 85%),

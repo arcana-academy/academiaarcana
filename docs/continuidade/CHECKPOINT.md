@@ -1130,3 +1130,15 @@
 - **Pendências:** decisão sobre custo para medir o modelo real; autorização de migração para as demais lacunas da Etapa 3; CI do novo head da #964.
 - **Rollback:** reverter o commit deste lote (código novo isolado; o texto das instruções do modelo não mudou).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 4, lote 1: verificações completas e revisão WCAG 2.2 AA
+
+- [DOC, 15/12/2026] **Autorização da Fundadora:** "pode seguir para a Etapa 4" (dentro das autorizações da sessão; sem merge, deploy, produção, migração, gasto ou exclusão). Migrações da Etapa 3 **não** foram escritas. Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch`). Mesmo branch e mesma PR (#964).
+- [EXEC, 15/12/2026] **Verificações completas no head `6325c8f` (antes da correção):** `npm run typecheck` OK; `npm run lint` OK; `npm test` 330/2369; `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. `npm run test:e2e` **não roda localmente** (o projeto pede uma versão do navegador de testes que este ambiente não tem; instalar mudaria o ambiente e as comparações de imagem) — na CI (Quality Gate do `6325c8f`): 57 aprovados, 12 pulados.
+- [EXEC, 15/12/2026] **Revisão WCAG 2.2 AA:** relatório em `docs/audits/AA-E4-01-ACESSIBILIDADE-WCAG22-2026-12-15.md`. axe-core 0 violações; teclado, foco, 320 px, movimento reduzido e imagens OK. 1 problema real: contraste do subtítulo de `/grimorios` entre 769 e 1279 px (2,2–4,3).
+- [REPO, 15/12/2026] **Arquivos alterados:** `src/app/arcana-visual-approved.css` (degradê vertical até 960 px; degradê escuro reforçado de 961 a 1279 px no cabeçalho de Grimórios); relatório acima; este registro.
+- [EXEC, 15/12/2026] **Depois da correção:** contraste mínimo 6,31 de 320 a 1600 px; `npm run lint` OK; `npm test` 330/2369; `npm run build` OK.
+- **Pendências:** teste com leitor de tela real e com pessoas [UNKNOWN]; próximos lotes da Etapa 4 (SEO, Lighthouse no celular, LGPD e proteção de menores).
+- **Rollback:** reverter o commit deste lote (só apresentação e documentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
