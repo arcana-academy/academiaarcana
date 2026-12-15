@@ -44,7 +44,7 @@ export function BlockSequencePractice({ page }: { page: ConceptComparisonExcerpt
           <li className="aa-list-item" key={id}>
             <div className="aa-stack">
               <strong>Posição {index + 1}</strong>
-              <p className="whitespace-pre-wrap break-words">{exercise.steps[id].text}</p>
+              <p className="aa-preserved-text">{exercise.steps[id].text}</p>
               <div className="aa-action-row">
                 <button className="aa-button aa-button-secondary aa-button-sm"
                   type="button" aria-label={`Mover trecho da posição ${index + 1} para cima`}

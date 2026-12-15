@@ -3017,3 +3017,50 @@ html[data-aa-contrast="high"] .workspace-page-editor[data-aa-paper-style] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Acabamento visual 3: utilitários de layout já usados pelas telas, mas que nunca tinham estilo. */
+.aa-stack {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.aa-form {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.aa-form > :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  width: 100%;
+}
+
+.aa-form > :is(button, .aa-button) {
+  justify-self: start;
+  margin-top: 0.35rem;
+}
+
+.aa-action-row,
+.aa-card-actions,
+.aa-page-actions,
+.aa-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.aa-action-row,
+.aa-card-actions {
+  margin-top: 0.9rem;
+}
+
+.aa-preserved-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.aa-stack > label :is(input[type="radio"], input[type="checkbox"]) {
+  margin: 0 0.55rem 0 0;
+  accent-color: var(--aa-accent-primary, currentColor);
+}

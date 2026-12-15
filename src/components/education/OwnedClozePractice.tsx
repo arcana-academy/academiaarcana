@@ -24,6 +24,16 @@ export function OwnedClozePractice({ page }: { page: ConceptComparisonExcerpt })
   const block = page.blocks[position] ?? "";
   const parts = buildClozeParts(block);
   const count = parts.filter((part) => part.kind === "gap").length;
+  // Chave estável sem índice: cada lacuna tem número único, e cada trecho de
+  // texto fica identificado pela última lacuna que o antecede.
+  const keyedParts = parts.reduce<{ part: (typeof parts)[number]; key: string; gapsSeen: number }[]>(
+    (acc, part) => {
+      const gapsSeen = acc.at(-1)?.gapsSeen ?? 0;
+      if (part.kind === "gap") return [...acc, { part, key: `gap-${part.number}`, gapsSeen: part.number }];
+      return [...acc, { part, key: `text-${gapsSeen}`, gapsSeen }];
+    },
+    [],
+  );
 
   function goTo(index: number) {
     if (index < 0 || index >= page.blocks.length) return;
@@ -58,14 +68,14 @@ export function OwnedClozePractice({ page }: { page: ConceptComparisonExcerpt })
           {count} lacuna(s). Ative cada botão para revelar a palavra original e ocultá-la novamente.
         </p>
       )}
-      <div className="aa-card aa-card-default whitespace-pre-wrap break-words" aria-label="Texto salvo com lacunas">
-        {parts.map((part, index) =>
+      <div className="aa-card aa-card-default aa-preserved-text" aria-label="Texto salvo com lacunas">
+        {keyedParts.map(({ part, key }) =>
           part.kind === "text" ? (
-            <span key={index}>{part.text}</span>
+            <span key={key}>{part.text}</span>
           ) : (
             <button
               type="button"
-              key={index}
+              key={key}
               className="aa-button aa-button-ghost aa-button-sm"
               aria-pressed={revealed.includes(part.number)}
               aria-label={(revealed.includes(part.number) ? "Ocultar" : "Revelar") + " lacuna " + part.number}
