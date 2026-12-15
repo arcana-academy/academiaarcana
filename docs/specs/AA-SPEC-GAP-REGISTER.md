@@ -15,7 +15,7 @@ Uma lacuna **não** é fechada por documentação. Cada linha aponta o rastreado
 | `GAP-F3-04` | Transporte de eventos ausente | F3.4 (#116) | sem integração assíncrona | esta tabela |
 | `GAP-F3-13` | Runtime assíncrono (fila/worker/scheduler) ausente | F3.13 (#125) | nada roda em background | esta tabela |
 | `GAP-F3-14` | Webhook **de evento** de entrada ausente (só callback OAuth) | F3.14 (#126) | provedor não empurra evento | esta tabela |
-| `GAP-F4-13` | Sem avaliação de **qualidade de resposta de IA** (benchmark/regressão semântica) | F4.13 (#142) | mudança de modelo não é medida | esta tabela |
+| `GAP-F4-13` | Sem avaliação de **qualidade de resposta de IA** (benchmark/regressão semântica) — **PARCIAL em 15/12/2026**: avaliador, casos de referência, comparação entre rodadas e trava de versão das instruções implementados e testados com respostas sintéticas; falta rodar contra o modelo de produção (BLOCKED-COST: exige chave paga) | F4.13 (#142) | mudança de modelo ainda não é medida no provedor real | esta tabela |
 | `GAP-F6-11` | Sem métricas/SLO/alertas de produto | F6.11 (#182) | falha silenciosa | #268 |
 | `GAP-F6-12` | Sem tracing distribuído e sem retenção declarada de logs | F6.12 (#183) | diagnóstico lento | #268 |
 | `GAP-F6-13` | Backups sem prova de restore executada | F6.13 (#184) | RPO/RTO não comprovados | #268 |

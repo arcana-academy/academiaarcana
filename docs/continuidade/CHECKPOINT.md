@@ -1112,3 +1112,21 @@
 - **Rollback:** reverter o commit deste lote (só apresentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
 - [REPO, 15/12/2026] **Correção pós-CI (lotes 2–3):** o CodeFactor apontou seletor CSS duplicado (`.aa-shell .academy-page > .aa-page-header`, criado no lote 2). O `gap` foi movido para a regra original e a regra repetida removida (mesmo resultado visual). Reexecutados: `npm run lint` OK, `npm test` 328/2353, `npm run test:a11y` 10/55, `npm run build` OK. DeepSource JS segue em falha sem apontamento no diff ([UNKNOWN]; já comentado na PR).
+
+## 15/12/2026 — Etapa 3, lote 1: GAP-F4-13 (qualidade das respostas da IA) → PARCIAL
+
+- [DOC, 15/12/2026] **Decisões e autorizações da Fundadora:** "pode seguir para a Etapa 3"; começar pela `GAP-F4-13` (opção recomendada, porque a `GAP-F1-09` não pode ser fechada sem requisito aprovado e sem migração); "Pode implementar" o avaliador, os casos, a comparação e a trava de versão, ciente de que a lacuna fica PARCIAL. Requisito de notificações informado: **dentro do site e por e-mail** — registrado em `AA-SPEC-F1-MODULE-BOUNDARIES.md` (F1.9); continua bloqueado por migração não autorizada, prova de custo zero do e-mail (senão BLOCKED-COST), avaliação LGPD com proteção de menores e runtime assíncrono (`GAP-F3-13`). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch`). Mesmo branch e mesma PR (#964).
+- [REPO, 15/12/2026] **Análise das lacunas da Etapa 3:** `GAP-F1-09`, `F1-15`, `F1-16`, `F3-04`, `F3-13` e `F3-14` dependem da mesma peça (eventos persistidos e entregues em segundo plano); `F1-10` e `F1-11` precisam de tabela nova (`F1-10` também de avaliação LGPD). Todas exigem migração, não autorizada nesta sessão. Só a `GAP-F4-13` era viável sem migração e com custo zero.
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `src/domains/intelligence/response-quality.ts` (novo): avaliador determinístico de respostas (português, tamanho, ausência de segredo, termos exigidos/proibidos, padrões proibidos), rodada por respondedor injetado e comparação entre rodadas (regressões, melhorias, casos ausentes);
+  - `src/domains/intelligence/response-quality-cases.ts` (novo): 10 casos sintéticos, um por regra das instruções do Mestre Arcano;
+  - `src/domains/intelligence/response-quality.test.ts` (novo): 10 testes (vistos falhando antes da implementação);
+  - `src/infrastructure/openai/mestre-arcano.ts`: `buildMestreArcanoInstructions` exportada e instruções da comparação de fontes extraídas para `buildMestreArcanoSourceComparisonInstructions` — **texto enviado ao modelo inalterado** (impressões digitais iguais às calculadas antes da extração);
+  - `src/infrastructure/openai/mestre-arcano-policy-lock.test.ts` (novo): trava de versão por SHA-256 do texto de cada nível de ajuda e da comparação;
+  - `src/domains/intelligence/index.ts`, `docs/specs/AA-SPEC-GAP-REGISTER.md`, `docs/specs/AA-SPEC-F4-TEST-STRATEGY.md`, `docs/specs/AA-SPEC-F1-MODULE-BOUNDARIES.md`.
+- [EXEC, 15/12/2026] **Verificações locais:** prova da trava — com um caractere alterado nas instruções, 5 testes da trava falharam; texto restaurado, 6/6 passaram. `npm run typecheck` OK; `npm run lint` OK; `npm test` 330 arquivos / 2369 testes aprovados; `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. Nenhuma chamada a API paga. `npm run test:e2e` não executado localmente (fica com a CI).
+- **Estado da lacuna:** `GAP-F4-13` **PARCIAL** (não fechada): falta rodar os casos contra o modelo de produção, o que exige chave paga (**BLOCKED-COST**).
+- **Pendências:** decisão sobre custo para medir o modelo real; autorização de migração para as demais lacunas da Etapa 3; CI do novo head da #964.
+- **Rollback:** reverter o commit deste lote (código novo isolado; o texto das instruções do modelo não mudou).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.

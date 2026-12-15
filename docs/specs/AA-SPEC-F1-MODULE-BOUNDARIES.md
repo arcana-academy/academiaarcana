@@ -114,6 +114,9 @@ registro de lacunas).
 
 - **Transposição:** **não existe** domínio de notificações na Academia Arcana. Não há tabela, fila ou worker.
 - **Decisão:** não criar infraestrutura de notificação sem requisito de produto aprovado (AA-PROD-002).
+- **Requisito informado pela Fundadora (15/12/2026) [DOC]:** avisos dentro do site e por e-mail. Continua
+  bloqueado: exige migração (não autorizada), prova de custo zero do envio de e-mail (senão BLOCKED-COST),
+  avaliação LGPD com proteção de menores e runtime assíncrono (`GAP-F3-13`).
 - **Estado:** **LACUNA** — registrada como `GAP-F1-09` no registro de lacunas.
 
 ## F1.10 — `analytics` · issue #86
