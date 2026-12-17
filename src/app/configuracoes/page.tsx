@@ -9,6 +9,17 @@ import { pageMetadata } from "@/lib/seo/site-metadata";
 
 export const metadata = pageMetadata("/configuracoes");
 
+/** Static tone references; choosing a theme stays in /personalizar. */
+function ThemeSwatches() {
+  return (
+    <div className="aa-c106-theme-swatches" aria-label="Referências de tons, sem alterar o tema">
+      <span className="aa-c106-swatch aa-c106-swatch-arcane">Arcano</span>
+      <span className="aa-c106-swatch aa-c106-swatch-amethyst">Ametista</span>
+      <span className="aa-c106-swatch aa-c106-swatch-sepia">Sépia</span>
+    </div>
+  );
+}
+
 /** Security shortcuts: the password change itself lives on the session-gated /redefinir-senha route. */
 function SecurityActions() {
   return (
@@ -37,11 +48,7 @@ function ConfiguracoesContent() {
         <ArcanaFeatureGrid>
           <section id="aparencia" className="aa-c106-settings-group" aria-label="Aparência">
           <FeatureCard title="Aparência" description="Temas são configurações de tokens, não implementações paralelas de componentes." icon={<Palette size={20} />}>
-            <div className="aa-c106-theme-swatches" aria-label="Referências de tons, sem alterar o tema">
-              <span className="aa-c106-swatch aa-c106-swatch-arcane">Arcano</span>
-              <span className="aa-c106-swatch aa-c106-swatch-amethyst">Ametista</span>
-              <span className="aa-c106-swatch aa-c106-swatch-sepia">Sépia</span>
-            </div>
+            <ThemeSwatches />
             <p className="aa-state-copy">Os temas selecionáveis e a preferência de movimento permanecem centralizados em Personalizar.</p>
             <Link className="aa-button aa-button-secondary aa-button-sm" href="/personalizar#theme-select">Escolher tema</Link>
           </FeatureCard>
