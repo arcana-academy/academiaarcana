@@ -49,8 +49,11 @@ function ConfiguracoesContent() {
           </section>
           <section id="privacidade" className="aa-c106-settings-group" aria-label="Privacidade e segurança">
           <FeatureCard title="Segurança" description="Autenticação e autorização devem permanecer separadas da apresentação." icon={<ShieldCheck size={20} />}>
-            <p className="aa-state-copy">Nenhuma alteração de senha, sessão ou permissão é feita neste painel ilustrativo.</p>
-            <Link className="aa-button aa-button-secondary aa-button-sm" href="/perfil">Consultar perfil</Link>
+            <p className="aa-state-copy">A troca de senha acontece em uma tela protegida, que exige a sua sessão ativa.</p>
+            <div className="aa-card-actions">
+              <Link className="aa-button aa-button-secondary aa-button-sm" href="/redefinir-senha">Alterar senha</Link>
+              <Link className="aa-button aa-button-secondary aa-button-sm" href="/perfil">Consultar perfil</Link>
+            </div>
           </FeatureCard>
           </section>
           <section id="integracoes" className="aa-c106-settings-group" aria-label="Integrações">
@@ -60,13 +63,16 @@ function ConfiguracoesContent() {
               Gerenciar Todoist
             </Link>
           </FeatureCard>
-          </section>
           <FeatureCard title="Asana" description="Envie tarefas do Cronograma para o Asana sem substituir a fonte de verdade educacional." icon={<PlugZap size={20} />}>
             <p className="aa-state-copy">A integração usa OAuth no servidor e mantém as credenciais fora do navegador.</p>
             <Link className="aa-button aa-button-secondary aa-button-sm" href="/integracoes/asana">
               Gerenciar Asana
             </Link>
           </FeatureCard>
+          <Link className="aa-button aa-button-ghost aa-button-sm" href="/integracoes">
+            Ver todas as integrações
+          </Link>
+          </section>
         </ArcanaFeatureGrid>
       </ArcanaPage>
   );

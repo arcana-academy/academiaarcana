@@ -1047,3 +1047,16 @@
 - **Pendências:** classes ainda sem estilo para um lote futuro (`aa-app-*`, `aa-feature-*`, `aa-section-*`, `aa-auth-age`, `aa-mestre-source-summary`, `grimoires-library-item`, `workspace-*`); definir a paleta oficial (Google Drive x site) antes de lote de cores; `#946` aguardando a conferência das imagens pela Fundadora; apontamentos fora do diff do DeepSource ([UNKNOWN]).
 - **Rollback:** reverter `c3800ae` em novo PR e publicar de novo no Render (só apresentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — Missão de engenharia AA-PROMPT-MESTRE-ENG-001: reconhecimento, inventário e lote 1 (local)
+
+- [REPO, 17/12/2026] **Base:** `main` `4f86755`; branch local `claude/gracious-hopper-qlu350`. **Nada foi gravado no GitHub** (sem commit, push, PR, merge, deploy, migração, Render ou Supabase).
+- [DOC, 17/12/2026] **Autorização:** prompt mestre AA-PROMPT-MESTRE-ENG-001 V1.0 (investigar, corrigir e testar em ambiente isolado; commit remoto, merge e deploy exigem autorização específica). Custo incremental pago: `R$ 0,00`.
+- [REPO] **Entregável:** `docs/engineering/AA-ENG-001-MISSAO-INICIAL-2026-12-17.md` (inventário dos 30 módulos, rotas, diagnóstico D-01…D-09, plano e pendências).
+- [REPO] **Correção de registro:** a pendência "AA-008: nova tentativa depois de conflito apaga o aviso" (registro de 05/12) já está corrigida no `main` (`conflictOpen`, PR #920).
+- [REPO] **Lote 1 (local):** `src/app/configuracoes/page.tsx` (link real "Alterar senha" → `/redefinir-senha`; Asana dentro da seção Integrações; link "Ver todas as integrações" → `/integracoes`), `page.test.tsx` (+2 testes) e `src/app/arcana-visual-approved.css` (seção com dois cartões empilhados). `/feedback` **não** foi ligado: retenção não ratificada (GAP-PRIV-588).
+- [EXEC, 17/12/2026] **Testes (Node 24.24.0):** linha de base antes da mudança — typecheck OK, lint OK, `npm test` 327/2351, `test:a11y` 10/55. Depois — typecheck OK, lint OK, `npm test` 327/2353 (2 testes novos falharam antes da correção), `test:a11y` 10/55, `npm run build` OK em ambiente limpo com valores públicos sintéticos (guarda P0 #536 PASS). `npm run test:e2e` e conferência visual: não executados.
+- [DOC, 17/12/2026] **Autorização posterior da Fundadora:** "Autorizo o PR rascunho" — commit, push na branch `claude/gracious-hopper-qlu350` e PR em rascunho `[DRAFT/NO-GO]` deste lote. Merge e deploy **não** autorizados.
+- **Pendências:** CI do PR em rascunho; merge e publicação só com autorização; conferir no Supabase (só leitura) se a troca segura de senha exige reautenticação [UNKNOWN]; especificações aprovadas dos módulos ausentes (Grande Átrio, Biblioteca, Notificações, Cursos/Trilhas, Administração, Ajuda) não encontradas no repositório.
+- **Rollback:** descartar as alterações locais dos 3 arquivos.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, #536, #594, #595, AA-011 `HOLD`, TAR-17, EMG-04, EMG-05, APR-07, custo incremental pago `R$ 0,00`.

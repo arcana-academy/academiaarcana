@@ -421,6 +421,9 @@
 .aa-c106-settings-group > article { height: 100%; }
 .aa-c106-settings-group .aa-feature-card-content { display: grid; gap: .85rem; }
 .aa-c106-settings-group .aa-feature-card-content > a { justify-self: start; }
+.aa-c106-settings-group:has(> article + article) { display: grid; gap: 1rem; align-content: start; }
+.aa-c106-settings-group:has(> article + article) > article { height: auto; }
+.aa-c106-settings-group > a { justify-self: start; }
 .aa-c106-theme-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
 .aa-c106-swatch { display: grid; place-items: end center; min-height: 6.5rem; border: 1px solid #A48B9C; border-radius: .5rem; padding: .6rem .25rem; font-size: .77rem; color: #FFF3E6; }
 .aa-c106-swatch-arcane { background: linear-gradient(160deg, #120D19, #604474); }
