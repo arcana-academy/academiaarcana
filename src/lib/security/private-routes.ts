@@ -40,6 +40,12 @@ export const PRIVATE_ROUTE_PREFIXES = [
   "/revisoes",
   "/roteiro-estudo",
   "/sessao-revisao",
+  // Design-system previews whose pages already call `requireAuthenticatedUser()`.
+  // Only these subtrees are listed: the showcase, pilots and proofs under
+  // `/design-system` stay public on purpose (see the design-system e2e suites).
+  "/design-system/eventos",
+  "/design-system/portais",
+  "/design-system/temas-fixos",
   "/integracoes/asana",
   "/integracoes/todoist",
   "/integracoes/trello",

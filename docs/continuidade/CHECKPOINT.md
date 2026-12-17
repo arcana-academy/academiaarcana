@@ -1107,3 +1107,33 @@
   - a ECC Tools continua sem permissão para publicar o próprio resultado no GitHub (ajuste administrativo, não alterado).
 - **Rollback:** reverter `5977b43` e/ou `0a15461` em novo PR e publicar de novo no Render.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — merge do registro `#967`
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Pode fazer", em resposta ao pedido de nova autorização para mesclar o `#967`. Custo incremental pago: R$ 0,00.
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#967` (só documentação) com CI toda aprovada no head `605ca60`; Aevral neutro por ser só documentação. Tirado do rascunho e mesclado por squash: `main` = `fb3db88d76dbf654474251be444eff08057a1205`.
+- [REPO, 17/12/2026] Sem publicação no Render: o PR não mudou código.
+
+## 17/12/2026 — lote "Rotas do design system" (prévias protegidas na lista do proxy)
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Rotas do design system". Envio, PR, merge e deploy **não** autorizados ainda. Custo incremental pago: R$ 0,00.
+- [REPO, 17/12/2026] **Base:** `main` = `fb3db88`. Ramo local `claude/design-system-rotas`.
+- [REPO, 17/12/2026] **Escopo:** as prévias `/design-system/eventos`, `/design-system/portais` (com `professor/turmas` e `turma-a`) e `/design-system/temas-fixos` já exigem login na própria página. Elas entram em `PRIVATE_ROUTE_PREFIXES`. A vitrine `/design-system`, os pilotos (`/design-system/pilots/*`) e `/design-system/proofs` continuam públicos, porque os testes de navegador do design system os abrem sem sessão.
+- [EXEC, 17/12/2026] **Comportamento anterior medido** (build do `main` `fb3db88`, sem sessão): as três prévias já respondiam `307` → `/login`. Como não têm tela de carregamento, o redirecionamento da própria página já chegava antes do envio. **Não havia brecha aberta.** O ganho é de defesa em profundidade:
+  - o proxy barra o pedido antes de a página ser montada no servidor;
+  - a proteção continua valendo se alguém criar uma tela de carregamento nessas rotas no futuro.
+- [REPO, 17/12/2026] **Arquivos alterados:**
+  - `src/lib/security/private-routes.ts`: três prefixos novos, com comentário;
+  - `src/lib/security/private-routes.test.ts`: novo teste para as prévias protegidas (com subpáginas e barra final) e para as páginas que devem continuar públicas, incluindo nomes parecidos (`/design-system/eventos-publicos`, `/design-system/portal`);
+  - `tests/e2e/runtime-smoke.spec.ts`: quatro prévias incluídas na verificação "anônimo recebe 307 para `/login`";
+  - este registro.
+- [EXEC, 17/12/2026] **Verificações locais:**
+  - o novo teste falhou antes da correção (1 falha / 8 aprovados) e passou depois (9 / 9);
+  - `npm run typecheck` OK; `npm run lint` OK;
+  - `npm test` 327 arquivos / 2355 testes aprovados; `npm run test:a11y` 10 / 55 aprovados;
+  - `npm run build` OK em ambiente limpo, com valores sintéticos do Supabase;
+  - `next start` local sem sessão: as 5 prévias responderam `307` → `/login`; `/design-system`, `/design-system/pilots/cronograma`, `/design-system/proofs`, `/` e `/login` responderam `200`.
+  - `npm run test:e2e` não executado localmente (fica a cargo da CI).
+- **Rollback:** reverter o commit deste lote. Ele só adiciona uma camada de redirecionamento a rotas que já eram protegidas; não mexe em dados, permissões ou contratos.
+- **Próximo passo:** com autorização, enviar o ramo e abrir PR rascunho `[DRAFT/NO-GO]`.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
