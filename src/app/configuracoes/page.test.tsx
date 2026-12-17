@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/design-system/themes";
 
 vi.mock("@/lib/auth/require-authenticated-user", () => ({
-  requireAuthenticatedUser: vi.fn(async () => ({ sub: "user-1" })),
+  requireAuthenticatedUser: vi.fn(() => Promise.resolve({ sub: "user-1" })),
 }));
 
 import ConfiguracoesPage from "./page";

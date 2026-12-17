@@ -9,6 +9,16 @@ import { pageMetadata } from "@/lib/seo/site-metadata";
 
 export const metadata = pageMetadata("/configuracoes");
 
+/** Security shortcuts: the password change itself lives on the session-gated /redefinir-senha route. */
+function SecurityActions() {
+  return (
+    <div className="aa-card-actions">
+      <Link className="aa-button aa-button-secondary aa-button-sm" href="/redefinir-senha">Alterar senha</Link>
+      <Link className="aa-button aa-button-secondary aa-button-sm" href="/perfil">Consultar perfil</Link>
+    </div>
+  );
+}
+
 /** Presentation-only content shared with isolated visual fixtures; auth remains in route. */
 function ConfiguracoesContent() {
   return (
@@ -50,10 +60,7 @@ function ConfiguracoesContent() {
           <section id="privacidade" className="aa-c106-settings-group" aria-label="Privacidade e segurança">
           <FeatureCard title="Segurança" description="Autenticação e autorização devem permanecer separadas da apresentação." icon={<ShieldCheck size={20} />}>
             <p className="aa-state-copy">A troca de senha acontece em uma tela protegida, que exige a sua sessão ativa.</p>
-            <div className="aa-card-actions">
-              <Link className="aa-button aa-button-secondary aa-button-sm" href="/redefinir-senha">Alterar senha</Link>
-              <Link className="aa-button aa-button-secondary aa-button-sm" href="/perfil">Consultar perfil</Link>
-            </div>
+            <SecurityActions />
           </FeatureCard>
           </section>
           <section id="integracoes" className="aa-c106-settings-group" aria-label="Integrações">
@@ -78,6 +85,7 @@ function ConfiguracoesContent() {
   );
 }
 
+/** Settings route: requires an authenticated session before rendering the settings content. */
 export default async function ConfiguracoesPage() {
   await requireAuthenticatedUser();
   return (
