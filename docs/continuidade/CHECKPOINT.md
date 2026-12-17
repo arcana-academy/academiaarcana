@@ -1137,3 +1137,23 @@
 - **Rollback:** reverter o commit deste lote. Ele só adiciona uma camada de redirecionamento a rotas que já eram protegidas; não mexe em dados, permissões ou contratos.
 - **Próximo passo:** com autorização, enviar o ramo e abrir PR rascunho `[DRAFT/NO-GO]`.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — merge de `#968` e publicação no Render
+
+- [DOC, 17/12/2026] **Autorizações da Fundadora:** "Enviar e abrir PR" (ramo `claude/design-system-rotas`, PR rascunho `#968`), depois "Pode fazer" (merge do `#968`) e "Publicar no Render". Custo incremental pago: R$ 0,00 (plano gratuito, deploy manual).
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#968` com as 18 verificações concluídas sem falha no head `1c16068`.
+  - Aevral: nenhum achado de segurança. DeepSource: nota A em tudo. ECC Tools: 2 aprovadas e 2 neutras (avisos genéricos).
+  - Tirado do rascunho e mesclado por squash: `main` = `5d387fc855fc5f9a3c9a256088312e935600e9ea`.
+- [WEB, Render, 17/12/2026] **Ação externa:** deploy manual `dep-dci4f43l550s73ek7qfg` do serviço `srv-dauor697lnhs739cicag`, commit `5d387fc`, ativo às 20:37 UTC.
+- [WEB, 17/12/2026] **Conferência no ar, sem sessão:**
+  - as 5 prévias protegidas do design system responderam `307` → `/login`;
+  - `/design-system`, `/design-system/pilots/cronograma`, `/design-system/proofs`, `/`, `/login`, `/cadastro` e `/api/health` responderam `200`;
+  - `/santuario` e `/revisoes` continuam `307` → `/login`.
+- **Pendências:**
+  - D-09 (troca de senha com reautenticação no Supabase, [UNKNOWN]);
+  - GAP-PRIV-588;
+  - classes CSS sem estilo;
+  - conferência visual de `/configuracoes` logado (exige conta real);
+  - módulos MISSING que dependem de especificação aprovada.
+- **Rollback:** reverter `5d387fc` em novo PR e publicar de novo no Render.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
