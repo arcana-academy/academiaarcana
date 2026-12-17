@@ -31,6 +31,15 @@ export const PRIVATE_ROUTE_PREFIXES = [
   // surface from offering an action that always fails.
   "/feedback",
   "/redefinir-senha",
+  // Study tools: every page below already calls `requireAuthenticatedUser()`,
+  // so listing them here only moves the redirect ahead of the streamed shell
+  // (AA-ENG-001 D-06). It does not change who can open them.
+  "/comparar-conceitos",
+  "/lacunas-estudo",
+  "/ordenar-estudo",
+  "/revisoes",
+  "/roteiro-estudo",
+  "/sessao-revisao",
   "/integracoes/asana",
   "/integracoes/todoist",
   "/integracoes/trello",
