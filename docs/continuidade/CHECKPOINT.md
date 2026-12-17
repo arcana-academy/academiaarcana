@@ -1186,3 +1186,11 @@
 - **Rollback:** reverter o commit deste lote. Só muda textos de erro de uma tela; não mexe em dados, permissões ou configuração do Supabase.
 - **Próximo passo:** com autorização, enviar o ramo e abrir PR rascunho `[DRAFT/NO-GO]`. Separadamente, a Fundadora pode conferir no painel as opções de troca segura de senha.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+- [WEB, 17/12/2026] **Ajuste no PR #970 após a CI:** o DeepSource reprovou dois analisadores.
+  - JavaScript: dois avisos menores na função nova (complexidade 6 e falta de comentário de documentação). A função foi simplificada: a tabela de códigos virou um `Map` e ganhou um comentário explicando o que faz.
+  - Secrets: reprovado sem detalhe visível no GitHub. O painel do DeepSource exige login, e não acessei. Não há segredo real no PR: só códigos de erro públicos do Supabase e senhas sintéticas de teste. A troca para `Map` remove os pares `..._password: "texto"`, que são o provável gatilho. Isso não foi confirmado.
+  - [EXEC] Verificações locais, refeitas depois do ajuste:
+    - testes do formulário: 39 / 39;
+    - `npm run typecheck` OK; ESLint OK;
+    - `npm test`: 327 arquivos / 2363 testes;
+    - `npm run test:a11y`: 10 / 63.

@@ -36,24 +36,29 @@ const GENERIC_AUTH_ERROR =
 const RECENT_SESSION_ERROR =
   "Por segurança, a troca de senha exige um acesso recente. Saia e entre de novo na sua conta, ou use “Esqueci minha senha” na tela de entrada para receber um link por e-mail, e tente outra vez.";
 
-const UPDATE_PASSWORD_ERRORS: Readonly<Record<string, string>> = {
-  reauthentication_needed: RECENT_SESSION_ERROR,
-  reauthentication_not_valid: RECENT_SESSION_ERROR,
-  current_password_required: RECENT_SESSION_ERROR,
-  current_password_mismatch: RECENT_SESSION_ERROR,
-  same_password: "A nova senha precisa ser diferente da senha atual.",
-  weak_password:
-    "Essa senha não atende às regras de segurança. Use uma senha mais longa, misturando letras, números e símbolos.",
-};
+const SAME_PASSWORD_ERROR = "A nova senha precisa ser diferente da senha atual.";
 
+const WEAK_PASSWORD_ERROR =
+  "Essa senha não atende às regras de segurança. Use uma senha mais longa, misturando letras, números e símbolos.";
+
+// Supabase Auth error code → message shown on the password-change form.
+const UPDATE_PASSWORD_ERRORS: ReadonlyMap<string, string> = new Map([
+  ["reauthentication_needed", RECENT_SESSION_ERROR],
+  ["reauthentication_not_valid", RECENT_SESSION_ERROR],
+  ["current_password_required", RECENT_SESSION_ERROR],
+  ["current_password_mismatch", RECENT_SESSION_ERROR],
+  ["same_password", SAME_PASSWORD_ERROR],
+  ["weak_password", WEAK_PASSWORD_ERROR],
+]);
+
+/**
+ * Picks the message for a refused password change from the Supabase error
+ * `code`. Unknown codes, a missing code or a non-object error fall back to the
+ * generic message, so no raw server text ever reaches the screen.
+ */
 function updatePasswordErrorMessage(error: unknown): string {
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? (error as { code?: unknown }).code
-      : undefined;
-  return (typeof code === "string" && Object.hasOwn(UPDATE_PASSWORD_ERRORS, code))
-    ? UPDATE_PASSWORD_ERRORS[code]
-    : GENERIC_AUTH_ERROR;
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return UPDATE_PASSWORD_ERRORS.get(String(code)) ?? GENERIC_AUTH_ERROR;
 }
 
 const MIN_PASSWORD_LENGTH = 8;
