@@ -1084,3 +1084,26 @@
 - [REPO, 17/12/2026] **Achado para lote futuro (não alterado):** páginas em `/design-system/eventos`, `/design-system/portais`, `/design-system/portais/professor/turmas` (e `turma-a`) e `/design-system/temas-fixos` também chamam `requireAuthenticatedUser()`, mas `/design-system` é rota pública por teste. A Fundadora precisa decidir se essas subpáginas devem ser privadas no proxy.
 - **Rollback:** reverter o commit deste lote. Ele só antecipa o redirecionamento de rotas que já eram protegidas; não mexe em dados, permissões ou contratos.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — merge de `#965` e `#966` e publicação no Render
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Autorizado", confirmada no alcance "Mesclar #965 e #966 e publicar". Custo incremental pago: R$ 0,00 (serviço no plano gratuito, deploy manual).
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#965` com CI toda aprovada no head `e901136`, tirado do rascunho e mesclado por squash: `main` = `0a15461bd1db9133938adb44027a5110edb5e8f1` (base anterior `4f86755`).
+- [REPO, GitHub, 17/12/2026] **Ajuste antes do segundo merge:** o ramo do `#966` recebeu o novo `main` (commit `1cf36f3`). O conflito no CHECKPOINT foi resolvido mantendo as duas entradas, primeiro a do lote 1 e depois a do D-06.
+  - Verificação local com o código combinado: typecheck OK; lint OK; `npm test` 327 arquivos / 2354 testes; `npm run test:a11y` 10 / 55.
+  - CI no head `1cf36f3`: toda aprovada. Aevral ficou neutro só porque o trecho novo era documentação; a revisão de código anterior continua valendo.
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#966` tirado do rascunho e mesclado por squash: `main` = `5977b43fdb969a48ab2543f0881087b676521d67`.
+- [WEB, Render, 17/12/2026] **Ação externa:** deploy manual `dep-dci3osuc6qcc73ck8ckg` do serviço `srv-dauor697lnhs739cicag`, commit `5977b43`, ativo às 19:49 UTC.
+- [WEB, 17/12/2026] **Conferência no ar, sem sessão:**
+  - `/`, `/login` e `/cadastro` responderam `200`;
+  - `/santuario`, `/configuracoes` e as 6 rotas do D-06 responderam `307` → `/login`;
+  - `/api/health` respondeu `200`.
+- **Pendências:**
+  - conferência visual de `/configuracoes` logado (não feita: exige conta real);
+  - decidir se as subpáginas protegidas de `/design-system` devem entrar no proxy;
+  - D-09 (troca de senha com reautenticação no Supabase, [UNKNOWN]);
+  - GAP-PRIV-588;
+  - módulos MISSING que dependem de especificação aprovada;
+  - a ECC Tools continua sem permissão para publicar o próprio resultado no GitHub (ajuste administrativo, não alterado).
+- **Rollback:** reverter `5977b43` e/ou `0a15461` em novo PR e publicar de novo no Render.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
