@@ -48,6 +48,27 @@ describe("isPrivateRoutePath", () => {
     ).toBe(true);
   });
 
+  it("gates the study-tool routes whose pages already require a session", () => {
+    const studyRoutes = [
+      "/comparar-conceitos",
+      "/lacunas-estudo",
+      "/ordenar-estudo",
+      "/revisoes",
+      "/roteiro-estudo",
+      "/sessao-revisao",
+    ];
+
+    for (const route of studyRoutes) {
+      expect(isPrivateRoutePath(route), route).toBe(true);
+      expect(isPrivateRoutePath(`${route}/`), `${route}/`).toBe(true);
+      expect(isPrivateRoutePath(`${route}/detalhe`), `${route}/detalhe`).toBe(true);
+    }
+
+    for (const lookAlike of ["/revisoes-publicas", "/sessao-revisaox", "/roteiro"]) {
+      expect(isPrivateRoutePath(lookAlike), lookAlike).toBe(false);
+    }
+  });
+
   it("leaves the login redirect target reachable", () => {
     expect(isPrivateRoutePath(LOGIN_PATH)).toBe(false);
     expect(LOGIN_PATH).toBe("/login");

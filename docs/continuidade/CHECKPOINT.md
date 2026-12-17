@@ -1063,3 +1063,24 @@
 - **Pendências:** CI do PR em rascunho; merge e publicação só com autorização; conferir no Supabase (só leitura) se a troca segura de senha exige reautenticação [UNKNOWN]; especificações aprovadas dos módulos ausentes (Grande Átrio, Biblioteca, Notificações, Cursos/Trilhas, Administração, Ajuda) não encontradas no repositório.
 - **Rollback:** descartar as alterações locais dos 3 arquivos.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, #536, #594, #595, AA-011 `HOLD`, TAR-17, EMG-04, EMG-05, APR-07, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — lote D-06 (rotas de estudo na lista de rotas privadas do proxy)
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Seguir para D-06" (lote separado do PR `#965`). Merge e deploy **não** autorizados. Custo incremental pago: R$ 0,00.
+- [REPO, 17/12/2026] **Base:** `main` = `4f86755`. Ramo local `claude/d06-rotas-privadas`. O diagnóstico D-06 está em `docs/engineering/AA-ENG-001-MISSAO-INICIAL-2026-12-17.md` (ramo do PR `#965`).
+- [REPO, 17/12/2026] **Problema:** `/comparar-conceitos`, `/lacunas-estudo`, `/ordenar-estudo`, `/revisoes`, `/roteiro-estudo` e `/sessao-revisao` já exigem login na própria página (`requireAuthenticatedUser()`), mas não estavam em `PRIVATE_ROUTE_PREFIXES`. Por isso o proxy não respondia com redirecionamento antes de a página começar a ser enviada (camada de defesa a menos).
+- [REPO, 17/12/2026] **Arquivos alterados:**
+  - `src/lib/security/private-routes.ts`: as 6 rotas incluídas, com comentário;
+  - `src/lib/security/private-routes.test.ts`: novo teste para as 6 rotas, as subpáginas, a barra final e nomes parecidos que devem continuar públicos;
+  - `tests/e2e/runtime-smoke.spec.ts`: as 6 rotas incluídas na verificação de navegador "anônimo recebe 307 para `/login`";
+  - este registro.
+- [EXEC, 17/12/2026] **Verificações locais:**
+  - o novo teste falhou antes da correção (1 falha / 7 aprovados) e passou depois;
+  - `npm run typecheck` OK; `npm run lint` OK;
+  - `npm test` 327 arquivos / 2354 testes aprovados; `npm run test:a11y` 10 / 55 aprovados;
+  - `npm run build` OK em ambiente limpo, com valores sintéticos do Supabase;
+  - `next start` local sem sessão: as 6 rotas responderam `307` → `/login`, e `/` e `/login` responderam `200`.
+  - `npm run test:e2e` não executado localmente (fica a cargo da CI).
+- [REPO, 17/12/2026] **Achado para lote futuro (não alterado):** páginas em `/design-system/eventos`, `/design-system/portais`, `/design-system/portais/professor/turmas` (e `turma-a`) e `/design-system/temas-fixos` também chamam `requireAuthenticatedUser()`, mas `/design-system` é rota pública por teste. A Fundadora precisa decidir se essas subpáginas devem ser privadas no proxy.
+- **Rollback:** reverter o commit deste lote. Ele só antecipa o redirecionamento de rotas que já eram protegidas; não mexe em dados, permissões ou contratos.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
