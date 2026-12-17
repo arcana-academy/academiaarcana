@@ -1157,3 +1157,32 @@
   - módulos MISSING que dependem de especificação aprovada.
 - **Rollback:** reverter `5d387fc` em novo PR e publicar de novo no Render.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — merge do registro `#969`
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Pode fazer" (merge do `#969`). Custo incremental pago: R$ 0,00.
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#969` (só documentação) com as 17 verificações concluídas sem falha no head `a242aac`; Aevral neutro por ser só documentação. Mesclado por squash: `main` = `794a93b713ef81ac6389b851142698a99a5e1ff9`. Sem publicação no Render (nenhum código mudou).
+
+## 17/12/2026 — lote D-09 (mensagens claras quando o Supabase recusa a troca de senha)
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "D-09 troca de senha". Envio, PR, merge e deploy **não** autorizados ainda. Custo incremental pago: R$ 0,00.
+- [REPO, 17/12/2026] **Base:** `main` = `794a93b`. Ramo local `claude/d09-troca-senha`.
+- [WEB, Context7 / código do Supabase Auth, 17/12/2026] **Fato verificado:** a troca de senha (`updateUser({ password })`) pode ser recusada com códigos próprios:
+  - `reauthentication_needed`: opção de reautenticação ligada e sessão com mais de 24 h;
+  - `current_password_required` / `current_password_mismatch`: opção "exigir senha atual" ligada (o fluxo de recuperação por e-mail fica isento);
+  - `same_password`; `weak_password`; `insufficient_aal` (só com verificação em duas etapas, que o projeto não usa).
+- [REPO, 17/12/2026] **Problema:** `AuthForm` mostrava a mesma mensagem genérica para todos esses casos. A pessoa não sabia o que fazer.
+- [UNKNOWN, 17/12/2026] **Ainda não verificado:** se essas opções estão ligadas no projeto Supabase de produção. `supabase/config.toml` não as define (valores padrão locais). Conferir exige acesso de leitura ao painel do Supabase (Authentication → configurações de senha), que fica com a Fundadora. A correção funciona com as opções ligadas ou desligadas.
+- [REPO, 17/12/2026] **Arquivos alterados:**
+  - `src/components/auth/AuthForm.tsx`: só no modo "Definir nova senha", os códigos acima ganham mensagens próprias em português. Qualquer outro erro continua genérico. O texto do servidor nunca é mostrado.
+  - `src/components/auth/AuthForm.test.tsx`: 9 testes novos, entre eles um que garante que o login continua com mensagem genérica (não revela motivo de recusa).
+  - este registro.
+- [EXEC, 17/12/2026] **Verificações locais:**
+  - 6 dos testes novos falharam antes da correção; os 2 de proteção já passavam; depois da correção, 39 / 39 no arquivo;
+  - `npm run typecheck` OK; `npm run lint` OK;
+  - `npm test` 327 arquivos / 2363 testes aprovados; `npm run test:a11y` 10 / 63 aprovados;
+  - `npm run build` OK em ambiente limpo, com valores sintéticos; guarda P0 #536 PASS.
+  - Não executado: `npm run test:e2e` (CI) e teste real de troca de senha (exige conta real).
+- **Rollback:** reverter o commit deste lote. Só muda textos de erro de uma tela; não mexe em dados, permissões ou configuração do Supabase.
+- **Próximo passo:** com autorização, enviar o ramo e abrir PR rascunho `[DRAFT/NO-GO]`. Separadamente, a Fundadora pode conferir no painel as opções de troca segura de senha.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
