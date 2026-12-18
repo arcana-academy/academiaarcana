@@ -903,6 +903,30 @@ describe("WorkspaceShell", () => {
     }));
   };
 
+  test("NAV-UNCERTAIN preserves a settled but mismatched save without automatic resubmission", async () => {
+    const { tree, currentPage, nextPage, selection } =
+      createNavigationFixture("owner-nav-uncertain", "nav-uncertain");
+    const onSavePage = vi.fn(async () => ({ ...currentPage, id: "other-page" }));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<WorkspaceShell {...shellProps(tree, selection)} onSavePage={onSavePage} />);
+
+    beginUnansweredSave("Texto cujo resultado não foi confirmado");
+    expect(await screen.findByText(/Salvamento sem confirmação/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: nextPage.title }));
+    expect(screen.getByLabelText("Título")).toHaveValue("Texto cujo resultado não foi confirmado");
+    expect(confirm).not.toHaveBeenCalled();
+
+    attestManualRecoveryCopy();
+    fireEvent.click(screen.getByRole("button", { name: nextPage.title }));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Título")).toHaveValue(nextPage.title);
+    fireEvent.click(screen.getByRole("button", { name: currentPage.title }));
+    expect(screen.getByLabelText("Título")).toHaveValue("Texto cujo resultado não foi confirmado");
+    expect(screen.getByRole("button", { name: "Aguardando confirmação…" })).toBeDisabled();
+    expect(onSavePage).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  });
+
   test("NAV-01 blocks internal selection until the current pending revision is exported and attested", () => {
     const { tree, currentPage, nextPage, selection } =
       createNavigationFixture("owner-nav-01", "nav-01");

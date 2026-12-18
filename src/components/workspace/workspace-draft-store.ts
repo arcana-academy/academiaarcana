@@ -30,7 +30,8 @@ export const emptyDraftSnapshot = (): WorkspaceDraftState | null => null;
 
 export const needsDraftProtection = (draft: WorkspaceDraftState | null) => Boolean(
   draft && (draft.dirty || draft.saving ||
-    draft.saveStatus === "saved" || draft.saveStatus === "error" || draft.saveStatus === "unconfirmed"),
+    draft.saveStatus === "saved" || draft.saveStatus === "error" ||
+    draft.saveStatus === "conflict" || draft.saveStatus === "unconfirmed"),
 );
 
 export function setCurrentDraftContext(subjectId: string | null, sessionId: string | null): void {
@@ -55,8 +56,19 @@ export function publishTransientDraft(subjectId: string, sessionId: string, snap
   const previous = drafts.get(key);
   if (previous && previous.revision > snapshot.revision) {
     if (previous.saving && !snapshot.saving) {
-      drafts.set(key, { ...previous, saving: false,
-        saveStatus: snapshot.saveStatus === "error" ? "error" : "idle" });
+      // A stale settlement must not clear a newer unresolved save. In particular,
+      // falling back to idle after an unconfirmed response could restart autosave.
+      // Preserve the stronger signal without replacing the newer authored revision.
+      const statuses = [previous.saveStatus, snapshot.saveStatus];
+      const saveStatus = statuses.includes("unconfirmed") ? "unconfirmed"
+        : statuses.includes("conflict") ? "conflict"
+        : statuses.includes("error") ? "error"
+        : "idle";
+      drafts.set(key, {
+        ...previous,
+        saving: false,
+        saveStatus,
+      });
       bumpDraftGeneration(subjectId, sessionId);
       broadcast();
     }
@@ -111,14 +123,16 @@ export function setLogoutOutcome(
 ) {
   const key = scopeKey(subjectId, sessionId);
   const active = attempts.get(key);
-  if (active && active.attemptId !== attemptId) {
+  // Only a pending request may settle. Late responses cannot reopen a terminal state.
+  if (active?.state !== "submitting") return false;
+  if (active.attemptId !== attemptId) {
     attempts.set(key, { state: "uncertain", attemptId: active.attemptId });
     broadcast();
     return false;
   }
   if (outcome === "rejected") attempts.delete(key);
   // Avoid a second logout after success or transport loss.
-  else attempts.set(key, { state: "uncertain", attemptId: active?.attemptId ?? attemptId });
+  else attempts.set(key, { state: "uncertain", attemptId });
   broadcast();
   return true;
 }

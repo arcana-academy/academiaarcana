@@ -104,21 +104,22 @@ describe("PageEditor autosave", () => {
     expect(screen.getByPlaceholderText(/Escreva aqui seu resumo/)).toHaveValue("Rascunho que não pode sumir.");
   });
 
-  test("does not retry a failed save until the learner edits again", async () => {
+  test("never retries an unanswered save automatically, even after another edit", async () => {
     const onSave = vi.fn(() => Promise.reject(new Error("offline")));
     render(<PageEditor page={page} {...noop} onSave={onSave} autosaveDelayMs={1000} />);
 
     typeInFirstBlock("Primeira tentativa.");
     await advance(1000);
     expect(onSave).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Não foi possível salvar a página.")).toBeInTheDocument();
+    expect(screen.getByText(/Salvamento sem confirmação/)).toBeInTheDocument();
 
     await advance(10000);
     expect(onSave).toHaveBeenCalledTimes(1);
 
     typeInFirstBlock("Segunda tentativa.");
     await advance(1000);
-    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
   });
 
   test("skips an empty title", async () => {

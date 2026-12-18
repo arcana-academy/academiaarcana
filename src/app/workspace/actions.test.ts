@@ -616,16 +616,17 @@ describe("Workspace Server Actions", () => {
     expect(mocks.revalidateLearningViews).not.toHaveBeenCalled();
   });
 
-  it("does not refresh an unchanged page when update persistence fails", async () => {
-    pageRepository.updateIfRevision.mockRejectedValueOnce(new Error("page not saved"));
+  it("marks an unverified persistence attempt as unconfirmed without retrying", async () => {
+    pageRepository.updateIfRevision.mockRejectedValueOnce(new Error("response lost"));
 
     await expect(updateWorkspacePage({
       id: "page-1",
       title: "Página",
       content: page.content,
       expectedRevision: 0,
-    })).rejects.toThrow("page not saved");
+    })).resolves.toEqual({ status: "unconfirmed", pageId: "page-1" });
 
+    expect(pageRepository.updateIfRevision).toHaveBeenCalledOnce();
     expect(mocks.revalidateLearningViews).not.toHaveBeenCalled();
   });
 
