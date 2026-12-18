@@ -1239,6 +1239,8 @@
   - `npm run typecheck` OK; ESLint do arquivo OK; `npx playwright test --list` lista os 2 testes do arquivo;
   - `npm test` 327 arquivos / 2363 testes; `npm run test:a11y` 10 / 63.
   - Não executado localmente: o teste de ponta a ponta com Supabase local (fica a cargo da CI).
+- [WEB, 18/12/2026] **CI do PR `#972` (commit `ea005ff`):** o teste com duas contas passou (14/14, sem linha `[AA-SANCTUARY-PROGRESS]`: a cópia escondida não apareceu nesta execução). O DeepSource JavaScript reprovou por dois avisos menores na função de diagnóstico: complexidade e declaração de função no escopo do arquivo.
+- **Ajuste autorizado pela Fundadora ("Enviar ajuste ao PR", 18/12/2026):** a função de diagnóstico virou constante com três auxiliares pequenos, e grava as mesmas informações. [EXEC] ESLint do arquivo e `npm run typecheck` OK; página simulada: 1 região "Progresso", e a cópia escondida foi apontada em `div#S:0`.
 - **Rollback:** reverter o commit deste lote. Só muda um teste.
 - **Pendências:** quando o diagnóstico registrar uma ocorrência, investigar a origem da cópia escondida; decidir sobre o alerta do ECC Tools; conferir no painel do Supabase as opções de troca segura de senha (D-09); próximos lotes: GAP-PRIV-588, D-08.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.

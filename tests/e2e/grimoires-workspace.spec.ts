@@ -9,39 +9,40 @@ import { expect, test } from "@playwright/test";
  * ancestor and a short ancestor path) so the cause of the hidden duplicate can
  * be traced. Only DOM structure is recorded, never page text or user data.
  */
-async function recordHiddenSanctuaryProgressCopies(
+const recordHiddenSanctuaryProgressCopies = async (
   page: import("@playwright/test").Page,
-) {
+) => {
   const copies = page.locator('[aria-labelledby="sanctuary-progress"]');
   if ((await copies.count()) <= 1) return;
 
-  const placements = await copies.evaluateAll((sections) =>
-    sections.map((section) => {
+  // Runs in the browser, so every helper it uses is declared inside it.
+  const placements = await copies.evaluateAll((sections) => {
+    const describe = (element: Element) =>
+      element.id ? `${element.tagName.toLowerCase()}#${element.id}` : element.tagName.toLowerCase();
+    const ancestorsOf = (element: Element) => {
       const path: string[] = [];
-      for (
-        let node = section.parentElement;
-        node && path.length < 6;
-        node = node.parentElement
-      ) {
-        path.push(node.id ? `${node.tagName.toLowerCase()}#${node.id}` : node.tagName.toLowerCase());
+      for (let node = element.parentElement; node && path.length < 6; node = node.parentElement) {
+        path.push(describe(node));
       }
-      const hiddenAncestor = section.closest("[hidden]");
-      return {
-        visible: section.checkVisibility(),
-        hiddenAncestor: hiddenAncestor
-          ? `${hiddenAncestor.tagName.toLowerCase()}#${hiddenAncestor.id || "(sem id)"}`
-          : null,
-        ancestors: path.join(" < "),
-      };
-    }),
-  );
+      return path.join(" < ");
+    };
+    const hiddenAncestorOf = (element: Element) => {
+      const hidden = element.closest("[hidden]");
+      return hidden ? describe(hidden) : null;
+    };
+    return sections.map((section) => ({
+      visible: section.checkVisibility(),
+      hiddenAncestor: hiddenAncestorOf(section),
+      ancestors: ancestorsOf(section),
+    }));
+  });
   const annotation = {
     type: "sanctuary-progress-duplicate",
     description: JSON.stringify(placements),
   };
   test.info().annotations.push(annotation);
   console.log(`[AA-SANCTUARY-PROGRESS] ${annotation.type}: ${annotation.description}`);
-}
+};
 
 const e2eEmail = process.env.E2E_EMAIL;
 const e2ePassword = process.env.E2E_PASSWORD;
