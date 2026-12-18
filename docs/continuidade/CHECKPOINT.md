@@ -1414,3 +1414,24 @@
   - Não executado localmente: e2e com Supabase local, por falta de Docker; fica coberto pela CI.
 - **Pendências:** ler no painel do DeepSource os problemas antigos de `tests/e2e/grimoires-workspace.spec.ts`; investigar a cópia escondida se o diagnóstico registrar uma ocorrência; decidir sobre o alerta do ECC Tools; D-09 (painel do Supabase); GAP-PRIV-588; D-08.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 18/12/2026 — Etapa 5, lote L1: `GAP-SEC-536` marcada como resolvida no registro de lacunas
+
+- [DOC, 18/12/2026] **Autorização da Fundadora:** "Pode fazer o lote L1: marcar a #536 como resolvida no registro de lacunas, sem mexer no site." Custo incremental pago: `R$ 0,00`.
+- [DOC, 18/12/2026] **Respostas da Fundadora às 8 perguntas da Etapa 5** (cada ação continua exigindo o sim dela antes de ser executada):
+  1. marcar a #536 como resolvida (feito neste lote);
+  2. ela é a responsável pelos incidentes, com os prazos propostos (graves no mesmo dia, médios em 2 dias úteis, leves na semana);
+  3. meta de disponibilidade de 99% aceita; a vigia só é ligada depois de confirmar que não gasta nada no GitHub nem no Render;
+  4. o rastreamento completo fica adiado;
+  5. o ensaio de restauração está autorizado só com a estrutura do banco, sem dados pessoais;
+  6. RPO de 7 dias e RTO de 1 dia útil como ponto de partida;
+  7. consulta só de leitura ao banco autorizada; a revisão jurídica da #588 fica para depois;
+  8. ela mesma revisará os aplicativos do GitHub, com a lista do plano.
+- [WEB, 18/12/2026] **Pergunta 3 ainda sem resposta:** esta sessão não acessa `docs.github.com` nem `render.com` (falha de DNS), então o custo da vigia não foi confirmado. A vigia continua parada.
+- [REPO, 18/12/2026] **Base:** `main` `cf01c6fc` incorporado ao branch (merge local). Conflito só neste arquivo; os registros das duas sessões foram mantidos.
+- [REPO, 18/12/2026] **Arquivo alterado:** `docs/specs/AA-SPEC-GAP-REGISTER.md`. A linha `GAP-SEC-536` ganhou a marca **RESOLVIDA em #938/#943**, com a evidência (montagem com ambiente limpo, deploy `dep-dcevucvf3r2c73f8eehg` com o preflight aprovado, *Production Smoke* `49134812798` aprovado, issue fechada em 13/12) e a nota de que a imagem pré-montada segue na #594. O rastreador passou a "#536 / #594". A data do registro foi atualizada. Pela regra 2 do registro, a linha **fica** marcada e não é removida neste lote.
+- **Testes:** nenhum teste lê o registro (busca em `src`, `scripts` e `tests`); `git diff --check` limpo.
+- **Nada alterado:** site, banco, Render, Supabase, configurações e issues do GitHub.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, #594 e #595 abertas, custo incremental pago `R$ 0,00`. Logo e favicon: sem decisão.
+- **Próximo passo:** a Fundadora escolhe o próximo lote com o sim dela. Opções: L2 (formulários de incidente e de publicação), a consulta só de leitura da #588, ou preparar o comando SQL e o workflow do ensaio de restauração (Fase A).

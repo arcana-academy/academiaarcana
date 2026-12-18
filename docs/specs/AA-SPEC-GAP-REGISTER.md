@@ -1,6 +1,6 @@
 # AA-SPEC — Registro único de lacunas
 
-**Projeto:** Academia Arcana · **Atualizado em:** 2026-10-24
+**Projeto:** Academia Arcana · **Atualizado em:** 2026-12-18
 **Regra:** uma lacuna só deixa de existir quando há implementação + teste + evidência de execução.
 Uma lacuna **não** é fechada por documentação. Cada linha aponta o rastreador público correspondente.
 
@@ -22,7 +22,7 @@ Uma lacuna **não** é fechada por documentação. Cada linha aponta o rastreado
 | `GAP-F6-17` | Custódia OCI independente e DR não testados | F6.17 (#190) | continuidade não comprovada | #594 |
 | `GAP-F6-18` | Sem plantão/canal de incidente/SLA/postmortem | F6.18 (#191) | resposta depende de pessoa | esta tabela |
 | `GAP-F6-19` | Sem registro formal de aprovação de mudança por deploy | F6.19 (#192) | mudança não auditável ponta a ponta | esta tabela |
-| `GAP-SEC-536` | Segredos de runtime ainda em Environment Variables do provedor | #536 | `next build` no domínio de confiança | #536 |
+| `GAP-SEC-536` | Segredos de runtime ainda em Environment Variables do provedor — **RESOLVIDA em #938/#943 (decisão da Fundadora, 18/12/2026)**: a montagem no Render roda com ambiente limpo (`scripts/security/render-build-536.sh`, PR #938); o deploy `dep-dcevucvf3r2c73f8eehg` (commit `22d84c7`) registrou `P0 #536 build credential preflight: PASS`; *Production Smoke* aprovado em `3426084` (PR #943, execução `49134812798`); issue #536 fechada em 13/12/2026. Os segredos de execução continuam nas variáveis do Render, mas o `next build` já não os recebe. O caminho mais rigoroso (imagem pré-montada e custódia OCI) segue na #594 | #536 | `next build` no domínio de confiança | #536 / #594 |
 | `GAP-SEC-APPS` | Permissões de GitHub Apps não minimizadas / bypass não auditável | #534, #537 | autoridade de escrita externa | #534 / #537 |
 | `GAP-SEC-BRACES` | Advisory dev-only de `braces` sem correção publicada | #535 | lint tooling | #535 |
 | `GAP-PRIV-588` | Retenção de feedback antes de `FK CASCADE` não ratificada | #588, #530 | exclusão de conta pode falhar | #588 / #530 |
