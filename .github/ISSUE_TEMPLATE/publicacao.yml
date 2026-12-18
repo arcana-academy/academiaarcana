@@ -1,0 +1,62 @@
+name: Registro de publicação
+description: Registrar uma publicação do site no Render (uma issue por publicação; fechar quando o teste de produção passar).
+title: "[PUBLICAÇÃO] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este repositório é público.** Não escreva senhas, chaves, tokens, endereços de banco nem dados pessoais.
+        O `docs/continuidade/CHECKPOINT.md` continua sendo o diário do projeto; esta issue é a prova consultável de cada publicação.
+        Toda publicação precisa de autorização expressa da Fundadora, dada antes da publicação.
+  - type: input
+    id: sha
+    attributes:
+      label: Commit publicado (SHA do main)
+      description: O SHA completo do commit que foi para produção.
+    validations:
+      required: true
+  - type: input
+    id: deploy
+    attributes:
+      label: Deploy do Render
+      description: O identificador do deploy (começa com dep-).
+    validations:
+      required: true
+  - type: textarea
+    id: autorizacao
+    attributes:
+      label: Autorização da Fundadora (texto literal)
+      description: Copie a frase exata em que a Fundadora autorizou esta publicação, com data e onde foi dada.
+    validations:
+      required: true
+  - type: textarea
+    id: mudancas
+    attributes:
+      label: O que muda para quem usa o site
+      description: Em poucas linhas e em linguagem simples. Indique as PRs incluídas.
+    validations:
+      required: true
+  - type: input
+    id: smoke
+    attributes:
+      label: Teste de produção (Production Smoke)
+      description: Link da execução do workflow Production Smoke depois da publicação.
+    validations:
+      required: true
+  - type: dropdown
+    id: resultado
+    attributes:
+      label: Resultado
+      options:
+        - "Aprovado: smoke passou e o site responde normalmente"
+        - "Com problema: abrir uma issue de incidente e decidir sobre reverter"
+        - "Revertido: a versão anterior voltou ao ar"
+    validations:
+      required: true
+  - type: textarea
+    id: rollback
+    attributes:
+      label: Como voltar atrás
+      description: Qual deploy ou commit anterior volta ao ar se algo der errado, e quem autoriza.
+    validations:
+      required: true

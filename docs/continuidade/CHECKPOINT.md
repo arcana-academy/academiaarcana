@@ -1435,3 +1435,27 @@
 - **Rollback:** reverter o commit deste lote.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, #594 e #595 abertas, custo incremental pago `R$ 0,00`. Logo e favicon: sem decisão.
 - **Próximo passo:** a Fundadora escolhe o próximo lote com o sim dela. Opções: L2 (formulários de incidente e de publicação), a consulta só de leitura da #588, ou preparar o comando SQL e o workflow do ensaio de restauração (Fase A).
+
+## 18/12/2026 — Etapa 5, lote L2: formulários de incidente e de publicação (só documentos)
+
+- [DOC, 18/12/2026] **Autorização da Fundadora:** "Pode fazer o lote L2: os formulários de incidente e de publicação, só documentos, sem mexer no site." Custo incremental pago: `R$ 0,00`.
+- [REPO, 18/12/2026] **Base:** `main` `cf01c6fc` (sem mudança desde o L1).
+- [REPO, 18/12/2026] **Arquivos novos:**
+  - `.github/ISSUE_TEMPLATE/incidente.yml`: formulário `[INCIDENTE]` com ensaio sim/não, gravidade SEV-1/2/3, início, o que aconteceu, quem foi afetado, dados pessoais (gatilho LGPD art. 48), ações e link do pós-incidente; traz os prazos aprovados e o aviso de que o repositório é público.
+  - `.github/ISSUE_TEMPLATE/publicacao.yml`: formulário `[PUBLICAÇÃO]` com SHA, deploy do Render, autorização literal, mudanças, *Production Smoke*, resultado e rollback.
+  - `.github/ISSUE_TEMPLATE/config.yml`: mantém as issues livres e acrescenta o link do aviso privado de segurança (o relato privado de vulnerabilidades está ligado no repositório, conferido pela API).
+  - `docs/operacao/modelo-pos-incidente.md`: modelo de relatório pós-incidente.
+  - `tests/infrastructure/issue-forms.test.ts`: confere estrutura, ids únicos, campos obrigatórios, aviso de repositório público, canal privado e o modelo.
+- [REPO, 18/12/2026] **Arquivo alterado:** `docs/specs/AA-SPEC-GAP-REGISTER.md`, linhas `GAP-F6-18` e `GAP-F6-19` marcadas como **ABERTA, em andamento**. Nenhuma das duas fecha neste lote: falta chegar ao `main`, um ensaio de incidente fictício (F6-18) e uma publicação real registrada pelo formulário (F6-19).
+- **Decisões:**
+  - Os formulários **não aplicam rótulos**: `incidente` e `publicacao` não existem no repositório e criar rótulos é mudança administrativa. A busca funciona pelo prefixo do título. Criar os rótulos fica para um sim próprio.
+  - Falha de segurança ou vazamento não vai para issue pública: o formulário e o `config.yml` mandam para o aviso privado, como já diz o `SECURITY.md`.
+- **Testes:**
+  - [EXEC] `npx vitest run tests/infrastructure/issue-forms.test.ts`: 12/12. Prova negativa: com um id repetido no formulário de publicação, o teste falhou (1 falha); o arquivo foi restaurado.
+  - [EXEC] Leitura cruzada com o `js-yaml` já instalado: os três YAML carregam sem erro.
+  - [EXEC] `npm run typecheck` OK; `npm run lint` OK; `npm test` 331 arquivos / 2394 testes, todos passando.
+  - Não executado: `npm run build` e e2e, porque o lote não muda código do site; ficam a cargo da CI.
+- **Nada alterado:** site, banco, Render, Supabase, rótulos e configurações do GitHub.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, #594 e #595 abertas, custo incremental pago `R$ 0,00`. Logo e favicon: sem decisão.
+- **Próximo passo:** com o sim da Fundadora, a consulta só de leitura da #588 ou o preparo da Fase A do ensaio de restauração. O ensaio de incidente fictício só pode ser feito depois que os formulários chegarem ao `main`.
