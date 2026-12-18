@@ -3,6 +3,46 @@ import { mkdirSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 
+/**
+ * Diagnostic, not an assertion: when more than one Sanctuary progress section
+ * is in the DOM, record where each copy sits (visibility, the nearest `hidden`
+ * ancestor and a short ancestor path) so the cause of the hidden duplicate can
+ * be traced. Only DOM structure is recorded, never page text or user data.
+ */
+async function recordHiddenSanctuaryProgressCopies(
+  page: import("@playwright/test").Page,
+) {
+  const copies = page.locator('[aria-labelledby="sanctuary-progress"]');
+  if ((await copies.count()) <= 1) return;
+
+  const placements = await copies.evaluateAll((sections) =>
+    sections.map((section) => {
+      const path: string[] = [];
+      for (
+        let node = section.parentElement;
+        node && path.length < 6;
+        node = node.parentElement
+      ) {
+        path.push(node.id ? `${node.tagName.toLowerCase()}#${node.id}` : node.tagName.toLowerCase());
+      }
+      const hiddenAncestor = section.closest("[hidden]");
+      return {
+        visible: section.checkVisibility(),
+        hiddenAncestor: hiddenAncestor
+          ? `${hiddenAncestor.tagName.toLowerCase()}#${hiddenAncestor.id || "(sem id)"}`
+          : null,
+        ancestors: path.join(" < "),
+      };
+    }),
+  );
+  const annotation = {
+    type: "sanctuary-progress-duplicate",
+    description: JSON.stringify(placements),
+  };
+  test.info().annotations.push(annotation);
+  console.log(`[AA-SANCTUARY-PROGRESS] ${annotation.type}: ${annotation.description}`);
+}
+
 const e2eEmail = process.env.E2E_EMAIL;
 const e2ePassword = process.env.E2E_PASSWORD;
 
@@ -246,8 +286,13 @@ test.describe("authenticated Grimoires to Workspace handoff", () => {
     // completed progress for the synthetic user's only learning page.
     await page.goto("/santuario");
     await expect(page.getByRole("heading", { name: "Seu progresso" })).toBeVisible();
-    const progress = page.locator('[aria-labelledby="sanctuary-progress"]');
+    // Assert what users and assistive technology perceive: the one accessible
+    // "Progresso" region. A hidden copy of the section once appeared in CI
+    // (PR #971, run 50175109979) and made a raw attribute selector match twice;
+    // a hidden node is not exposed as a region, so it cannot satisfy this.
+    const progress = page.getByRole("region", { name: "Progresso" });
     await expect(progress).toContainText("1 de 1 páginas concluídas");
+    await recordHiddenSanctuaryProgressCopies(page);
     await captureSyntheticVisualEvidence(page, "04-santuario-progresso-desktop.png");
     if (process.env.AA_C54_SYNTHETIC_VISUAL === "1") {
       await page.setViewportSize({ width: 375, height: 812 });

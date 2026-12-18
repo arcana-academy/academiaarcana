@@ -1220,3 +1220,25 @@
   - código: reverter o commit `42f3b7d` no `main`;
   - site: publicar de novo no Render a revisão anterior.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 18/12/2026 — merge de `#971` e lote "Teste do Santuário" (seção Progresso duplicada)
+
+- [DOC, 18/12/2026] **Autorizações da Fundadora, cada uma para o seu passo:** "Rodar o teste de novo" (só o job que falhou no `#971`); "Mesclar o PR 971"; "Teste do Santuário" (investigar e propor correção); "Teste mais o diagnóstico" (aplicar a correção); "Enviar e abrir PR" (este lote). Custo incremental pago: R$ 0,00.
+- [WEB, 18/12/2026 11:05 UTC] **Nova tentativa só do job que falhou no `#971`** (run `50175109979`, tentativa 2): passou às 11:08 UTC.
+- [WEB, 18/12/2026 11:13 UTC] **Merge do `#971`:** PR tirado do rascunho e mesclado por squash; `main` = `b264e683e060ec534f541ddf06bf690ae02f0d66`. Só documentação: nada publicado no Render; o site continua em `42f3b7d`.
+- **Investigação da falha** ("Isolated two-account Auth and RLS exercise", `tests/e2e/grimoires-workspace.spec.ts`):
+  - [WEB] No log do job `154733088854`, o seletor `[aria-labelledby="sanctuary-progress"]` achou duas seções: uma **escondida** (fora da árvore de acessibilidade) e outra visível, com o número certo. Falhou nas 3 tentativas daquela execução; passou na nova tentativa e nas cerca de 40 execuções recentes do mesmo job.
+  - [REPO] O código só desenha essa seção em um lugar (`SanctuaryProgress`, usado uma vez em `Sanctuary`).
+  - [EXEC] Descartado: bloqueio de scripts pela CSP. Em build local de produção com dados sintéticos, todos os scripts saem com `nonce`, inclusive os de carregamento em partes; uma página temporária com `Suspense` lento (já apagada) mostrou uma só seção em 5 carregamentos no Chromium, sem aviso de CSP.
+  - [UNKNOWN] Causa exata da cópia escondida. Não reproduzida: o teste precisa do Supabase local (Docker), indisponível neste ambiente.
+- **Mudança** (só `tests/e2e/grimoires-workspace.spec.ts`; o código do site não muda):
+  - o teste procura a seção pelo papel acessível (`region` com nome "Progresso"), como o usuário e o leitor de tela a percebem; a conferência "1 de 1 páginas concluídas" continua igual;
+  - diagnóstico: se houver mais de uma seção, o teste registra (anotação e log `[AA-SANCTUARY-PROGRESS]`) se cada cópia está visível, o ancestral `hidden` e um caminho curto de ancestrais. Só estrutura, sem texto nem dados de usuário.
+- [EXEC, 18/12/2026] **Testes executados:**
+  - página simulada com uma cópia escondida: o novo localizador acha só a visível; o diagnóstico aponta a escondida (`div#S:0`);
+  - `npm run typecheck` OK; ESLint do arquivo OK; `npx playwright test --list` lista os 2 testes do arquivo;
+  - `npm test` 327 arquivos / 2363 testes; `npm run test:a11y` 10 / 63.
+  - Não executado localmente: o teste de ponta a ponta com Supabase local (fica a cargo da CI).
+- **Rollback:** reverter o commit deste lote. Só muda um teste.
+- **Pendências:** quando o diagnóstico registrar uma ocorrência, investigar a origem da cópia escondida; decidir sobre o alerta do ECC Tools; conferir no painel do Supabase as opções de troca segura de senha (D-09); próximos lotes: GAP-PRIV-588, D-08.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
