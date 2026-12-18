@@ -2790,6 +2790,16 @@ html[data-aa-contrast="high"] .workspace-page-frame[data-aa-frame-style]:not([da
 }
 .workspace-paper-controls .aa-input { max-width: 100%; }
 .workspace-paper-controls p { margin: 0; }
+/* Starter-template choice: same compact column as the paper controls. */
+.workspace-page-template-controls {
+  display: grid;
+  gap: var(--aa-spacing-sm);
+  margin-bottom: var(--aa-spacing-md);
+  max-width: 35rem;
+}
+.workspace-page-template-controls .aa-input { max-width: 100%; }
+.workspace-page-template-controls button { justify-self: start; }
+.workspace-page-template-controls p { margin: 0; }
 .workspace-page-editor[data-aa-paper-style]:not([data-aa-paper-style="inherit"]) article {
   --aa-surfaces-panel: var(--aa-paper-bg);
   --aa-surfaces-inset: var(--aa-paper-field);
