@@ -1459,3 +1459,17 @@
 - **Rollback:** reverter o commit deste lote.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, #594 e #595 abertas, custo incremental pago `R$ 0,00`. Logo e favicon: sem decisão.
 - **Próximo passo:** com o sim da Fundadora, a consulta só de leitura da #588 ou o preparo da Fase A do ensaio de restauração. O ensaio de incidente fictício só pode ser feito depois que os formulários chegarem ao `main`.
+
+## 18/12/2026 — Etapa 5: consulta só de leitura da `GAP-PRIV-588` no banco de produção
+
+- [DOC, 18/12/2026] **Autorização da Fundadora:** "Pode fazer a consulta só de leitura da #588 no banco, sem mudar nada." Custo incremental pago: `R$ 0,00`.
+- [EXEC, 18/12/2026] **Como:** duas consultas `SELECT` ao catálogo do Postgres (`pg_constraint`, `pg_attribute`, `pg_trigger` e a tabela de migrações aplicadas), pelo conector do Supabase, no projeto `fichnalpbcfjywwhixid`. Nenhuma linha de dados de usuário foi lida; nada foi alterado.
+- [EXEC, 18/12/2026] **Resultado:**
+  - A chave `feedback_responses_user_id_fkey` (`feedback_responses.user_id` → `auth.users`) está com **`ON DELETE SET NULL`** e a coluna é **`NOT NULL`**. A contradição registrada em 09/10 **continua**. Na prática, apagar uma conta que tenha feedback deve falhar, porque o banco tentaria gravar vazio numa coluna que não aceita vazio. Isso vem da leitura das regras; não foi testado apagando conta.
+  - É a única chave desse tipo (vazio ao apagar + coluna obrigatória) apontando para `auth.users` no banco.
+  - Não há gatilhos nas tabelas de feedback.
+  - As migrações de feedback aplicadas em produção têm números diferentes dos arquivos do repositório: produção `20260929201711 feedback_hub`, `20260929201757 feedback_hub_permissions` e `20260929202937 feedback_hub_require_authenticated_owner`; repositório `20260929202000_feedback_hub.sql` e `20260929210000_feedback_hub_require_authenticated_owner.sql`. Ou seja, o banco recebeu uma versão diferente da que está no repositório (o arquivo do repositório diz `CASCADE`).
+- [REPO, 18/12/2026] **Arquivo alterado:** `docs/specs/AA-SPEC-GAP-REGISTER.md`, linha `GAP-PRIV-588` com o resultado. A lacuna **continua aberta**.
+- **Testes:** só documentação; `git diff --check` limpo.
+- **Nada alterado:** banco, site, Render, issues do GitHub.
+- **Próximo passo (cada um com o sim da Fundadora):** ratificar a Opção A e indicar quem faz a revisão de privacidade/jurídica; depois, PR em rascunho com a migração da Opção A e o teste `feedback_fk_cascade_p0.test.sql` rodando na CI; aplicação em produção só com autorização própria, backup antes e ensaio com conta sintética. Registrar este resultado na issue #588 também depende do sim dela.
