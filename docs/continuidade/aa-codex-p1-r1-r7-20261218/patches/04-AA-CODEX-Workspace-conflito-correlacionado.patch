@@ -1,0 +1,216 @@
+--- a/src/components/workspace/PageEditor.tsx
++++ b/src/components/workspace/PageEditor.tsx
+@@ -15,7 +15,8 @@
+    * reload clears the conflict.
+    */
+   const markEditedStatus = () => {
+-    if (!savingValue.current && saveStatusValue.current !== "conflict") {
++    if (!savingValue.current && saveStatusValue.current !== "conflict" &&
++        saveStatusValue.current !== "unconfirmed") {
+       changeSaveStatus("idle");
+     }
+   };
+@@ -38,9 +39,9 @@
+       });
+       savingValue.current = false;
+ 
+-      // An action response for another page cannot confirm this page's persistence.
++      // Neither another page's save nor its CAS conflict can settle this draft.
+       // The server may have committed something: preserve the draft without retrying.
+-      if (!isPageSaveConflict(saved) && !isMatchingPageSaveResponse(saved, page.id)) {
++      if (!isMatchingPageSaveResponse(saved, page.id)) {
+         dirtyValue.current = true;
+         setHasUnsavedChanges(true);
+         changeSaveStatus("unconfirmed");
+--- a/src/components/workspace/WorkspaceShell.tsx
++++ b/src/components/workspace/WorkspaceShell.tsx
+@@ -17,18 +17,23 @@
+   const mayLeave = useCallback((allowPendingInternalSelection = false) => {
+     const pending = readDraft(ownerId, sessionId, state.pageId);
+     if (!needsDraftProtection(pending)) return true;
+-    if (pending?.saving) {
++    // A fulfilled but mismatched response is no more reliable than a pending write.
++    const unresolvedSave = Boolean(pending?.saving || pending?.saveStatus === "unconfirmed");
++    if (unresolvedSave && pending) {
+       if (allowPendingInternalSelection &&
+           pending.recoveryCopyRevision === pending.revision) {
+         setNavigationNotice("");
+-        return window.confirm(
+-          "O salvamento original ainda não foi confirmado. Você declarou que baixou uma cópia desta revisão. Deseja continuar para outro item existente do Workspace, mantendo o salvamento original pendente?",
++        return window.confirm(pending.saving
++          ? "O salvamento original ainda não foi confirmado. Você declarou que baixou uma cópia desta revisão. Deseja continuar para outro item existente do Workspace, mantendo o salvamento original pendente?"
++          : "O resultado da gravação não foi confirmado. Você declarou que baixou uma cópia desta revisão. Deseja selecionar outro item existente, preservando o rascunho sem repetir a gravação?",
+         );
+       }
+       setNavigationNotice(
+         pending.recoveryCopyRevision === pending.revision
+           ? "A cópia desta revisão foi confirmada. Essa autorização vale somente para selecionar outro item existente do Workspace; criação, exclusão e saída da aba continuam bloqueadas."
+-          : "O salvamento original ainda está pendente. Baixe uma cópia TXT ou JSON desta revisão e confirme a cópia antes de solicitar a navegação interna.",
++          : pending.saving
++            ? "O salvamento original ainda está pendente. Baixe uma cópia TXT ou JSON desta revisão e confirme a cópia antes de solicitar a navegação interna."
++            : "O resultado da gravação não foi confirmado. Baixe uma cópia TXT ou JSON desta revisão e confirme a cópia antes de navegar internamente.",
+       );
+       return false;
+     }
+@@ -43,12 +48,12 @@
+ 
+ 
+     const pending = readDraft(ownerId, sessionId, state.pageId);
+-    const preservePendingSave = Boolean(pending?.saving);
+-    if (!mayLeave(preservePendingSave)) return;
++    const preserveUnresolvedDraft = Boolean(pending?.saving || pending?.saveStatus === "unconfirmed");
++    if (!mayLeave(preserveUnresolvedDraft)) return;
+ 
+-    // Keep the pending snapshot and its original Promise reachable by owner/page.
++    // Keep the pending or unconfirmed snapshot available by owner/page.
+     // Creation, deletion, external navigation and document unload do not use this path.
+-    if (!preservePendingSave) {
++    if (!preserveUnresolvedDraft) {
+       discardTransientDraft(ownerId, sessionId, state.pageId);
+     }
+     if (!sameWorkspaceSelection(latestSelectionRef.current, next)) {
+@@ -57,8 +62,10 @@
+     latestSelectionRef.current = next;
+     setState(next);
+     setNavigationNotice(
+-      preservePendingSave
+-        ? "Você continuou no Workspace. O salvamento original permanece pendente e o rascunho continua preservado nesta aba."
++      preserveUnresolvedDraft
++        ? pending?.saving
++          ? "Você continuou no Workspace. O salvamento original permanece pendente e o rascunho continua preservado nesta aba."
++          : "Você continuou no Workspace. O salvamento não foi confirmado e o rascunho continua preservado nesta aba."
+         : "",
+     );
+ 
+@@ -69,10 +76,10 @@
+     expectedRevision: number;
+   }) => {
+     const saved = await onSavePage(input);
++    // A response for another page (including a CAS conflict) is not authoritative.
++    if (!isMatchingPageSaveResponse(saved, input.id)) return saved;
+     // A refused conditional save leaves the shell's stored version untouched.
+     if (isPageSaveConflict(saved)) return saved;
+-    // Never cache an unrelated page under a response returned for this request.
+-    if (!isMatchingPageSaveResponse(saved, input.id)) return saved;
+     setPages((current) => ({ ...current, [saved.id]: saved }));
+     return saved;
+   };
+--- a/src/components/workspace/workspace-save-response.ts
++++ b/src/components/workspace/workspace-save-response.ts
+@@ -1,7 +1,11 @@
+-/** A save response is evidence only for the page explicitly requested. */
++/** Correlate both successful writes and CAS conflicts to the requested page. */
+ export function isMatchingPageSaveResponse(
+-  response: { id: string } | null | undefined,
++  response: { id: string } | { status: "conflict"; pageId: string } | null | undefined,
+   requestedPageId: string,
+ ): boolean {
+-  return response?.id === requestedPageId;
++  if (!response) return false;
++  if ("status" in response) {
++    return response.status === "conflict" && response.pageId === requestedPageId;
++  }
++  return response.id === requestedPageId;
+ }
+--- a/src/components/workspace/workspace-save-response.test.ts
++++ b/src/components/workspace/workspace-save-response.test.ts
+@@ -9,4 +9,8 @@
+     expect(isMatchingPageSaveResponse({ id: "page-b" }, "page-a")).toBe(false);
+     expect(isMatchingPageSaveResponse(undefined, "page-a")).toBe(false);
+   });
++  it("accepts a CAS conflict only when it names the requested page", () => {
++    expect(isMatchingPageSaveResponse({ status: "conflict", pageId: "page-a" }, "page-a")).toBe(true);
++    expect(isMatchingPageSaveResponse({ status: "conflict", pageId: "page-b" }, "page-a")).toBe(false);
++  });
+ });
+--- a/src/components/workspace/PageEditor.correlated-save.test.tsx
++++ b/src/components/workspace/PageEditor.correlated-save.test.tsx
+@@ -1,5 +1,5 @@
+ // @vitest-environment jsdom
+-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
++import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+ import { describe, expect, it, vi } from "vitest";
+ import type { Page } from "@/domains/learning";
+ import { PageEditor } from "./PageEditor";
+@@ -32,4 +32,50 @@
+     ));
+     expect(onSave).toHaveBeenCalledTimes(1);
+   });
++
++  it("does not attribute a foreign CAS conflict to the current page", async () => {
++    const onSave = vi.fn(async () => ({
++      status: "conflict" as const, pageId: "page-b", currentRevision: 9,
++    }));
++    const onDraftStateChange = vi.fn();
++    render(<PageEditor page={page} canMoveUp={false} canMoveDown={false}
++      onMove={vi.fn(async () => undefined)} onDelete={vi.fn(async () => undefined)}
++      onSave={onSave} onDraftStateChange={onDraftStateChange} />);
++
++    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Revisão preservada" } });
++    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
++
++    expect(await screen.findByText(/Salvamento sem confirmação/)).toBeInTheDocument();
++    expect(screen.getByLabelText("Título")).toHaveValue("Revisão preservada");
++    expect(screen.queryByText(/Nada foi substituído/)).not.toBeInTheDocument();
++    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
++    await waitFor(() => expect(onDraftStateChange).toHaveBeenCalledWith(
++      expect.objectContaining({ saveStatus: "unconfirmed", dirty: true, title: "Revisão preservada" }),
++    ));
++    expect(onSave).toHaveBeenCalledTimes(1);
++  });
++
++  it("keeps an uncertain save paused even after another edit", async () => {
++    const onSave = vi.fn(async () => ({
++      ...page, id: "page-b", title: "Outra página", revision: 4,
++    }));
++    render(<PageEditor page={page} canMoveUp={false} canMoveDown={false}
++      onMove={vi.fn(async () => undefined)} onDelete={vi.fn(async () => undefined)}
++      onSave={onSave} autosaveDelayMs={20} />);
++
++    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Primeira revisão" } });
++    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
++    expect(await screen.findByText(/Salvamento sem confirmação/)).toBeInTheDocument();
++
++    vi.useFakeTimers();
++    try {
++      fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Nova revisão não confirmada" } });
++      await act(async () => { await vi.advanceTimersByTimeAsync(200); });
++      expect(onSave).toHaveBeenCalledTimes(1);
++      expect(screen.getByLabelText("Título")).toHaveValue("Nova revisão não confirmada");
++      expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
++    } finally {
++      vi.useRealTimers();
++    }
++  });
+ });
+--- a/src/components/workspace/WorkspaceShell.test.tsx
++++ b/src/components/workspace/WorkspaceShell.test.tsx
+@@ -4,4 +4,28 @@
+     }));
+   };
+ 
++  test("NAV-UNCERTAIN preserves a settled but mismatched save without automatic resubmission", async () => {
++    const { tree, currentPage, nextPage, selection } =
++      createNavigationFixture("owner-nav-uncertain", "nav-uncertain");
++    const onSavePage = vi.fn(async () => ({ ...currentPage, id: "other-page" }));
++    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
++    render(<WorkspaceShell {...shellProps(tree, selection)} onSavePage={onSavePage} />);
++
++    beginUnansweredSave("Texto cujo resultado não foi confirmado");
++    expect(await screen.findByText(/Salvamento sem confirmação/)).toBeInTheDocument();
++    fireEvent.click(screen.getByRole("button", { name: nextPage.title }));
++    expect(screen.getByLabelText("Título")).toHaveValue("Texto cujo resultado não foi confirmado");
++    expect(confirm).not.toHaveBeenCalled();
++
++    attestManualRecoveryCopy();
++    fireEvent.click(screen.getByRole("button", { name: nextPage.title }));
++    expect(confirm).toHaveBeenCalledTimes(1);
++    expect(screen.getByLabelText("Título")).toHaveValue(nextPage.title);
++    fireEvent.click(screen.getByRole("button", { name: currentPage.title }));
++    expect(screen.getByLabelText("Título")).toHaveValue("Texto cujo resultado não foi confirmado");
++    expect(screen.getByRole("button", { name: "Aguardando confirmação…" })).toBeDisabled();
++    expect(onSavePage).toHaveBeenCalledTimes(1);
++    confirm.mockRestore();
++  });
++
+   test("NAV-01 blocks internal selection until the current pending revision is exported and attested", () => {

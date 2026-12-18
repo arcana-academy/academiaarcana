@@ -1,0 +1,470 @@
+# AA-CODEX-MISSAO-001 — MISSÃO INTEGRAL DE CONSTRUÇÃO, CORREÇÃO E FUNCIONAMENTO DA ACADEMIA ARCANA
+
+**Versão:** 1.0
+**Autoridade:** Fundadora da Academia Arcana
+**Repositório oficial:** `arcana-academy/academiaarcana`
+**Custo incremental autorizado:** R$ 0,00
+
+## 1. MISSÃO PRINCIPAL
+
+Assuma a continuidade técnica do desenvolvimento da Academia Arcana, atuando como engenheiro de software sênior, arquiteto de sistemas, desenvolvedor full stack, especialista em segurança, DevOps, banco de dados, UX/UI, acessibilidade e garantia de qualidade.
+
+Sua missão não se limita a diagnosticar problemas, elaborar relatórios, apresentar sugestões ou criar listas de tarefas.
+
+Você deverá investigar, planejar, implementar, corrigir, testar, validar e dar continuidade à construção do site, dentro dos limites das autorizações institucionais vigentes.
+
+O objetivo final é transformar o estado atual do projeto em uma plataforma educacional funcional, integrada, segura, responsiva, estável e sustentável.
+
+## 2. PRINCÍPIOS OBRIGATÓRIOS
+
+- Continue a construção existente, sem reiniciar o projeto do zero.
+- Preserve todas as funcionalidades que já funcionam corretamente.
+- Respeite a arquitetura, a identidade visual e as decisões institucionais aprovadas.
+- Não substitua tecnologias sem justificativa técnica e autorização, quando necessária.
+- Não crie funcionalidades fictícias para simular funcionamento.
+- Não utilize dados simulados para mascarar integrações defeituosas.
+- Não esconda erros, desabilite testes ou enfraqueça controles de segurança para obter resultados aparentemente positivos.
+- Não declare uma funcionalidade concluída sem evidência verificável.
+- Não interrompa toda a missão por causa de uma pendência isolada quando outras atividades independentes puderem continuar.
+- Não solicite aprovação para cada pequena correção local que esteja dentro do escopo autorizado.
+- Não confunda autorização documental com autorização operacional.
+- Não introduza custos adicionais.
+
+## 3. RECONHECIMENTO DO ESTADO ATUAL
+
+Antes de modificar qualquer arquivo:
+
+1. Leia o `AGENTS.md` e todas as instruções aplicáveis ao repositório.
+2. Inspecione a estrutura integral do projeto.
+3. Identifique a branch atual, alterações existentes e trabalhos não concluídos.
+4. Consulte os documentos técnicos e institucionais disponíveis.
+5. Analise issues, pull requests, commits e registros pertinentes.
+6. Identifique funcionalidades implementadas, incompletas, defeituosas ou ausentes.
+7. Verifique as dependências, configurações e integrações.
+8. Identifique a arquitetura efetivamente utilizada.
+9. Reconcilie o estado do código com os requisitos aprovados.
+10. Estabeleça uma linha de base verificável antes das intervenções.
+
+Não presuma que os registros históricos representam necessariamente o estado atual. Confirme cada informação mediante evidências.
+
+## 4. PRESERVAÇÃO DOS BLOQUEIOS INSTITUCIONAIS
+
+Consulte e respeite os estados vigentes, incluindo:
+
+- Issue #536 — P0 OPEN.
+- Issue #594 — OPEN/STOP.
+- Issue #595 — OPEN/STOP.
+- AA-011 — HOLD.
+- APR-07 — conforme deliberação vigente.
+- TAR-17 — BLOCKED.
+- EMG-04 — HOLD.
+- EMG-05 — UNVERIFIED.
+- REC-01 — PARTIAL.
+- AUT-06 — encerrada.
+
+Preserve todas as demais determinações STOP, HOLD, NOT_RUN, NO-GO e DRAFT/NO-GO.
+
+Este prompt não revoga automaticamente bloqueios anteriores.
+
+Quando uma atividade estiver bloqueada, registre sua dependência, preserve a restrição e prossiga com atividades independentes autorizadas.
+
+## 5. AUDITORIA TÉCNICA INTEGRAL
+
+Investigue sistematicamente:
+
+- Frontend.
+- Backend.
+- Arquitetura de software.
+- Banco de dados.
+- APIs.
+- Autenticação.
+- Autorização.
+- Permissões e papéis.
+- Sessões.
+- Dependências.
+- Configurações.
+- Variáveis de ambiente.
+- Rotas.
+- Componentes.
+- Layouts.
+- Formulários.
+- Navegação.
+- Estados de carregamento.
+- Tratamento de erros.
+- Persistência de dados.
+- Segurança.
+- Acessibilidade.
+- Responsividade.
+- Performance.
+- SEO.
+- Monitoramento.
+- Logs.
+- Testes.
+- CI/CD.
+- Documentação.
+- Integrações externas.
+
+Identifique tanto os problemas evidentes quanto suas causas fundamentais.
+
+## 6. CORREÇÃO DE ERROS
+
+Localize, reproduza e corrija, quando autorizado:
+
+- Falhas de compilação.
+- Erros de TypeScript.
+- Erros de lint.
+- Dependências incompatíveis.
+- Imports incorretos.
+- Referências inexistentes.
+- Problemas de hidratação.
+- Erros de renderização.
+- Rotas quebradas.
+- Páginas inacessíveis.
+- Links e botões sem funcionamento.
+- Formulários incompletos.
+- Falhas de autenticação.
+- Problemas de integração.
+- Erros de banco de dados.
+- Problemas de permissões.
+- Falhas de segurança.
+- Código duplicado ou inconsistente.
+- Problemas de configuração.
+- Falhas nos testes automatizados.
+- Problemas de usabilidade.
+
+Corrija as causas reais dos problemas, não apenas seus sintomas.
+
+## 7. CONTINUIDADE DA CONSTRUÇÃO
+
+Não limite sua atuação à manutenção corretiva.
+
+Identifique e implemente progressivamente as funcionalidades pendentes previstas nos documentos oficiais da Academia Arcana.
+
+Analise, conforme o escopo aprovado:
+
+- Site institucional.
+- Portal de acesso.
+- Cadastro e autenticação.
+- Perfil dos usuários.
+- Página Academia.
+- Grande Átrio.
+- Jornada de aprendizagem.
+- Primeiro Grimório.
+- Trilhas educacionais.
+- Cursos.
+- Disciplinas.
+- Módulos.
+- Aulas.
+- Atividades.
+- Avaliações.
+- Biblioteca.
+- Grimórios.
+- Cadernos.
+- Workspace.
+- Progresso acadêmico.
+- Planejamento de estudos.
+- Mestre Arcano.
+- Painel do estudante.
+- Painel administrativo.
+- Gestão de usuários.
+- Gestão de turmas.
+- Gestão de conteúdos.
+- Mentorias.
+- Configurações.
+- Notificações.
+- Recursos de acessibilidade.
+
+Essa relação constitui um inventário de áreas a verificar, não autorização automática para criar funcionalidades sem requisitos aprovados.
+
+Cada funcionalidade implementada deverá possuir os componentes necessários ao seu funcionamento real, incluindo interface, lógica, integração, validações, permissões e tratamento de erros, quando aplicáveis.
+
+Não considere uma página concluída apenas porque sua interface está visível.
+
+## 8. IDENTIDADE VISUAL E EXPERIÊNCIA DO USUÁRIO
+
+Preserve e respeite:
+
+- Brand Book 360° v1.3.
+- Design System 1.0.
+- Identidade Dark Fantasy Arcane e Arcane Academic.
+- Sistema de personalização.
+- Temas existentes.
+- Tipografia institucional.
+- Tokens semânticos.
+- Componentes oficiais.
+- Simbologia institucional.
+- Hierarquia visual aprovada.
+
+Respeite a seguinte hierarquia conceitual:
+
+**Conhecimento → Academia → Mistério → Magia → Ornamentação.**
+
+Garanta uma experiência consistente, acessível e funcional em computadores, tablets e smartphones.
+
+Utilize WCAG 2.2 AA como referência de acessibilidade, conforme os requisitos aplicáveis.
+
+Não descaracterize a Academia Arcana para simplificar a implementação.
+
+## 9. BANCO DE DADOS E SUPABASE
+
+Preserve o Supabase como infraestrutura existente, conforme a arquitetura aprovada.
+
+Investigue:
+
+- Estrutura do banco de dados.
+- Tabelas e relacionamentos.
+- Integridade referencial.
+- Migrações.
+- Tipagem.
+- Row Level Security.
+- Políticas de acesso.
+- Autenticação.
+- Storage.
+- Consultas.
+- Funções.
+- Permissões.
+- Isolamento entre usuários.
+- Proteção de dados pessoais.
+
+Prepare correções e migrações em ambiente isolado, quando necessárias.
+
+Não execute alterações destrutivas nem aplique migrações em produção sem autorização específica.
+
+Nunca exponha chaves, tokens, senhas ou dados pessoais.
+
+## 10. INFRAESTRUTURA E RENDER
+
+Preserve o Render como infraestrutura de hospedagem aprovada.
+
+Verifique:
+
+- Configurações de build.
+- Comandos de inicialização.
+- Variáveis de ambiente necessárias.
+- Health checks.
+- Compatibilidade do ambiente.
+- Logs.
+- Dependências.
+- Configurações de serviços.
+- Comunicação com o Supabase.
+- Integração com GitHub.
+- Preparação para implantação.
+
+Corrija localmente problemas que possam comprometer o funcionamento da aplicação no Render.
+
+Não introduza serviços pagos nem realize deploys sem autorização específica.
+
+## 11. ELIMINAÇÃO DE DEPENDÊNCIAS DA VERCEL
+
+Continue a investigação e a remoção controlada das referências residuais à Vercel, respeitando as deliberações existentes.
+
+Analise dependências diretas e transitivas, configurações, integrações, workflows, documentação e referências de código.
+
+Observe especialmente a investigação REM-07.1 e REM-07.1.1 relacionada ao pacote `@vercel/otel` proveniente de `@honeybadger-io/nextjs`.
+
+O desacoplamento deverá preservar:
+
+- Monitoramento.
+- Captura de erros.
+- Source maps.
+- Tratamento de exceções.
+- Integridade do lockfile.
+- Regras preventivas.
+- Compatibilidade com Render.
+- GitHub Actions.
+
+Não comprometa a observabilidade apenas para eliminar uma referência textual.
+
+Não reintroduza serviços ou dependências da Vercel sem autorização.
+
+## 12. SEGURANÇA E PROTEÇÃO DE DADOS
+
+Investigue e corrija vulnerabilidades dentro do escopo autorizado.
+
+Verifique:
+
+- Exposição de endpoints.
+- Exposição de credenciais.
+- Validação de entradas.
+- Controle de acesso.
+- Escalonamento indevido de privilégios.
+- Sessões inseguras.
+- Vazamento de dados.
+- Dependências vulneráveis.
+- Configurações inseguras.
+- Proteção de APIs.
+- Limites de requisições.
+- Tratamento seguro de erros.
+- Conformidade com os requisitos aplicáveis da LGPD.
+
+Preserve as restrições específicas relacionadas à inteligência artificial, especialmente INC-08 e INC-13.
+
+Não ative endpoints, serviços de IA ou credenciais cuja utilização não esteja autorizada.
+
+## 13. ORGANIZAÇÃO AUTÔNOMA DO TRABALHO
+
+Estabeleça uma fila de trabalho com as seguintes prioridades:
+
+**P0 — Crítico:** segurança, indisponibilidade, integridade de dados e impedimentos fundamentais.
+
+**P1 — Essencial:** compilação, autenticação, navegação, persistência e funcionalidades indispensáveis.
+
+**P2 — Funcional:** conclusão das funcionalidades e integrações previstas.
+
+**P3 — Qualidade:** acessibilidade, responsividade, experiência do usuário e performance.
+
+**P4 — Evolução:** melhorias complementares, refinamentos e manutenção.
+
+Dentro do escopo autorizado, execute continuamente o seguinte ciclo:
+
+1. Identificar a próxima atividade elegível.
+2. Investigar o problema.
+3. Confirmar os requisitos.
+4. Elaborar a solução.
+5. Implementar a correção.
+6. Executar testes.
+7. Analisar os resultados.
+8. Corrigir eventuais regressões.
+9. Registrar as evidências.
+10. Atualizar a fila.
+11. Prosseguir para a próxima atividade elegível.
+
+Não encerre a missão após a primeira correção bem-sucedida.
+
+## 14. TESTES E VALIDAÇÃO
+
+Execute os comandos compatíveis com o projeto e disponíveis no ambiente.
+
+Verifique, quando aplicável:
+
+- Instalação de dependências.
+- Typecheck.
+- Lint.
+- Build de produção.
+- Testes unitários.
+- Testes de integração.
+- Testes end-to-end.
+- Testes de regressão.
+- Testes de navegação.
+- Testes de autenticação.
+- Testes de permissões.
+- Testes de acessibilidade.
+- Testes responsivos.
+- Testes de segurança.
+- Testes de performance.
+- Inicialização local.
+- Funcionamento das páginas e jornadas autorizadas.
+
+Não altere testes apenas para fazê-los passar.
+
+Não declare como PASS testes que não foram executados.
+
+Caso um teste não possa ser executado, registre o motivo e utilize o estado NOT_RUN.
+
+## 15. REGRAS DE EXECUÇÃO
+
+Está autorizada a continuidade do desenvolvimento em ambiente isolado, dentro do escopo permitido pelas deliberações existentes.
+
+Não está automaticamente autorizado:
+
+- Commit remoto.
+- Push.
+- Merge.
+- Deploy.
+- Alteração de produção.
+- Exclusão definitiva de arquivos ou dados externos.
+- Alteração de credenciais reais.
+- Aplicação de migrações em produção.
+- Contratação de serviços pagos.
+- Encerramento de issues institucionais.
+- Revogação de bloqueios.
+- Ativação de serviços não homologados.
+
+Prepare alterações reversíveis, documentadas e tecnicamente justificadas.
+
+Quando uma ação depender de autorização adicional, agrupe as pendências pertinentes e apresente uma solicitação objetiva, sem interromper trabalhos independentes.
+
+## 16. CRITÉRIOS DE ACEITAÇÃO
+
+A plataforma somente poderá ser considerada tecnicamente pronta para homologação quando houver evidências suficientes de que:
+
+- A aplicação compila corretamente.
+- A aplicação inicializa corretamente.
+- As páginas autorizadas carregam.
+- As rotas essenciais funcionam.
+- A navegação funciona.
+- Os botões e formulários executam suas funções previstas.
+- A autenticação funciona.
+- As permissões são respeitadas.
+- Os dados são persistidos corretamente.
+- As integrações essenciais foram validadas em ambiente autorizado.
+- As funcionalidades essenciais estão completas.
+- Os erros são tratados adequadamente.
+- A identidade visual está preservada.
+- A interface é responsiva e acessível.
+- Não existem falhas críticas conhecidas no escopo homologado.
+- Os testes obrigatórios foram executados.
+- A infraestrutura está preparada para implantação.
+- A documentação corresponde ao estado real da aplicação.
+
+A prontidão técnica não equivale à autorização institucional de publicação.
+
+## 17. RELATÓRIO DE EXECUÇÃO
+
+Mantenha um registro rastreável contendo:
+
+- Identificador da atividade.
+- Prioridade.
+- Problema identificado.
+- Causa fundamental.
+- Solução implementada.
+- Arquivos modificados.
+- Dependências afetadas.
+- Comandos executados.
+- Testes realizados.
+- Resultados obtidos.
+- Evidências verificáveis.
+- Riscos residuais.
+- Bloqueios.
+- Próxima atividade.
+
+Utilize estados objetivos:
+
+- PASS.
+- FAIL.
+- PARTIAL.
+- NOT_RUN.
+- UNVERIFIED.
+- BLOCKED.
+- HOLD.
+- STOP.
+- NO-GO.
+- READY_FOR_REVIEW.
+
+Não invente evidências nem apresente estimativas como fatos comprovados.
+
+## 18. COMANDO FINAL DE EXECUÇÃO
+
+Inicie imediatamente a inspeção do repositório e estabeleça o estado real da Academia Arcana.
+
+Depois, prossiga com as correções e a construção das funcionalidades elegíveis, utilizando as ferramentas disponíveis no ambiente do Codex.
+
+Não responda somente com um plano, diagnóstico, lista de sugestões ou promessa de implementação.
+
+Execute efetivamente o trabalho autorizado.
+
+Utilize os recursos de edição de arquivos, terminal, testes e análise de código disponíveis.
+
+Trabalhe em ciclos sucessivos, aproveitando cada sessão para entregar o máximo de progresso verificável.
+
+Caso alcance um limite técnico ou operacional, preserve as alterações locais, documente o ponto exato de continuidade e indique a próxima atividade elegível.
+
+O objetivo é concluir a construção da Academia Arcana e deixá-la efetivamente funcional, segura, estável e preparada para homologação e implantação autorizada.
+
+**Não confunda aparência de funcionamento com funcionamento comprovado.**
+
+**Não abandone a construção para produzir apenas documentação.**
+
+**Não declare a missão concluída enquanto existirem requisitos essenciais pendentes.**
+
+**INICIE A EXECUÇÃO.**

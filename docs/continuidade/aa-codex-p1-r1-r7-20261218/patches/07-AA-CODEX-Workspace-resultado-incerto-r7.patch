@@ -1,0 +1,288 @@
+diff --git a/src/domains/learning/workspace.ts b/src/domains/learning/workspace.ts
+--- a/src/domains/learning/workspace.ts
++++ b/src/domains/learning/workspace.ts
+@@ -64,3 +64,13 @@
+   };
+ 
++  /** The server could not establish whether its conditional write took effect. */
++  export type PageSaveUnconfirmed = { status: "unconfirmed"; pageId: string };
++  export type PageSaveActionResult = Page | PageSaveConflict | PageSaveUnconfirmed;
++
++  export function isPageSaveUnconfirmed(value: unknown): value is PageSaveUnconfirmed {
++    return typeof value === "object" && value !== null &&
++      (value as { status?: unknown }).status === "unconfirmed" &&
++      typeof (value as { pageId?: unknown }).pageId === "string";
++  }
++
+   export type PageConditionalUpdateResult =
+diff --git a/src/app/workspace/actions.ts b/src/app/workspace/actions.ts
+--- a/src/app/workspace/actions.ts
++++ b/src/app/workspace/actions.ts
+@@ -11,3 +11,3 @@
+   PageMoveResult,
+-  PageSaveConflict,
++  PageSaveActionResult,
+ } from "@/domains/learning";
+@@ -17,2 +17,3 @@
+ import { createPageRepository } from "@/infrastructure/supabase/workspace/page-repository";
++import { settleWorkspacePageSave } from "@/application/learning/workspace/settle-page-save";
+ import { createWorkspaceCreationRepository } from "@/infrastructure/supabase/workspace/workspace-creation-repository";
+@@ -77,4 +78,4 @@
+ export async function updateWorkspacePage(
+   input: UpdatePageInput,
+-): Promise<Page | PageSaveConflict> {
++): Promise<PageSaveActionResult> {
+   await requireAuthenticatedUser();
+@@ -91,22 +92,13 @@
+-  const supabase = await createClient();
+-  const repository = createPageRepository(
+-    supabase as unknown as RepositoryClient,
+-  );
+-
+-  const result = await repository.updateIfRevision(
+-    input.id,
+-    input.expectedRevision,
+-    {
++  // Only authentication and preflight validation can fail before the write.
++  // Transport, persistence and revalidation failures cannot prove the write
++  // did not land, so return a serializable unconfirmed outcome instead.
++  return settleWorkspacePageSave(input.id, input.expectedRevision, async () => {
++    const supabase = await createClient();
++    const repository = createPageRepository(supabase as unknown as RepositoryClient);
++    return repository.updateIfRevision(input.id, input.expectedRevision, {
+       title,
+       content: input.content,
+       updatedAt: new Date().toISOString(),
+-    },
+-  );
+-
+-  if (result.status === "conflict") {
+-    return result;
+-  }
+-
+-  revalidateLearningViews("page-content-changed");
+-  return result.page;
++    });
++  }, () => revalidateLearningViews("page-content-changed"));
+ }
+diff --git a/src/components/workspace/PageEditor.tsx b/src/components/workspace/PageEditor.tsx
+--- a/src/components/workspace/PageEditor.tsx
++++ b/src/components/workspace/PageEditor.tsx
+@@ -8,7 +8,8 @@
+ import {
+   isPageSaveConflict,
++  isPageSaveUnconfirmed,
+   type Page,
+   type PageContent,
+   type PageProgressStatus,
+-  type PageSaveConflict,
++  type PageSaveActionResult,
+ } from "@/domains/learning";
+@@ -533,3 +534,3 @@
+     expectedRevision: number;
+-  }) => Promise<Page | PageSaveConflict>;
++  }) => Promise<PageSaveActionResult>;
+   progressStatus?: PageProgressStatus;
+@@ -820,2 +821,2 @@
+-      if (!isMatchingPageSaveResponse(saved, page.id)) {
++      if (!isMatchingPageSaveResponse(saved, page.id) || isPageSaveUnconfirmed(saved)) {
+         dirtyValue.current = true;
+@@ -847,7 +848,9 @@
+     } catch {
++      // The browser may lose a response even after the server committed it.
++      // Treat transport rejection as uncertain, never restart autosave on edit.
+       savingValue.current = false;
+       dirtyValue.current = true;
+       setHasUnsavedChanges(true);
+-      changeSaveStatus("error");
++      changeSaveStatus("unconfirmed");
+       publishDraft();
+     }
+diff --git a/src/components/workspace/WorkspaceShell.tsx b/src/components/workspace/WorkspaceShell.tsx
+--- a/src/components/workspace/WorkspaceShell.tsx
++++ b/src/components/workspace/WorkspaceShell.tsx
+@@ -3,4 +3,4 @@
+ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+ 
+-import { isPageSaveConflict, type Chapter, type Grimoire, type Notebook, type Page, type PageProgressStatus, type PageSaveConflict, type WorkspaceState } from "@/domains/learning";
++import { isPageSaveConflict, isPageSaveUnconfirmed, type Chapter, type Grimoire, type Notebook, type Page, type PageProgressStatus, type PageSaveActionResult, type WorkspaceState } from "@/domains/learning";
+ import {
+@@ -103,3 +103,3 @@
+     expectedRevision: number;
+-  }) => Promise<Page | PageSaveConflict>;
++  }) => Promise<PageSaveActionResult>;
+   initialPageProgress?: Record<string, PageProgressStatus>;
+@@ -750,2 +750,2 @@
+-    if (isPageSaveConflict(saved)) return saved;
++    if (isPageSaveConflict(saved) || isPageSaveUnconfirmed(saved)) return saved;
+     setPages((current) => ({ ...current, [saved.id]: saved }));
+diff --git a/src/components/workspace/Workspace.tsx b/src/components/workspace/Workspace.tsx
+--- a/src/components/workspace/Workspace.tsx
++++ b/src/components/workspace/Workspace.tsx
+@@ -2,4 +2,4 @@
+ 
+ import { useEffect, useRef, useState, type ReactNode } from "react";
+-import type { Chapter, Grimoire, Notebook, Page, PageProgressStatus, PageSaveConflict, WorkspaceState } from "@/domains/learning";
++import type { Chapter, Grimoire, Notebook, Page, PageProgressStatus, PageSaveActionResult, WorkspaceState } from "@/domains/learning";
+ import { PageEditor } from "./PageEditor";
+@@ -44,3 +44,3 @@
+     expectedRevision: number;
+-  }) => Promise<Page | PageSaveConflict>;
++  }) => Promise<PageSaveActionResult>;
+   pageProgressStatus?: PageProgressStatus;
+diff --git a/src/components/workspace/workspace-save-response.ts b/src/components/workspace/workspace-save-response.ts
+--- a/src/components/workspace/workspace-save-response.ts
++++ b/src/components/workspace/workspace-save-response.ts
+@@ -1,10 +1,11 @@
+-/** Correlate both successful writes and CAS conflicts to the requested page. */
++/** Correlate successful writes, CAS conflicts and uncertain outcomes. */
+ export function isMatchingPageSaveResponse(
+-  response: { id: string } | { status: "conflict"; pageId: string } | null | undefined,
++  response: { id: string } | { status: "conflict" | "unconfirmed"; pageId: string } | null | undefined,
+   requestedPageId: string,
+ ): boolean {
+   if (!response) return false;
+   if ("status" in response) {
+-    return response.status === "conflict" && response.pageId === requestedPageId;
++    return (response.status === "conflict" || response.status === "unconfirmed") &&
++      response.pageId === requestedPageId;
+   }
+   return response.id === requestedPageId;
+diff --git a/src/components/workspace/PageEditor.autosave.test.tsx b/src/components/workspace/PageEditor.autosave.test.tsx
+--- a/src/components/workspace/PageEditor.autosave.test.tsx
++++ b/src/components/workspace/PageEditor.autosave.test.tsx
+@@ -107,3 +107,3 @@
+-  test("does not retry a failed save until the learner edits again", async () => {
++  test("never retries an unanswered save automatically, even after another edit", async () => {
+     const onSave = vi.fn(() => Promise.reject(new Error("offline")));
+     render(<PageEditor page={page} {...noop} onSave={onSave} autosaveDelayMs={1000} />);
+@@ -112,5 +112,5 @@
+     await advance(1000);
+     expect(onSave).toHaveBeenCalledTimes(1);
+-    expect(screen.getByText("Não foi possível salvar a página.")).toBeInTheDocument();
++    expect(screen.getByText(/Salvamento sem confirmação/)).toBeInTheDocument();
+ 
+     await advance(10000);
+@@ -119,4 +119,5 @@
+     typeInFirstBlock("Segunda tentativa.");
+     await advance(1000);
+-    expect(onSave).toHaveBeenCalledTimes(2);
++    expect(onSave).toHaveBeenCalledTimes(1);
++    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
+   });
+diff --git a/src/components/workspace/PageEditor.cas.test.tsx b/src/components/workspace/PageEditor.cas.test.tsx
+--- a/src/components/workspace/PageEditor.cas.test.tsx
++++ b/src/components/workspace/PageEditor.cas.test.tsx
+@@ -180,5 +180,5 @@
+   });
+ 
+-  test("a retry after a conflict keeps the notice while saving and after a failure", async () => {
++  test("a retry after a conflict keeps the notice when its response is lost", async () => {
+     let rejectRetry!: (error: Error) => void;
+     const onSave = vi.fn()
+@@ -210,4 +210,4 @@
+-    expect(screen.getByText("Não foi possível salvar a página.")).toBeInTheDocument();
++    expect(screen.getByText(/Salvamento sem confirmação/)).toBeInTheDocument();
+     expect(screen.getByText(/Nada foi substituído/)).toBeInTheDocument();
+-    // A remount restores the conflict, not a plain error.
+-    expect(snapshots.at(-1)).toMatchObject({ saveStatus: "conflict", dirty: true });
++    // Transport failure after an attempt is uncertain, never safe to replay.
++    expect(snapshots.at(-1)).toMatchObject({ saveStatus: "unconfirmed", dirty: true });
+diff --git a/src/app/workspace/actions.test.ts b/src/app/workspace/actions.test.ts
+--- a/src/app/workspace/actions.test.ts
++++ b/src/app/workspace/actions.test.ts
+@@ -618,4 +618,4 @@
+-  it("does not refresh an unchanged page when update persistence fails", async () => {
+-    pageRepository.updateIfRevision.mockRejectedValueOnce(new Error("page not saved"));
++  it("marks an unverified persistence attempt as unconfirmed without retrying", async () => {
++    pageRepository.updateIfRevision.mockRejectedValueOnce(new Error("response lost"));
+ 
+     await expect(updateWorkspacePage({
+@@ -624,6 +624,7 @@
+       content: page.content,
+       expectedRevision: 0,
+-    })).rejects.toThrow("page not saved");
++    })).resolves.toEqual({ status: "unconfirmed", pageId: "page-1" });
+ 
++    expect(pageRepository.updateIfRevision).toHaveBeenCalledOnce();
+     expect(mocks.revalidateLearningViews).not.toHaveBeenCalled();
+   });
+diff --git a/src/application/learning/workspace/settle-page-save.ts b/src/application/learning/workspace/settle-page-save.ts
+new file mode 100644
+--- /dev/null
++++ b/src/application/learning/workspace/settle-page-save.ts
+@@ -0,0 +1,39 @@
++import type {
++  PageConditionalUpdateResult,
++  PageSaveActionResult,
++  PageSaveUnconfirmed,
++} from "@/domains/learning";
++
++/**
++ * A missing/invalid acknowledgement cannot prove that a CAS write did not land.
++ * Do not retry here: leave the learner's draft intact for manual reconciliation.
++ */
++export async function settleWorkspacePageSave(
++  requestedPageId: string,
++  expectedRevision: number,
++  attempt: () => Promise<PageConditionalUpdateResult>,
++  revalidate: () => void,
++): Promise<PageSaveActionResult> {
++  const unknown = (): PageSaveUnconfirmed => ({
++    status: "unconfirmed",
++    pageId: requestedPageId,
++  });
++  try {
++    const result = await attempt();
++    if (result.status === "conflict") {
++      // The server is authoritative only for the exact requested page.
++      return result.pageId === requestedPageId ? result : unknown();
++    }
++    if (result.status !== "updated" ||
++        result.page.id !== requestedPageId ||
++        !Number.isSafeInteger(result.page.revision) ||
++        (result.page.revision ?? -1) < expectedRevision) {
++      return unknown();
++    }
++    // Revalidation failing after the write cannot justify an automatic retry.
++    revalidate();
++    return result.page;
++  } catch {
++    return unknown();
++  }
++}
+diff --git a/src/application/learning/workspace/settle-page-save.test.ts b/src/application/learning/workspace/settle-page-save.test.ts
+new file mode 100644
+--- /dev/null
++++ b/src/application/learning/workspace/settle-page-save.test.ts
+@@ -0,0 +1,30 @@
++import { describe, expect, it, vi } from "vitest";
++import { settleWorkspacePageSave } from "./settle-page-save";
++
++const page = { id: "page-a", revision: 5, title: "Texto", content: { type: "document" as const, blocks: [] } };
++
++describe("Workspace uncertain save settlement", () => {
++  it("returns a matched save once and revalidates", async () => {
++    const update = vi.fn(async () => ({ status: "updated" as const, page }));
++    const revalidate = vi.fn();
++    await expect(settleWorkspacePageSave("page-a", 4, update, revalidate)).resolves.toEqual(page);
++    expect(update).toHaveBeenCalledOnce();
++    expect(revalidate).toHaveBeenCalledOnce();
++  });
++
++  it("keeps genuine CAS conflicts distinct from ambiguous failures", async () => {
++    const conflict = { status: "conflict" as const, pageId: "page-a", currentRevision: 7 };
++    const revalidate = vi.fn();
++    await expect(settleWorkspacePageSave("page-a", 4, async () => conflict, revalidate)).resolves.toEqual(conflict);
++    await expect(settleWorkspacePageSave("page-a", 4, async () => {throw new Error("lost response");}, revalidate))
++      .resolves.toEqual({ status: "unconfirmed", pageId: "page-a" });
++    expect(revalidate).not.toHaveBeenCalled();
++  });
++
++  it("never returns a false success after revalidation fails", async () => {
++    const update = vi.fn(async () => ({ status: "updated" as const, page }));
++    await expect(settleWorkspacePageSave("page-a", 4, update, () => {throw new Error("revalidation");}))
++      .resolves.toEqual({ status: "unconfirmed", pageId: "page-a" });
++    expect(update).toHaveBeenCalledOnce();
++  });
++});
