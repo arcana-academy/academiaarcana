@@ -1491,3 +1491,25 @@
 - **Rollback:** reverter o commit deste lote (só CSS).
 - **Pendências:** ler no painel do DeepSource os problemas antigos de `tests/e2e/grimoires-workspace.spec.ts`; investigar a cópia escondida do Santuário se o diagnóstico registrar uma ocorrência; alerta do ECC Tools; D-09 (painel do Supabase); GAP-PRIV-588 (ratificação na issue `#588`); decidir se `AppShell`/`FeaturePage`, que não são usados, devem ser removidos.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 18/12/2026 — `GAP-PRIV-588`: Opção A ratificada e correção do banco preparada em rascunho (não aplicada)
+
+- [DOC, 18/12/2026] **Decisão e autorização da Fundadora:** "Confirmo a Opção A: apagar o feedback junto com a conta. Eu faço a revisão de privacidade por enquanto. Pode preparar a correção em rascunho, com o teste, sem aplicar no banco de produção." Custo incremental pago: `R$ 0,00`.
+- [REPO, 18/12/2026] **Base:** `main` `be8eae27` (#975) já incorporado ao branch no merge `514d6373`; o conflito foi só no `CHECKPOINT.md`, e os registros das duas sessões foram mantidos.
+- [REPO, 18/12/2026] **Arquivos novos:**
+  - `supabase/migrations/20261218140000_feedback_fk_cascade_option_a.sql`: troca só a ação `ON DELETE` de `feedback_responses_user_id_fkey` para `CASCADE`. Ela cria a chave como `NOT VALID` e depois valida, para segurar menos o banco. Se a chave já estiver `CASCADE` e validada, não faz nada. Não apaga linhas e não mexe em RLS, permissões nem colunas.
+  - `tests/infrastructure/feedback-fk-option-a-migration.test.ts`: confere esse escopo; proibidos `DELETE`, `TRUNCATE`, `DROP TABLE/COLUMN`, `SET NULL`, `GRANT`, `REVOKE` e políticas.
+- [EXEC, 18/12/2026] **Ensaio local com dados sintéticos** num Postgres 16 temporário desta máquina (criado e apagado em seguida; nunca ligado ao Supabase), reproduzindo o estado de produção (`NOT NULL` + `SET NULL`):
+  - antes da correção, apagar a conta sintética A falhou, como em produção;
+  - a migração rodou sem erro e deixou a chave `CASCADE` e validada;
+  - depois dela, apagar a conta A apagou só o feedback de A; o de B ficou intacto;
+  - rodada de novo, a migração não fez nada (avisou que já estava correta);
+  - sem a chave, a migração a criou.
+- [EXEC, 18/12/2026] **Leitura extra do banco (só a lista de migrações aplicadas, sem dados):** as migrações de produção têm números diferentes dos arquivos do repositório até a mais recente (`20261207180839 api_rate_limit`). Isso indica que elas foram aplicadas à mão, e não de forma automática a partir do repositório. **Não foi verificado** se a integração do Supabase com o GitHub está ligada para publicar migrações ao mesclar no `main` [UNKNOWN]. Antes de qualquer merge desta PR, isso precisa ser conferido, porque a PR agora leva uma migração.
+- **Testes:**
+  - [EXEC] teste novo 5/5. Prova negativa: com um `delete from` inserido, ele falhou; o arquivo foi restaurado e conferido byte a byte.
+  - [EXEC] `npm run typecheck` OK; `npx eslint` do teste novo OK; `npm test` 332 arquivos / 2399 testes passando.
+  - O pgTAP `feedback_fk_cascade_p0.test.sql` (17 verificações) roda na CI, no banco local descartável, já com a migração nova aplicada. Não foi rodado aqui (sem Supabase local).
+- **Nada alterado:** banco de produção, site, Render, issues do GitHub. A migração **não** foi aplicada no Supabase.
+- **Rollback:** reverter o commit. Em produção, depois de aplicada, não há volta automática: feedback apagado por `CASCADE` só volta por backup.
+- **Próximos passos (cada um com o sim da Fundadora):** conferir a integração Supabase–GitHub antes de qualquer merge; aplicar a migração em produção com autorização própria, backup antes (L5) e ensaio com conta sintética; registrar na issue #588.
