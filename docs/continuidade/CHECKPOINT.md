@@ -1383,3 +1383,21 @@
 - [WEB, 18/12/2026] **Merge:** o PR saiu do modo rascunho. As duas conversas antigas do DeepSource, já corrigidas pelo ajuste, foram resolvidas, porque o repositório exige conversas resolvidas antes do merge. O merge foi feito por squash às 11:59:57 UTC; o `main` passou a `ab7120fb3f764fea227d96786017a85eac46cbbf`. **Sem deploy no Render.**
 - **Pendências:** ler no painel do DeepSource os problemas antigos de `tests/e2e/grimoires-workspace.spec.ts` (se a Fundadora quiser corrigi-los, em lote próprio); investigar a cópia escondida quando o diagnóstico registrar uma ocorrência; decidir sobre o alerta do ECC Tools; D-09 (painel do Supabase); GAP-PRIV-588; D-08; publicar no Render somente com autorização.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 18/12/2026 — Etapa 5: plano para as lacunas de operação, segurança e privacidade (só planejamento)
+
+- [DOC, 18/12/2026] **Autorização da Fundadora:** "Pode seguir para a Etapa 5, só planejando, sem mudar nada no site. Logo e favicon continuam sem decisão por enquanto." Valem também as autorizações da sessão para branch local, commits e PR em rascunho. Custo incremental pago: `R$ 0,00`.
+- [REPO, 18/12/2026] **Base:** `main` `c1c85140` incorporado ao branch `claude/gifted-lovelace-1ejjko` (merge local). Houve conflito só neste arquivo; os registros das duas sessões foram mantidos inteiros, os de 15/12 antes dos de 17–18/12.
+- [REPO, 18/12/2026] **Arquivo novo:** `docs/specs/AA-E5-PLANO-OPERACAO-SEGURANCA-2026-12-18.md`. Plano para GAP-F6-11, F6-12, F6-13, F6-18, F6-19, GAP-SEC-536, GAP-SEC-APPS e GAP-PRIV-588: estado atual com fontes, o que falta, custo, quem decide, lotes L1–L7 e 8 perguntas para a Fundadora.
+- [WEB, 18/12/2026] **Leituras feitas (só leitura):** issues #268, #530, #534, #536, #537, #588 e #594 e a visibilidade do repositório (público). A API de ambientes e de proteção de branch respondeu 403 a esta sessão.
+- **Achados principais:**
+  - a #536 está fechada desde 13/12, mas a linha `GAP-SEC-536` do registro ainda a descreve como aberta;
+  - o *Production Smoke* não roda em agenda, então nada vigia o site sozinho;
+  - não há identificador de requisição nos logs;
+  - nenhum ensaio de restauração de backup foi executado;
+  - o estado atual da chave do feedback no banco de produção não é verificado desde 09/10.
+- **Testes:** nenhum de código (só documentação); `git diff --check` limpo.
+- **Nada alterado:** site, banco, Render, Supabase, configurações do GitHub e o registro de lacunas.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`. Logo e favicon: sem decisão.
+- **Próximo passo:** a Fundadora responde às perguntas da §5 do plano. O primeiro lote sugerido é o L1 (atualizar a linha `GAP-SEC-536` do registro conforme a escolha dela).
