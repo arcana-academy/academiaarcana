@@ -1401,3 +1401,16 @@
 - **Rollback:** reverter o commit deste lote.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`. Logo e favicon: sem decisão.
 - **Próximo passo:** a Fundadora responde às perguntas da §5 do plano. O primeiro lote sugerido é o L1 (atualizar a linha `GAP-SEC-536` do registro conforme a escolha dela).
+
+## 18/12/2026 — merge de `#973`, publicação no Render e testes repetidos
+
+- **Autorizações da Fundadora (nesta ordem):** "Mesclar o PR 973", escolhido ao pedir "continuar"; "Publicar no Render"; "Rodar o teste de novo", que virou "Fazer tudo" na escolha de qual teste; "Enviar PR do registro" (este PR).
+- [WEB, 18/12/2026] **Merge do `#973`:** todas as verificações terminaram sem falha. O Aevral ficou neutro porque o PR só mudava documentação, e não havia conversa aberta. O PR saiu do modo rascunho e foi mesclado por squash às 12:13:38 UTC; o `main` passou a `c1c85140c569bfa5fbf5f78c77ac1527b442b33a`.
+- [WEB, 18/12/2026] **Publicação no Render:** o deploy `dep-dcii753ncjis73ba5c70` do commit `c1c8514` foi disparado pela API às 12:14 e ficou `live` às 12:15:36 UTC. Ele substituiu o `dep-dci60suq1p3s73d27hcg` (`42f3b7d`, #970). Desde a publicação anterior só entraram mudanças em testes e em documentação; para quem usa o site, nada muda.
+- **Testes repetidos:**
+  - [WEB] O teste com duas contas, execução `50291604201`, tentativa 2, passou 14/14 às 12:23 UTC, sem linha `[AA-SANCTUARY-PROGRESS]`. É a terceira rodada seguida sem a cópia escondida.
+  - [EXEC] No `main` `c1c8514`: `npm run typecheck` OK; `npm run lint` OK; `npm test` 327 arquivos / 2363 testes; `npm run test:a11y` 10 / 63.
+  - [EXEC] No site publicado, sem login: `/`, `/login`, `/cadastro` e `/design-system` respondem 200; `/santuario` responde 307, levando para o login.
+  - Não executado localmente: e2e com Supabase local, por falta de Docker; fica coberto pela CI.
+- **Pendências:** ler no painel do DeepSource os problemas antigos de `tests/e2e/grimoires-workspace.spec.ts`; investigar a cópia escondida se o diagnóstico registrar uma ocorrência; decidir sobre o alerta do ECC Tools; D-09 (painel do Supabase); GAP-PRIV-588; D-08.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
