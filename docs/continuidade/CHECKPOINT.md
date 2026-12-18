@@ -1244,3 +1244,12 @@
 - **Rollback:** reverter o commit deste lote. Só muda um teste.
 - **Pendências:** quando o diagnóstico registrar uma ocorrência, investigar a origem da cópia escondida; decidir sobre o alerta do ECC Tools; conferir no painel do Supabase as opções de troca segura de senha (D-09); próximos lotes: GAP-PRIV-588, D-08.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 18/12/2026 — merge de `#972` (teste do Santuário)
+
+- **Autorizações da Fundadora (nesta ordem):** "Enviar ajuste ao PR"; "Aceitar como antigo" (para a reprovação restante do DeepSource); "Mesclar o PR 972"; "Enviar PR do registro" (este PR).
+- [WEB, 18/12/2026] **CI do commit final `a75ab99`:** 15 verificações passaram e 2 foram puladas de propósito (CodeRabbit, que é pago, e Supabase Preview). O teste com duas contas passou (14/14), sem a linha `[AA-SANCTUARY-PROGRESS]`.
+- [WEB, 18/12/2026] **DeepSource JavaScript:** os dois apontamentos do diagnóstico sumiram (nota geral de B para A), mas a análise ainda reprova por problemas fora das linhas alteradas. Esses problemas só aparecem no painel do DeepSource, bloqueado pela rede desta sessão; quais são é [UNKNOWN]. O `#900`, que também mexeu neste arquivo, teve a mesma reprovação. A Fundadora decidiu tratar isso como **pendência antiga** do arquivo, sem correção às cegas.
+- [WEB, 18/12/2026] **Merge:** o PR saiu do modo rascunho. As duas conversas antigas do DeepSource, já corrigidas pelo ajuste, foram resolvidas, porque o repositório exige conversas resolvidas antes do merge. O merge foi feito por squash às 11:59:57 UTC; o `main` passou a `ab7120fb3f764fea227d96786017a85eac46cbbf`. **Sem deploy no Render.**
+- **Pendências:** ler no painel do DeepSource os problemas antigos de `tests/e2e/grimoires-workspace.spec.ts` (se a Fundadora quiser corrigi-los, em lote próprio); investigar a cópia escondida quando o diagnóstico registrar uma ocorrência; decidir sobre o alerta do ECC Tools; D-09 (painel do Supabase); GAP-PRIV-588; D-08; publicar no Render somente com autorização.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
