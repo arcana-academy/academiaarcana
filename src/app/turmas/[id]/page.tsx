@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArcanaPage } from "@/components/layout/ArcanaPage";
 import { AuthenticatedShell } from "@/components/layout/AuthenticatedShell";
 import {
+  type BoardPage,
   MAX_STUDENTS,
   SupabaseClassroomRepository,
   type ClassroomDetail,
@@ -19,12 +20,17 @@ import {
   setStudentStatusAction,
 } from "../actions";
 import { TurmasNotice } from "../TurmasNotice";
+import { ClassroomBoard } from "./ClassroomBoard";
 
 export const metadata = pageMetadata("/turmas");
 
 type TurmaPageProps = {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{ aviso?: string | string[]; pagina?: string | string[] }>;
+  searchParams?: Promise<{
+    aviso?: string | string[];
+    pagina?: string | string[];
+    mural?: string | string[];
+  }>;
 };
 
 const UUID_PATTERN =
@@ -219,7 +225,7 @@ function pageCopy(room: ClassroomDetail) {
     title: room.title,
     description: room.archived
       ? "Turma arquivada."
-      : "Atividades, materiais e conversa da turma chegam nos próximos lotes.",
+      : "Mural da turma aberto. Atividades e materiais chegam nos próximos lotes.",
   };
 }
 
@@ -250,6 +256,25 @@ function TurmaUnavailable({ id }: { id: string }) {
   );
 }
 
+/** Número de página vindo da URL (1 a `max`); qualquer outra coisa vira 1. */
+function pageNumber(value: string | string[] | undefined, max: number): number {
+  const parsed = typeof value === "string" && /^[1-9]\d{0,4}$/.test(value) ? Number(value) : 1;
+  return parsed <= max ? parsed : 1;
+}
+
+/** Lê o mural; uma falha aqui não derruba o resto da página. */
+async function readBoard(
+  repository: SupabaseClassroomRepository,
+  classroomId: string,
+  boardPage: number,
+): Promise<BoardPage | null> {
+  try {
+    return await repository.listBoard(classroomId, boardPage);
+  } catch {
+    return null;
+  }
+}
+
 /** Página /turmas/[id]: detalhes de uma turma em que a pessoa participa. */
 export default async function TurmaPage({ params, searchParams }: TurmaPageProps) {
   const claims = await requireAuthenticatedUser();
@@ -257,23 +282,24 @@ export default async function TurmaPage({ params, searchParams }: TurmaPageProps
   const query = (await searchParams) ?? {};
   if (!UUID_PATTERN.test(id)) notFound();
 
-  const rawPage = typeof query.pagina === "string" && /^[1-9]\d{0,4}$/.test(query.pagina)
-    ? Number(query.pagina) : 1;
-  const studentPage = rawPage <= 10_000 ? rawPage : 1;
-  const supabase = await createClient();
+  const studentPage = pageNumber(query.pagina, 10_000);
+  const boardPage = pageNumber(query.mural, 1_000);
+  const repository = new SupabaseClassroomRepository(await createClient());
   let room: ClassroomDetail | null;
   try {
-    room = await new SupabaseClassroomRepository(supabase).getClassroom(id, claims.sub, studentPage);
+    room = await repository.getClassroom(id, claims.sub, studentPage);
   } catch {
     return <TurmaUnavailable id={id} />;
   }
   if (!room) notFound();
+  const board = await readBoard(repository, room.id, boardPage);
 
   return (
     <AuthenticatedShell currentPath="/turmas">
       <ArcanaPage {...pageCopy(room)}>
         <TurmasNotice value={query.aviso} />
         {room.role === "teacher" ? <TeacherSection room={room} studentPage={studentPage} /> : <StudentSection room={room} />}
+        <ClassroomBoard room={room} board={board} boardPage={boardPage} />
         <p>
           <Link href="/turmas" className="aa-button aa-button-secondary">
             Voltar para Turmas

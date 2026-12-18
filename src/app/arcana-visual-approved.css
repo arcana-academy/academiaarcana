@@ -498,6 +498,10 @@
 .aa-turmas-title { font-weight: 600; overflow-wrap: anywhere; }
 .aa-turmas-student { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .6rem 0; border-bottom: 1px solid rgb(235 211 163 / .15); }
 .aa-turmas-code { margin: .25rem 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.75rem; letter-spacing: .2em; color: #EBD3A3; overflow-wrap: anywhere; }
+.aa-turmas-board-post { display: grid; gap: .35rem; padding: .7rem 0; border-bottom: 1px solid rgb(235 211 163 / .15); }
+.aa-turmas-board-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; margin: 0; }
+.aa-turmas-board-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.aa-turmas-board-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .aa-auth-message { margin: 0; color: var(--aa-text-primary); line-height: 1.6; }
 .aa-auth-message-error { padding: .6rem .8rem; border: 1px solid #FF9E8F; border-radius: .55rem; background: rgb(255 158 143 / .08); color: #FFD6CF; }
 

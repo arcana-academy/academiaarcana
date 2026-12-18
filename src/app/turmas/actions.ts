@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
+  BOARD_MESSAGE_MAX_LENGTH,
+  BoardRateLimitError,
   ClassroomArchivedError,
   SupabaseClassroomRepository,
   type JoinClassroomResult,
@@ -164,5 +166,72 @@ export async function setStudentStatusAction(formData: FormData) {
   goTo(
     `/turmas/${classroomId}${suffix}`,
     status === "removed" ? "aluno-removido" : "aluno-readmitido",
+  );
+}
+
+/** Aviso do mural para cada falha conhecida; o resto vira aviso genérico. */
+function boardFailureNotice(error: unknown): TurmasNoticeKey {
+  if (error instanceof BoardRateLimitError) return "mural-limite";
+  if (error instanceof ClassroomArchivedError) return "mural-arquivado";
+  return "erro";
+}
+
+/** Roda uma operação do mural e volta à turma com o aviso do resultado. */
+async function runOnBoard(
+  classroomId: string,
+  operation: (repository: SupabaseClassroomRepository) => Promise<void>,
+  success: TurmasNoticeKey,
+): Promise<never> {
+  const repository = await repositoryForAuthenticatedUser();
+  try {
+    await operation(repository);
+  } catch (error) {
+    goTo(`/turmas/${classroomId}`, boardFailureNotice(error));
+  }
+  revalidatePath(`/turmas/${classroomId}`);
+  goTo(`/turmas/${classroomId}`, success);
+}
+
+/** Publica uma mensagem no mural. O banco confere participação, turma aberta e limite. */
+export async function postToBoardAction(formData: FormData) {
+  const classroomId = uuidField(formData, "classroomId");
+  if (!classroomId) goTo("/turmas", "erro");
+  const body = text(formData, "body").trim();
+  if (!body || body.length > BOARD_MESSAGE_MAX_LENGTH) {
+    goTo(`/turmas/${classroomId}`, "mural-invalido");
+  }
+
+  await runOnBoard(
+    classroomId,
+    (repository) => repository.postToBoard(classroomId, body),
+    "mural-enviada",
+  );
+}
+
+/** Apaga a própria mensagem ou, para quem ensina, oculta qualquer mensagem. */
+export async function hideBoardPostAction(formData: FormData) {
+  const classroomId = uuidField(formData, "classroomId");
+  if (!classroomId) goTo("/turmas", "erro");
+  const postId = uuidField(formData, "postId");
+  if (!postId) goTo(`/turmas/${classroomId}`, "erro");
+
+  await runOnBoard(
+    classroomId,
+    (repository) => repository.hideBoardPost(postId),
+    "mural-apagada",
+  );
+}
+
+/** Denuncia a mensagem de outra pessoa para quem ensina. */
+export async function reportBoardPostAction(formData: FormData) {
+  const classroomId = uuidField(formData, "classroomId");
+  if (!classroomId) goTo("/turmas", "erro");
+  const postId = uuidField(formData, "postId");
+  if (!postId) goTo(`/turmas/${classroomId}`, "erro");
+
+  await runOnBoard(
+    classroomId,
+    (repository) => repository.reportBoardPost(postId),
+    "mural-denunciada",
   );
 }

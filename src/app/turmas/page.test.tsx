@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user";
 
-const { listMyClassrooms, getClassroom, notFound } = vi.hoisted(() => ({
+const { listMyClassrooms, getClassroom, listBoard, notFound } = vi.hoisted(() => ({
   listMyClassrooms: vi.fn(),
   getClassroom: vi.fn(),
+  listBoard: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NOT_FOUND");
   }),
@@ -22,8 +23,9 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(() => Promise.reso
 vi.mock("@/infrastructure/supabase/classrooms/classroom-repository", () => ({
   MAX_CLASSROOMS: 2,
   MAX_STUDENTS: 2,
+  BOARD_MESSAGE_MAX_LENGTH: 1000,
   SupabaseClassroomRepository: vi.fn(function () {
-    return { listMyClassrooms, getClassroom };
+    return { listMyClassrooms, getClassroom, listBoard };
   }),
 }));
 vi.mock("./actions", () => ({
@@ -32,6 +34,9 @@ vi.mock("./actions", () => ({
   leaveClassroomAction: vi.fn(),
   archiveClassroomAction: vi.fn(),
   setStudentStatusAction: vi.fn(),
+  postToBoardAction: vi.fn(),
+  hideBoardPostAction: vi.fn(),
+  reportBoardPostAction: vi.fn(),
 }));
 
 import TurmaPage from "./[id]/page";
@@ -60,6 +65,7 @@ describe("Turmas", () => {
     vi.mocked(requireAuthenticatedUser).mockResolvedValue({
       sub: "user-1",
     } as Awaited<ReturnType<typeof requireAuthenticatedUser>>);
+    listBoard.mockResolvedValue({ posts: [], hasMore: false });
   });
 
   it("lista as turmas e oferece criar e entrar com rótulos acessíveis", async () => {
@@ -157,5 +163,73 @@ describe("Turmas", () => {
 
     getClassroom.mockResolvedValue(null);
     await expect(TurmaPage({ params: Promise.resolve({ id: ROOM }) })).rejects.toThrow("NOT_FOUND");
+  });
+
+  const posts = [
+    {
+      id: "p-1", body: "Prova às 8h.", createdAt: "2026-12-13T12:00:00Z",
+      authorKind: "teacher" as const, isMine: false, isHidden: false, reportCount: 0,
+    },
+    {
+      id: "p-2", body: "<b>Obrigado</b>", createdAt: "2026-12-13T11:00:00Z",
+      authorKind: "student" as const, isMine: false, isHidden: false, reportCount: 2,
+    },
+    {
+      id: "p-3", body: "Minha dúvida", createdAt: "2026-12-13T10:00:00Z",
+      authorKind: "self" as const, isMine: true, isHidden: false, reportCount: 0,
+    },
+  ];
+
+  it("mural: aluno escreve, apaga a própria mensagem e denuncia as dos outros, sem nomes", async () => {
+    getClassroom.mockResolvedValue({ ...teacherRoom, role: "student", isOwner: false });
+    listBoard.mockResolvedValue({ posts, hasMore: false });
+    render(await TurmaPage({ params: Promise.resolve({ id: ROOM }) }));
+
+    expect(screen.getByRole("heading", { name: "Mural da turma" })).toBeInTheDocument();
+    const field = screen.getByLabelText("Nova mensagem");
+    expect(field).toHaveAttribute("maxlength", "1000");
+    expect(field).toHaveAccessibleDescription(/dados pessoais/);
+    expect(screen.getByText("Quem ensina")).toBeInTheDocument();
+    expect(screen.getByText("Aluno da turma")).toBeInTheDocument();
+    // Texto de usuário aparece como texto, nunca como HTML.
+    expect(screen.getByText("<b>Obrigado</b>")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Denunciar" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Apagar minha mensagem" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Ocultar mensagem" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/denúncia/)).not.toBeInTheDocument();
+    expect(listBoard).toHaveBeenCalledWith(ROOM, 1);
+  });
+
+  it("mural: quem ensina oculta qualquer mensagem e vê denúncias e ocultas", async () => {
+    getClassroom.mockResolvedValue(teacherRoom);
+    listBoard.mockResolvedValue({
+      posts: [...posts.slice(0, 2), { ...posts[2], authorKind: "student", isMine: false, isHidden: true }],
+      hasMore: true,
+    });
+    render(await TurmaPage({ params: Promise.resolve({ id: ROOM }), searchParams: Promise.resolve({ mural: "2" }) }));
+
+    expect(screen.getAllByRole("button", { name: "Ocultar mensagem" })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Denunciar" })).not.toBeInTheDocument();
+    expect(screen.getByText("2 denúncias")).toBeInTheDocument();
+    expect(screen.getByText("Oculta")).toBeInTheDocument();
+    expect(listBoard).toHaveBeenCalledWith(ROOM, 2);
+    expect(screen.getByRole("link", { name: "Mensagens anteriores" })).toHaveAttribute(
+      "href", `/turmas/${ROOM}?mural=3#turma-mural`,
+    );
+    expect(screen.getByRole("link", { name: "Mensagens mais recentes" })).toHaveAttribute(
+      "href", `/turmas/${ROOM}?mural=1#turma-mural`,
+    );
+  });
+
+  it("mural: turma arquivada só deixa ler; falha do mural não derruba a página", async () => {
+    getClassroom.mockResolvedValue({ ...teacherRoom, archived: true });
+    listBoard.mockRejectedValue(new Error("detalhe interno"));
+    render(await TurmaPage({ params: Promise.resolve({ id: ROOM }) }));
+
+    expect(screen.queryByLabelText("Nova mensagem")).not.toBeInTheDocument();
+    expect(screen.getByText("Turma arquivada: o mural só pode ser lido.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível carregar o mural");
+    expect(screen.getByRole("heading", { name: "Alunos" })).toBeInTheDocument();
+    expect(screen.queryByText(/detalhe interno/)).not.toBeInTheDocument();
   });
 });
