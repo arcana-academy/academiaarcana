@@ -1194,3 +1194,29 @@
     - `npm run typecheck` OK; ESLint OK;
     - `npm test`: 327 arquivos / 2363 testes;
     - `npm run test:a11y`: 10 / 63.
+
+## 17/12/2026 — merge de `#970` (D-09) e publicação no Render
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Mesclar e publicar" (merge do `#970` e deploy no Render). Custo incremental pago: R$ 0,00.
+- [WEB, 17/12/2026] **CI antes do merge, no commit `8b065fa`:** todas as verificações concluídas sem falha.
+  - DeepSource com nota A: JavaScript, SQL e Secrets aprovados. A análise Secrets tinha reprovado no commit anterior e passou depois da troca para `Map`. Isso reforça a hipótese registrada no lote D-09, mas o motivo exato não foi visto: o painel do DeepSource exige login.
+  - ECC Tools "Security Evidence" continua com `action_required`: heurística por caminho de arquivo, não publicada como verificação do GitHub e sem bloqueio. Decisão da Fundadora mantida em aberto.
+- [WEB, 17/12/2026 22:13 UTC] **Ações externas, na ordem:**
+  - PR tirado do rascunho.
+  - Primeira tentativa de merge recusada: a regra do repositório exige resolver as conversas.
+  - Duas conversas do DeepSource marcadas como resolvidas (complexidade e falta de comentário de documentação). As duas tinham sido corrigidas no commit `8b065fa` e a reanálise do DeepSource passou.
+  - Merge por squash: `main` = `42f3b7d2ffb4d556c4e11c396c28ac87f777cdda`.
+- [WEB, 17/12/2026 22:21 UTC] **Deploy no Render iniciado:** `dep-dci60suq1p3s73d27hcg`, commit `42f3b7d`, serviço `srv-dauor697lnhs739cicag`.
+- [WEB, 17/12/2026 22:23 UTC] **Deploy no ar:** `dep-dci60suq1p3s73d27hcg` com status `live`; `/api/health` informa a revisão `42f3b7d2ffb4d556c4e11c396c28ac87f777cdda`.
+- [EXEC, 17/12/2026] **Conferência no site publicado:**
+  - abrem normalmente (200): `/`, `/login`, `/cadastro`, `/api/health`;
+  - mandam para o login quem não entrou (307 → `/login`): `/santuario`, `/configuracoes`, `/design-system/eventos`.
+  - Não testado: uma troca de senha real. Exige uma conta real.
+- **Pendências:**
+  - conferir no painel do Supabase as opções de troca segura de senha (D-09, [UNKNOWN]);
+  - decidir sobre o alerta do ECC Tools.
+  - Próximos lotes, cada um com autorização própria: GAP-PRIV-588; classes CSS sem estilo (D-08).
+- **Rollback:**
+  - código: reverter o commit `42f3b7d` no `main`;
+  - site: publicar de novo no Render a revisão anterior.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
