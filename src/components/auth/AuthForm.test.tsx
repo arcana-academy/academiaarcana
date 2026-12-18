@@ -374,6 +374,65 @@ describe("AuthForm", () => {
     expect(resetPasswordForEmail).not.toHaveBeenCalled();
   });
 
+  describe("AA-ENG-001 D-09 — motivos conhecidos de recusa da troca de senha", () => {
+    async function submitNewPassword() {
+      render(<AuthForm mode="update-password" />);
+      fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "new-password" } });
+      fireEvent.change(screen.getByLabelText("Confirmar senha"), { target: { value: "new-password" } });
+      fireEvent.click(screen.getByRole("button", { name: "Atualizar senha" }));
+      await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
+    }
+
+    it.each([
+      "reauthentication_needed",
+      "reauthentication_not_valid",
+      "current_password_required",
+      "current_password_mismatch",
+    ])("explains how to get a recent session when Supabase answers %s", async (code) => {
+      updateUser.mockResolvedValue({ error: { code, message: "server text" } });
+      await submitNewPassword();
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Por segurança, a troca de senha exige um acesso recente.");
+      expect(alert).toHaveTextContent("Esqueci minha senha");
+      expect(alert).not.toHaveTextContent("server text");
+    });
+
+    it("asks for a different password when Supabase answers same_password", async () => {
+      updateUser.mockResolvedValue({ error: { code: "same_password", message: "server text" } });
+      await submitNewPassword();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "A nova senha precisa ser diferente da senha atual.",
+      );
+    });
+
+    it("asks for a stronger password when Supabase answers weak_password", async () => {
+      updateUser.mockResolvedValue({ error: { code: "weak_password", message: "server text" } });
+      await submitNewPassword();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Essa senha não atende às regras de segurança.",
+      );
+    });
+
+    it("keeps the generic message for any other failure", async () => {
+      updateUser.mockResolvedValue({ error: { code: "unexpected_failure", message: "server text" } });
+      await submitNewPassword();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Não foi possível concluir a operação. Tente novamente.",
+      );
+    });
+
+    it("does not reveal the reason of a login failure", async () => {
+      signInWithPassword.mockResolvedValue({ error: { code: "same_password", message: "server text" } });
+      render(<AuthForm mode="login" />);
+      fireEvent.change(screen.getByLabelText("Email"), { target: { value: "student@example.com" } });
+      fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "any-password" } });
+      fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Não foi possível concluir a operação. Tente novamente.",
+      );
+    });
+  });
+
   describe("AA-010 — erros acessíveis por campo", () => {
     it("rejects an email with an empty domain part such as consecutive dots", () => {
       expect(

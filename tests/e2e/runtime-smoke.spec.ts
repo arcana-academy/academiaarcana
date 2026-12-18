@@ -10,6 +10,18 @@ test.describe("runtime smoke routes", () => {
     // Feedback is persisted against an authenticated owner, so the form must not
     // be reachable anonymously.
     "/feedback",
+    // Design-system previews that require a session.
+    "/design-system/eventos",
+    "/design-system/portais",
+    "/design-system/portais/professor/turmas/turma-a",
+    "/design-system/temas-fixos",
+    // Study tools gated by the proxy (AA-ENG-001 D-06).
+    "/comparar-conceitos",
+    "/lacunas-estudo",
+    "/ordenar-estudo",
+    "/revisoes",
+    "/roteiro-estudo",
+    "/sessao-revisao",
   ] as const;
 
   for (const route of publicRoutes) {

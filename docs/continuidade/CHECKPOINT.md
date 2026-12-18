@@ -1177,3 +1177,209 @@
 - **Pendências:** decisões da Fundadora sobre os achados de LGPD, título da página inicial, dados estruturados (depois do logo), plano do Render; teste com leitor de tela real.
 - **Rollback:** reverter o commit deste lote (só documentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — Missão de engenharia AA-PROMPT-MESTRE-ENG-001: reconhecimento, inventário e lote 1 (local)
+
+- [REPO, 17/12/2026] **Base:** `main` `4f86755`; branch local `claude/gracious-hopper-qlu350`. **Nada foi gravado no GitHub** (sem commit, push, PR, merge, deploy, migração, Render ou Supabase).
+- [DOC, 17/12/2026] **Autorização:** prompt mestre AA-PROMPT-MESTRE-ENG-001 V1.0 (investigar, corrigir e testar em ambiente isolado; commit remoto, merge e deploy exigem autorização específica). Custo incremental pago: `R$ 0,00`.
+- [REPO] **Entregável:** `docs/engineering/AA-ENG-001-MISSAO-INICIAL-2026-12-17.md` (inventário dos 30 módulos, rotas, diagnóstico D-01…D-09, plano e pendências).
+- [REPO] **Correção de registro:** a pendência "AA-008: nova tentativa depois de conflito apaga o aviso" (registro de 05/12) já está corrigida no `main` (`conflictOpen`, PR #920).
+- [REPO] **Lote 1 (local):** `src/app/configuracoes/page.tsx` (link real "Alterar senha" → `/redefinir-senha`; Asana dentro da seção Integrações; link "Ver todas as integrações" → `/integracoes`), `page.test.tsx` (+2 testes) e `src/app/arcana-visual-approved.css` (seção com dois cartões empilhados). `/feedback` **não** foi ligado: retenção não ratificada (GAP-PRIV-588).
+- [EXEC, 17/12/2026] **Testes (Node 24.24.0):** linha de base antes da mudança — typecheck OK, lint OK, `npm test` 327/2351, `test:a11y` 10/55. Depois — typecheck OK, lint OK, `npm test` 327/2353 (2 testes novos falharam antes da correção), `test:a11y` 10/55, `npm run build` OK em ambiente limpo com valores públicos sintéticos (guarda P0 #536 PASS). `npm run test:e2e` e conferência visual: não executados.
+- [DOC, 17/12/2026] **Autorização posterior da Fundadora:** "Autorizo o PR rascunho" — commit, push na branch `claude/gracious-hopper-qlu350` e PR em rascunho `[DRAFT/NO-GO]` deste lote. Merge e deploy **não** autorizados.
+- [REPO, 17/12/2026] PR rascunho #965 aberto; CI do commit `d0be8f3`: 16 verificações aprovadas, DeepSource JavaScript com 3 apontamentos introduzidos (JS-0116 mock `async` sem `await` no teste; JS-0415 aninhamento JSX de 6 níveis; JS-D1001 falta de comentário em `ConfiguracoesPage`), informados pela Fundadora a partir do painel. Corrigidos no mesmo PR (ações de segurança extraídas para `SecurityActions`, mock com `Promise.resolve`, comentário de documentação). Reexecutados localmente: typecheck OK, lint OK, `npm test` 327/2353 OK, `test:a11y` 10/55 OK. Build não reexecutado (mudança sem efeito de build; fica a cargo da CI).
+- [REPO, 17/12/2026] Commit `3936fd9`: DeepSource JavaScript ainda falho (detalhe fora do alcance desta sessão). Extraídas também as amostras de tom (`ThemeSwatches`), único trecho restante com 6 níveis de JSX (pré-existente, atribuído ao PR por estar na mesma função). Reexecutados: typecheck OK, lint OK, `npm test` 327/2353 OK, `test:a11y` 10/55 OK.
+- [REPO, 17/12/2026] Commit `b0ba097`: DeepSource JavaScript ainda falho com 1 apontamento (JS-0415, 5 níveis; limite efetivo 4), informado pela Fundadora via painel. Cada seção de Configurações virou componente próprio (`AppearanceGroup`, `AccessibilityGroup`, `AccountGroup`, `SecurityGroup`, `IntegrationsGroup`); HTML renderizado inalterado, profundidade máxima 3. Reexecutados: typecheck OK, lint OK, `npm test` 327/2353 OK, `test:a11y` 10/55 OK.
+- **Pendências:** CI do PR em rascunho; merge e publicação só com autorização; conferir no Supabase (só leitura) se a troca segura de senha exige reautenticação [UNKNOWN]; especificações aprovadas dos módulos ausentes (Grande Átrio, Biblioteca, Notificações, Cursos/Trilhas, Administração, Ajuda) não encontradas no repositório.
+- **Rollback:** descartar as alterações locais dos 3 arquivos.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, #536, #594, #595, AA-011 `HOLD`, TAR-17, EMG-04, EMG-05, APR-07, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — lote D-06 (rotas de estudo na lista de rotas privadas do proxy)
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Seguir para D-06" (lote separado do PR `#965`). Merge e deploy **não** autorizados. Custo incremental pago: R$ 0,00.
+- [REPO, 17/12/2026] **Base:** `main` = `4f86755`. Ramo local `claude/d06-rotas-privadas`. O diagnóstico D-06 está em `docs/engineering/AA-ENG-001-MISSAO-INICIAL-2026-12-17.md` (ramo do PR `#965`).
+- [REPO, 17/12/2026] **Problema:** `/comparar-conceitos`, `/lacunas-estudo`, `/ordenar-estudo`, `/revisoes`, `/roteiro-estudo` e `/sessao-revisao` já exigem login na própria página (`requireAuthenticatedUser()`), mas não estavam em `PRIVATE_ROUTE_PREFIXES`. Por isso o proxy não respondia com redirecionamento antes de a página começar a ser enviada (camada de defesa a menos).
+- [REPO, 17/12/2026] **Arquivos alterados:**
+  - `src/lib/security/private-routes.ts`: as 6 rotas incluídas, com comentário;
+  - `src/lib/security/private-routes.test.ts`: novo teste para as 6 rotas, as subpáginas, a barra final e nomes parecidos que devem continuar públicos;
+  - `tests/e2e/runtime-smoke.spec.ts`: as 6 rotas incluídas na verificação de navegador "anônimo recebe 307 para `/login`";
+  - este registro.
+- [EXEC, 17/12/2026] **Verificações locais:**
+  - o novo teste falhou antes da correção (1 falha / 7 aprovados) e passou depois;
+  - `npm run typecheck` OK; `npm run lint` OK;
+  - `npm test` 327 arquivos / 2354 testes aprovados; `npm run test:a11y` 10 / 55 aprovados;
+  - `npm run build` OK em ambiente limpo, com valores sintéticos do Supabase;
+  - `next start` local sem sessão: as 6 rotas responderam `307` → `/login`, e `/` e `/login` responderam `200`.
+  - `npm run test:e2e` não executado localmente (fica a cargo da CI).
+- [REPO, 17/12/2026] **Achado para lote futuro (não alterado):** páginas em `/design-system/eventos`, `/design-system/portais`, `/design-system/portais/professor/turmas` (e `turma-a`) e `/design-system/temas-fixos` também chamam `requireAuthenticatedUser()`, mas `/design-system` é rota pública por teste. A Fundadora precisa decidir se essas subpáginas devem ser privadas no proxy.
+- **Rollback:** reverter o commit deste lote. Ele só antecipa o redirecionamento de rotas que já eram protegidas; não mexe em dados, permissões ou contratos.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — merge de `#965` e `#966` e publicação no Render
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Autorizado", confirmada no alcance "Mesclar #965 e #966 e publicar". Custo incremental pago: R$ 0,00 (serviço no plano gratuito, deploy manual).
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#965` com CI toda aprovada no head `e901136`, tirado do rascunho e mesclado por squash: `main` = `0a15461bd1db9133938adb44027a5110edb5e8f1` (base anterior `4f86755`).
+- [REPO, GitHub, 17/12/2026] **Ajuste antes do segundo merge:** o ramo do `#966` recebeu o novo `main` (commit `1cf36f3`). O conflito no CHECKPOINT foi resolvido mantendo as duas entradas, primeiro a do lote 1 e depois a do D-06.
+  - Verificação local com o código combinado: typecheck OK; lint OK; `npm test` 327 arquivos / 2354 testes; `npm run test:a11y` 10 / 55.
+  - CI no head `1cf36f3`: toda aprovada. Aevral ficou neutro só porque o trecho novo era documentação; a revisão de código anterior continua valendo.
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#966` tirado do rascunho e mesclado por squash: `main` = `5977b43fdb969a48ab2543f0881087b676521d67`.
+- [WEB, Render, 17/12/2026] **Ação externa:** deploy manual `dep-dci3osuc6qcc73ck8ckg` do serviço `srv-dauor697lnhs739cicag`, commit `5977b43`, ativo às 19:49 UTC.
+- [WEB, 17/12/2026] **Conferência no ar, sem sessão:**
+  - `/`, `/login` e `/cadastro` responderam `200`;
+  - `/santuario`, `/configuracoes` e as 6 rotas do D-06 responderam `307` → `/login`;
+  - `/api/health` respondeu `200`.
+- **Pendências:**
+  - conferência visual de `/configuracoes` logado (não feita: exige conta real);
+  - decidir se as subpáginas protegidas de `/design-system` devem entrar no proxy;
+  - D-09 (troca de senha com reautenticação no Supabase, [UNKNOWN]);
+  - GAP-PRIV-588;
+  - módulos MISSING que dependem de especificação aprovada;
+  - a ECC Tools continua sem permissão para publicar o próprio resultado no GitHub (ajuste administrativo, não alterado).
+- **Rollback:** reverter `5977b43` e/ou `0a15461` em novo PR e publicar de novo no Render.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — merge do registro `#967`
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Pode fazer", em resposta ao pedido de nova autorização para mesclar o `#967`. Custo incremental pago: R$ 0,00.
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#967` (só documentação) com CI toda aprovada no head `605ca60`; Aevral neutro por ser só documentação. Tirado do rascunho e mesclado por squash: `main` = `fb3db88d76dbf654474251be444eff08057a1205`.
+- [REPO, 17/12/2026] Sem publicação no Render: o PR não mudou código.
+
+## 17/12/2026 — lote "Rotas do design system" (prévias protegidas na lista do proxy)
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Rotas do design system". Envio, PR, merge e deploy **não** autorizados ainda. Custo incremental pago: R$ 0,00.
+- [REPO, 17/12/2026] **Base:** `main` = `fb3db88`. Ramo local `claude/design-system-rotas`.
+- [REPO, 17/12/2026] **Escopo:** as prévias `/design-system/eventos`, `/design-system/portais` (com `professor/turmas` e `turma-a`) e `/design-system/temas-fixos` já exigem login na própria página. Elas entram em `PRIVATE_ROUTE_PREFIXES`. A vitrine `/design-system`, os pilotos (`/design-system/pilots/*`) e `/design-system/proofs` continuam públicos, porque os testes de navegador do design system os abrem sem sessão.
+- [EXEC, 17/12/2026] **Comportamento anterior medido** (build do `main` `fb3db88`, sem sessão): as três prévias já respondiam `307` → `/login`. Como não têm tela de carregamento, o redirecionamento da própria página já chegava antes do envio. **Não havia brecha aberta.** O ganho é de defesa em profundidade:
+  - o proxy barra o pedido antes de a página ser montada no servidor;
+  - a proteção continua valendo se alguém criar uma tela de carregamento nessas rotas no futuro.
+- [REPO, 17/12/2026] **Arquivos alterados:**
+  - `src/lib/security/private-routes.ts`: três prefixos novos, com comentário;
+  - `src/lib/security/private-routes.test.ts`: novo teste para as prévias protegidas (com subpáginas e barra final) e para as páginas que devem continuar públicas, incluindo nomes parecidos (`/design-system/eventos-publicos`, `/design-system/portal`);
+  - `tests/e2e/runtime-smoke.spec.ts`: quatro prévias incluídas na verificação "anônimo recebe 307 para `/login`";
+  - este registro.
+- [EXEC, 17/12/2026] **Verificações locais:**
+  - o novo teste falhou antes da correção (1 falha / 8 aprovados) e passou depois (9 / 9);
+  - `npm run typecheck` OK; `npm run lint` OK;
+  - `npm test` 327 arquivos / 2355 testes aprovados; `npm run test:a11y` 10 / 55 aprovados;
+  - `npm run build` OK em ambiente limpo, com valores sintéticos do Supabase;
+  - `next start` local sem sessão: as 5 prévias responderam `307` → `/login`; `/design-system`, `/design-system/pilots/cronograma`, `/design-system/proofs`, `/` e `/login` responderam `200`.
+  - `npm run test:e2e` não executado localmente (fica a cargo da CI).
+- **Rollback:** reverter o commit deste lote. Ele só adiciona uma camada de redirecionamento a rotas que já eram protegidas; não mexe em dados, permissões ou contratos.
+- **Próximo passo:** com autorização, enviar o ramo e abrir PR rascunho `[DRAFT/NO-GO]`.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — merge de `#968` e publicação no Render
+
+- [DOC, 17/12/2026] **Autorizações da Fundadora:** "Enviar e abrir PR" (ramo `claude/design-system-rotas`, PR rascunho `#968`), depois "Pode fazer" (merge do `#968`) e "Publicar no Render". Custo incremental pago: R$ 0,00 (plano gratuito, deploy manual).
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#968` com as 18 verificações concluídas sem falha no head `1c16068`.
+  - Aevral: nenhum achado de segurança. DeepSource: nota A em tudo. ECC Tools: 2 aprovadas e 2 neutras (avisos genéricos).
+  - Tirado do rascunho e mesclado por squash: `main` = `5d387fc855fc5f9a3c9a256088312e935600e9ea`.
+- [WEB, Render, 17/12/2026] **Ação externa:** deploy manual `dep-dci4f43l550s73ek7qfg` do serviço `srv-dauor697lnhs739cicag`, commit `5d387fc`, ativo às 20:37 UTC.
+- [WEB, 17/12/2026] **Conferência no ar, sem sessão:**
+  - as 5 prévias protegidas do design system responderam `307` → `/login`;
+  - `/design-system`, `/design-system/pilots/cronograma`, `/design-system/proofs`, `/`, `/login`, `/cadastro` e `/api/health` responderam `200`;
+  - `/santuario` e `/revisoes` continuam `307` → `/login`.
+- **Pendências:**
+  - D-09 (troca de senha com reautenticação no Supabase, [UNKNOWN]);
+  - GAP-PRIV-588;
+  - classes CSS sem estilo;
+  - conferência visual de `/configuracoes` logado (exige conta real);
+  - módulos MISSING que dependem de especificação aprovada.
+- **Rollback:** reverter `5d387fc` em novo PR e publicar de novo no Render.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 17/12/2026 — merge do registro `#969`
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Pode fazer" (merge do `#969`). Custo incremental pago: R$ 0,00.
+- [REPO, GitHub, 17/12/2026] **Ação externa:** `#969` (só documentação) com as 17 verificações concluídas sem falha no head `a242aac`; Aevral neutro por ser só documentação. Mesclado por squash: `main` = `794a93b713ef81ac6389b851142698a99a5e1ff9`. Sem publicação no Render (nenhum código mudou).
+
+## 17/12/2026 — lote D-09 (mensagens claras quando o Supabase recusa a troca de senha)
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "D-09 troca de senha". Envio, PR, merge e deploy **não** autorizados ainda. Custo incremental pago: R$ 0,00.
+- [REPO, 17/12/2026] **Base:** `main` = `794a93b`. Ramo local `claude/d09-troca-senha`.
+- [WEB, Context7 / código do Supabase Auth, 17/12/2026] **Fato verificado:** a troca de senha (`updateUser({ password })`) pode ser recusada com códigos próprios:
+  - `reauthentication_needed`: opção de reautenticação ligada e sessão com mais de 24 h;
+  - `current_password_required` / `current_password_mismatch`: opção "exigir senha atual" ligada (o fluxo de recuperação por e-mail fica isento);
+  - `same_password`; `weak_password`; `insufficient_aal` (só com verificação em duas etapas, que o projeto não usa).
+- [REPO, 17/12/2026] **Problema:** `AuthForm` mostrava a mesma mensagem genérica para todos esses casos. A pessoa não sabia o que fazer.
+- [UNKNOWN, 17/12/2026] **Ainda não verificado:** se essas opções estão ligadas no projeto Supabase de produção. `supabase/config.toml` não as define (valores padrão locais). Conferir exige acesso de leitura ao painel do Supabase (Authentication → configurações de senha), que fica com a Fundadora. A correção funciona com as opções ligadas ou desligadas.
+- [REPO, 17/12/2026] **Arquivos alterados:**
+  - `src/components/auth/AuthForm.tsx`: só no modo "Definir nova senha", os códigos acima ganham mensagens próprias em português. Qualquer outro erro continua genérico. O texto do servidor nunca é mostrado.
+  - `src/components/auth/AuthForm.test.tsx`: 9 testes novos, entre eles um que garante que o login continua com mensagem genérica (não revela motivo de recusa).
+  - este registro.
+- [EXEC, 17/12/2026] **Verificações locais:**
+  - 6 dos testes novos falharam antes da correção; os 2 de proteção já passavam; depois da correção, 39 / 39 no arquivo;
+  - `npm run typecheck` OK; `npm run lint` OK;
+  - `npm test` 327 arquivos / 2363 testes aprovados; `npm run test:a11y` 10 / 63 aprovados;
+  - `npm run build` OK em ambiente limpo, com valores sintéticos; guarda P0 #536 PASS.
+  - Não executado: `npm run test:e2e` (CI) e teste real de troca de senha (exige conta real).
+- **Rollback:** reverter o commit deste lote. Só muda textos de erro de uma tela; não mexe em dados, permissões ou configuração do Supabase.
+- **Próximo passo:** com autorização, enviar o ramo e abrir PR rascunho `[DRAFT/NO-GO]`. Separadamente, a Fundadora pode conferir no painel as opções de troca segura de senha.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+- [WEB, 17/12/2026] **Ajuste no PR #970 após a CI:** o DeepSource reprovou dois analisadores.
+  - JavaScript: dois avisos menores na função nova (complexidade 6 e falta de comentário de documentação). A função foi simplificada: a tabela de códigos virou um `Map` e ganhou um comentário explicando o que faz.
+  - Secrets: reprovado sem detalhe visível no GitHub. O painel do DeepSource exige login, e não acessei. Não há segredo real no PR: só códigos de erro públicos do Supabase e senhas sintéticas de teste. A troca para `Map` remove os pares `..._password: "texto"`, que são o provável gatilho. Isso não foi confirmado.
+  - [EXEC] Verificações locais, refeitas depois do ajuste:
+    - testes do formulário: 39 / 39;
+    - `npm run typecheck` OK; ESLint OK;
+    - `npm test`: 327 arquivos / 2363 testes;
+    - `npm run test:a11y`: 10 / 63.
+
+## 17/12/2026 — merge de `#970` (D-09) e publicação no Render
+
+- [DOC, 17/12/2026] **Autorização da Fundadora:** "Mesclar e publicar" (merge do `#970` e deploy no Render). Custo incremental pago: R$ 0,00.
+- [WEB, 17/12/2026] **CI antes do merge, no commit `8b065fa`:** todas as verificações concluídas sem falha.
+  - DeepSource com nota A: JavaScript, SQL e Secrets aprovados. A análise Secrets tinha reprovado no commit anterior e passou depois da troca para `Map`. Isso reforça a hipótese registrada no lote D-09, mas o motivo exato não foi visto: o painel do DeepSource exige login.
+  - ECC Tools "Security Evidence" continua com `action_required`: heurística por caminho de arquivo, não publicada como verificação do GitHub e sem bloqueio. Decisão da Fundadora mantida em aberto.
+- [WEB, 17/12/2026 22:13 UTC] **Ações externas, na ordem:**
+  - PR tirado do rascunho.
+  - Primeira tentativa de merge recusada: a regra do repositório exige resolver as conversas.
+  - Duas conversas do DeepSource marcadas como resolvidas (complexidade e falta de comentário de documentação). As duas tinham sido corrigidas no commit `8b065fa` e a reanálise do DeepSource passou.
+  - Merge por squash: `main` = `42f3b7d2ffb4d556c4e11c396c28ac87f777cdda`.
+- [WEB, 17/12/2026 22:21 UTC] **Deploy no Render iniciado:** `dep-dci60suq1p3s73d27hcg`, commit `42f3b7d`, serviço `srv-dauor697lnhs739cicag`.
+- [WEB, 17/12/2026 22:23 UTC] **Deploy no ar:** `dep-dci60suq1p3s73d27hcg` com status `live`; `/api/health` informa a revisão `42f3b7d2ffb4d556c4e11c396c28ac87f777cdda`.
+- [EXEC, 17/12/2026] **Conferência no site publicado:**
+  - abrem normalmente (200): `/`, `/login`, `/cadastro`, `/api/health`;
+  - mandam para o login quem não entrou (307 → `/login`): `/santuario`, `/configuracoes`, `/design-system/eventos`.
+  - Não testado: uma troca de senha real. Exige uma conta real.
+- **Pendências:**
+  - conferir no painel do Supabase as opções de troca segura de senha (D-09, [UNKNOWN]);
+  - decidir sobre o alerta do ECC Tools.
+  - Próximos lotes, cada um com autorização própria: GAP-PRIV-588; classes CSS sem estilo (D-08).
+- **Rollback:**
+  - código: reverter o commit `42f3b7d` no `main`;
+  - site: publicar de novo no Render a revisão anterior.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 18/12/2026 — merge de `#971` e lote "Teste do Santuário" (seção Progresso duplicada)
+
+- [DOC, 18/12/2026] **Autorizações da Fundadora, cada uma para o seu passo:** "Rodar o teste de novo" (só o job que falhou no `#971`); "Mesclar o PR 971"; "Teste do Santuário" (investigar e propor correção); "Teste mais o diagnóstico" (aplicar a correção); "Enviar e abrir PR" (este lote). Custo incremental pago: R$ 0,00.
+- [WEB, 18/12/2026 11:05 UTC] **Nova tentativa só do job que falhou no `#971`** (run `50175109979`, tentativa 2): passou às 11:08 UTC.
+- [WEB, 18/12/2026 11:13 UTC] **Merge do `#971`:** PR tirado do rascunho e mesclado por squash; `main` = `b264e683e060ec534f541ddf06bf690ae02f0d66`. Só documentação: nada publicado no Render; o site continua em `42f3b7d`.
+- **Investigação da falha** ("Isolated two-account Auth and RLS exercise", `tests/e2e/grimoires-workspace.spec.ts`):
+  - [WEB] No log do job `154733088854`, o seletor `[aria-labelledby="sanctuary-progress"]` achou duas seções: uma **escondida** (fora da árvore de acessibilidade) e outra visível, com o número certo. Falhou nas 3 tentativas daquela execução; passou na nova tentativa e nas cerca de 40 execuções recentes do mesmo job.
+  - [REPO] O código só desenha essa seção em um lugar (`SanctuaryProgress`, usado uma vez em `Sanctuary`).
+  - [EXEC] Descartado: bloqueio de scripts pela CSP. Em build local de produção com dados sintéticos, todos os scripts saem com `nonce`, inclusive os de carregamento em partes; uma página temporária com `Suspense` lento (já apagada) mostrou uma só seção em 5 carregamentos no Chromium, sem aviso de CSP.
+  - [UNKNOWN] Causa exata da cópia escondida. Não reproduzida: o teste precisa do Supabase local (Docker), indisponível neste ambiente.
+- **Mudança** (só `tests/e2e/grimoires-workspace.spec.ts`; o código do site não muda):
+  - o teste procura a seção pelo papel acessível (`region` com nome "Progresso"), como o usuário e o leitor de tela a percebem; a conferência "1 de 1 páginas concluídas" continua igual;
+  - diagnóstico: se houver mais de uma seção, o teste registra (anotação e log `[AA-SANCTUARY-PROGRESS]`) se cada cópia está visível, o ancestral `hidden` e um caminho curto de ancestrais. Só estrutura, sem texto nem dados de usuário.
+- [EXEC, 18/12/2026] **Testes executados:**
+  - página simulada com uma cópia escondida: o novo localizador acha só a visível; o diagnóstico aponta a escondida (`div#S:0`);
+  - `npm run typecheck` OK; ESLint do arquivo OK; `npx playwright test --list` lista os 2 testes do arquivo;
+  - `npm test` 327 arquivos / 2363 testes; `npm run test:a11y` 10 / 63.
+  - Não executado localmente: o teste de ponta a ponta com Supabase local (fica a cargo da CI).
+- [WEB, 18/12/2026] **CI do PR `#972` (commit `ea005ff`):** o teste com duas contas passou (14/14, sem linha `[AA-SANCTUARY-PROGRESS]`: a cópia escondida não apareceu nesta execução). O DeepSource JavaScript reprovou por dois avisos menores na função de diagnóstico: complexidade e declaração de função no escopo do arquivo.
+- **Ajuste autorizado pela Fundadora ("Enviar ajuste ao PR", 18/12/2026):** a função de diagnóstico virou constante com três auxiliares pequenos, e grava as mesmas informações. [EXEC] ESLint do arquivo e `npm run typecheck` OK; página simulada: 1 região "Progresso", e a cópia escondida foi apontada em `div#S:0`.
+- **Rollback:** reverter o commit deste lote. Só muda um teste.
+- **Pendências:** quando o diagnóstico registrar uma ocorrência, investigar a origem da cópia escondida; decidir sobre o alerta do ECC Tools; conferir no painel do Supabase as opções de troca segura de senha (D-09); próximos lotes: GAP-PRIV-588, D-08.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 18/12/2026 — merge de `#972` (teste do Santuário)
+
+- **Autorizações da Fundadora (nesta ordem):** "Enviar ajuste ao PR"; "Aceitar como antigo" (para a reprovação restante do DeepSource); "Mesclar o PR 972"; "Enviar PR do registro" (este PR).
+- [WEB, 18/12/2026] **CI do commit final `a75ab99`:** 15 verificações passaram e 2 foram puladas de propósito (CodeRabbit, que é pago, e Supabase Preview). O teste com duas contas passou (14/14), sem a linha `[AA-SANCTUARY-PROGRESS]`.
+- [WEB, 18/12/2026] **DeepSource JavaScript:** os dois apontamentos do diagnóstico sumiram (nota geral de B para A), mas a análise ainda reprova por problemas fora das linhas alteradas. Esses problemas só aparecem no painel do DeepSource, bloqueado pela rede desta sessão; quais são é [UNKNOWN]. O `#900`, que também mexeu neste arquivo, teve a mesma reprovação. A Fundadora decidiu tratar isso como **pendência antiga** do arquivo, sem correção às cegas.
+- [WEB, 18/12/2026] **Merge:** o PR saiu do modo rascunho. As duas conversas antigas do DeepSource, já corrigidas pelo ajuste, foram resolvidas, porque o repositório exige conversas resolvidas antes do merge. O merge foi feito por squash às 11:59:57 UTC; o `main` passou a `ab7120fb3f764fea227d96786017a85eac46cbbf`. **Sem deploy no Render.**
+- **Pendências:** ler no painel do DeepSource os problemas antigos de `tests/e2e/grimoires-workspace.spec.ts` (se a Fundadora quiser corrigi-los, em lote próprio); investigar a cópia escondida quando o diagnóstico registrar uma ocorrência; decidir sobre o alerta do ECC Tools; D-09 (painel do Supabase); GAP-PRIV-588; D-08; publicar no Render somente com autorização.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.

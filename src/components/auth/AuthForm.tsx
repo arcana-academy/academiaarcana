@@ -29,6 +29,38 @@ const COPY: Record<AuthMode, { title: string; submit: string }> = {
 const GENERIC_AUTH_ERROR =
   "Não foi possível concluir a operação. Tente novamente.";
 
+// Supabase Auth refuses a password change for a few known reasons, each with
+// its own error code (AA-ENG-001 D-09). Only the password-change form explains
+// them: the person is already signed in, so naming the reason reveals nothing
+// about other accounts. Every other failure keeps the generic message.
+const RECENT_SESSION_ERROR =
+  "Por segurança, a troca de senha exige um acesso recente. Saia e entre de novo na sua conta, ou use “Esqueci minha senha” na tela de entrada para receber um link por e-mail, e tente outra vez.";
+
+const SAME_PASSWORD_ERROR = "A nova senha precisa ser diferente da senha atual.";
+
+const WEAK_PASSWORD_ERROR =
+  "Essa senha não atende às regras de segurança. Use uma senha mais longa, misturando letras, números e símbolos.";
+
+// Supabase Auth error code → message shown on the password-change form.
+const UPDATE_PASSWORD_ERRORS: ReadonlyMap<string, string> = new Map([
+  ["reauthentication_needed", RECENT_SESSION_ERROR],
+  ["reauthentication_not_valid", RECENT_SESSION_ERROR],
+  ["current_password_required", RECENT_SESSION_ERROR],
+  ["current_password_mismatch", RECENT_SESSION_ERROR],
+  ["same_password", SAME_PASSWORD_ERROR],
+  ["weak_password", WEAK_PASSWORD_ERROR],
+]);
+
+/**
+ * Picks the message for a refused password change from the Supabase error
+ * `code`. Unknown codes, a missing code or a non-object error fall back to the
+ * generic message, so no raw server text ever reaches the screen.
+ */
+function updatePasswordErrorMessage(error: unknown): string {
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return UPDATE_PASSWORD_ERRORS.get(String(code)) ?? GENERIC_AUTH_ERROR;
+}
+
 const MIN_PASSWORD_LENGTH = 8;
 
 const PASSWORD_TOO_SHORT_ERROR =
@@ -276,7 +308,9 @@ export function AuthForm({ mode }: AuthFormProps) {
         const { error } = await supabase.auth.updateUser({ password });
 
         if (error) {
-          throw error;
+          setStatus("error");
+          setMessage(updatePasswordErrorMessage(error));
+          return;
         }
 
         setStatus("success");

@@ -48,6 +48,58 @@ describe("isPrivateRoutePath", () => {
     ).toBe(true);
   });
 
+  it("gates the study-tool routes whose pages already require a session", () => {
+    const studyRoutes = [
+      "/comparar-conceitos",
+      "/lacunas-estudo",
+      "/ordenar-estudo",
+      "/revisoes",
+      "/roteiro-estudo",
+      "/sessao-revisao",
+    ];
+
+    for (const route of studyRoutes) {
+      expect(isPrivateRoutePath(route), route).toBe(true);
+      expect(isPrivateRoutePath(`${route}/`), `${route}/`).toBe(true);
+      expect(isPrivateRoutePath(`${route}/detalhe`), `${route}/detalhe`).toBe(true);
+    }
+
+    for (const lookAlike of ["/revisoes-publicas", "/sessao-revisaox", "/roteiro"]) {
+      expect(isPrivateRoutePath(lookAlike), lookAlike).toBe(false);
+    }
+  });
+
+  it("gates only the design-system previews whose pages already require a session", () => {
+    const gatedPreviews = [
+      "/design-system/eventos",
+      "/design-system/portais",
+      "/design-system/portais/professor/turmas",
+      "/design-system/portais/professor/turmas/turma-a",
+      "/design-system/temas-fixos",
+    ];
+
+    for (const route of gatedPreviews) {
+      expect(isPrivateRoutePath(route), route).toBe(true);
+      expect(isPrivateRoutePath(`${route}/`), `${route}/`).toBe(true);
+    }
+
+    // The showcase, pilots and proofs stay public: the design-system e2e
+    // suites open them without a session.
+    for (const publicPreview of [
+      "/design-system",
+      "/design-system/",
+      "/design-system/pilots/cronograma",
+      "/design-system/pilots/focus",
+      "/design-system/pilots/mvp",
+      "/design-system/pilots/statistics",
+      "/design-system/proofs",
+      "/design-system/eventos-publicos",
+      "/design-system/portal",
+    ]) {
+      expect(isPrivateRoutePath(publicPreview), publicPreview).toBe(false);
+    }
+  });
+
   it("leaves the login redirect target reachable", () => {
     expect(isPrivateRoutePath(LOGIN_PATH)).toBe(false);
     expect(LOGIN_PATH).toBe("/login");
