@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   HONEYBADGER_BREADCRUMBS,
   HONEYBADGER_FILTERS,
-} from './honeybadger.privacy.mjs'
+} from './honeybadger.privacy.cjs'
 
 const mocks = vi.hoisted(() => ({
   beforeNotify: vi.fn(),

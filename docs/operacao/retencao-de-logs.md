@@ -29,7 +29,7 @@ Código: `src/proxy.ts`, `src/lib/observability/request-id.ts` e `src/instrument
 
 ## 3. Honeybadger: filtros prontos, envio não ligado
 
-- [REPO] Os três arquivos `honeybadger.*.config.js` agora usam os filtros de `honeybadger.privacy.mjs`: senha, token, segredo, autorização, cookie, chave de API, e-mail, CPF, telefone e data de nascimento são trocados por `[FILTERED]`. O rastro de cliques e do console foi desligado. Teste com dados sintéticos: `honeybadger.privacy.test.ts`.
+- [REPO] Os três arquivos `honeybadger.*.config.js` agora usam os filtros de `honeybadger.privacy.cjs`: senha, token, segredo, autorização, cookie, chave de API, e-mail, CPF, telefone e data de nascimento são trocados por `[FILTERED]`. O rastro de cliques e do console foi desligado. Teste com dados sintéticos: `honeybadger.privacy.test.ts`.
 - [REPO] **Achado:** com a versão instalada (`@honeybadger-io/nextjs` 6.x), esses arquivos de configuração não são carregados automaticamente. O pacote passou a usar `instrumentation.ts` e `instrumentation-client.ts`, e o projeto não registra o Honeybadger em nenhum dos dois. Na prática, hoje **nenhum erro sai do site para o Honeybadger**. Isso foi inferido lendo o código instalado; não foi conferido em produção.
 - Religar o envio manda dados de erro para um serviço de terceiros. Isso pede uma decisão de LGPD da Fundadora e não foi feito neste lote.
 

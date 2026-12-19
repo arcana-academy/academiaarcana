@@ -1,6 +1,6 @@
 import { Honeybadger } from '@honeybadger-io/react'
 
-import { HONEYBADGER_BREADCRUMBS, HONEYBADGER_FILTERS } from './honeybadger.privacy.mjs'
+import { HONEYBADGER_BREADCRUMBS, HONEYBADGER_FILTERS } from './honeybadger.privacy.cjs'
 
 export const config = {
   apiKey: process.env.NEXT_PUBLIC_HONEYBADGER_API_KEY,

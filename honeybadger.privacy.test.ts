@@ -5,7 +5,7 @@ import {
   HONEYBADGER_BREADCRUMBS,
   HONEYBADGER_FILTERS,
   // @ts-expect-error The privacy settings are intentionally authored as JavaScript.
-} from "./honeybadger.privacy.mjs";
+} from "./honeybadger.privacy.cjs";
 
 // Synthetic data only: none of these values belong to a real person or key.
 const syntheticNotice = {

@@ -1688,3 +1688,25 @@
   - fazer um disparo de teste com `alvo = teste-falha`;
   - registrar um mês de série;
   - criar os rótulos `incidente` e `publicacao`.
+
+## 19/12/2026 — Etapa 5, L4 (ajuste): `honeybadger.privacy.mjs` vira `honeybadger.privacy.cjs`
+
+- **Main lido antes de gravar:** `9cfad976` [REPO, 19/12/2026]. Desde `b4873cbb` entrou a PR #977 (outra sessão): `.deepsource.toml` passou a excluir também `**/*.node-check.mjs`, mantendo `**/*.cjs`, e um comentário em `settle-page-save.ts`. O CHECKPOINT do `main` não mudou. O `main` foi mesclado nesta branch depois deste commit.
+- **Pedido da Fundadora:** "Você consegue corrigir tudo?". O ajuste vale para os alarmes que se repetem na PR #964.
+- **O que mudou:**
+  - A lista de privacidade do Honeybadger passou para o formato CommonJS (`exports.X = Object.freeze(...)`), com o mesmo conteúdo.
+  - O `.deepsource.toml` do repositório já exclui `**/*.cjs`, então o aviso de parsing do DeepSource em `honeybadger.privacy.mjs:10` deixa de aparecer.
+  - Referências atualizadas nos três `honeybadger.*.config.js`, nos testes, em `docs/operacao/retencao-de-logs.md` e na linha `GAP-F6-12`.
+  - Os registros antigos deste CHECKPOINT foram mantidos como estavam.
+- **Contrapartida:** o DeepSource deixa de analisar esse arquivo. O ESLint, o typecheck e os testes continuam cobrindo-o.
+- **Testes realmente executados [EXEC, 19/12/2026]:**
+  - `npm run typecheck` OK; `npm run lint` OK;
+  - `npm test`: 342 arquivos, 2466 testes OK (15 do Honeybadger);
+  - `npm run build` OK, com ambiente sem credenciais e valores públicos sintéticos;
+  - `import()` direto no Node de `honeybadger.browser.config.js`: 18 filtros, lista congelada;
+  - conferido que o Honeybadger não altera as listas recebidas (nenhum `push`/`splice` em `@honeybadger-io/core` e `js`).
+- **O que não dá para corrigir daqui:**
+  - "DeepSource: JavaScript" continua com falha geral. Ela vem de problemas fora desta PR, que só aparecem no painel do DeepSource, e o painel não é acessível desta sessão. A Fundadora precisa abrir o painel.
+  - "ECC Tools / PR Config Audit" continua acusando `restore-drill-schema.yml`. O workflow já usa o jeito recomendado: segredo só em `env` do passo, nunca impresso. Mudar o código para agradar a heurística não traria segurança a mais.
+  - Os avisos de recuo do DeepSource SQL em `aa_restore_leitura.sql` são só de estilo. O analisador de SQL passou.
+- **Custo:** R$ 0,00.
