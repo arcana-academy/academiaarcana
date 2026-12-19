@@ -36,9 +36,14 @@
 | GitHub Actions | R$ 0 | Executores padrão são gratuitos e ilimitados em repositório **público**. Se o repositório virar privado, refazer a conta (cota de US$ 12/mês do plano Free). |
 | Render (gratuito) | R$ 0 | São 750 h/mês somadas entre os serviços gratuitos do workspace. Ao esgotar, os serviços ficam suspensos até o dia 1º. A vigia de hora em hora deixa o site acordado cerca de 1/4 do tempo (perto de 190 h/mês), mais o tráfego real. |
 
-**Conferência que só a Fundadora pode fazer (painel do Render):**
-- quantos serviços gratuitos existem no workspace;
-- quantas horas já foram usadas no mês.
+**Conferência do Render (feita em 19/12/2026, só leitura, pela API do Render) [WEB]:**
+- O workspace `arcana.academy` tem 2 serviços, os dois no plano gratuito:
+  - `academiaarcana` (produção): ativo, com deploy automático desligado;
+  - `academiaarcana PR #850` (prévia antiga): suspenso pela usuária, então não gasta horas.
+- Com um só serviço ativo, o máximo possível num mês é 24 h × 31 dias = 744 h, abaixo das 750 h grátis. A vigia cabe mesmo que deixe o site acordado o mês inteiro, com intervalo de 60 ou de 30 minutos.
+- Cuidado: se a prévia da PR #850 for reativada, os dois serviços passam a dividir as 750 h, e aí a conta pode estourar. Ela deve continuar suspensa enquanto a vigia estiver ligada.
+- A API não mostra as horas já usadas no mês [UNKNOWN]. Pela conta acima, isso não muda a conclusão.
+- A vigia não dispara builds, então não gasta minutos de build.
 
 ## Como ensaiar o aviso sem tocar em produção
 

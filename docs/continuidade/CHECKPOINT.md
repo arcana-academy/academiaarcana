@@ -1713,3 +1713,19 @@
 - **CI do commit `c3f9b5fe` [WEB, 19/12/2026]:**
   - DeepSource: nenhum aviso novo em `honeybadger.privacy.cjs`. Os comentários sobre o arquivo de privacidade continuam presos ao commit antigo `759e540f`. SQL passou. JavaScript segue com a falha geral de antes, causada por problemas fora da PR que só aparecem no painel.
   - ECC Tools: 3 passaram, 2 neutros e o mesmo alarme falso do Config Audit em `restore-drill-schema.yml`. O Harness Audit não acusou nada em `uptime-check.yml`.
+
+## 19/12/2026 — Etapa 5, L3: conferência do Render (só leitura)
+
+- **Main lido antes de gravar:** `9cfad976` [REPO, 19/12/2026], sem mudança desde o merge `c3f9b5fe`.
+- **Pedido:** "Continuar". Próximo passo registrado: conferir o Render antes de escolher o intervalo da vigia.
+- **O que foi feito:** leitura pela API do Render (listar workspaces e serviços, ver os dois serviços). Nada foi alterado.
+- **Resultado [WEB, 19/12/2026]:**
+  - workspace `arcana.academy`, com 2 serviços no plano gratuito;
+  - `academiaarcana` (produção): ativo, deploy automático desligado, health check em `/api/health`;
+  - `academiaarcana PR #850` (prévia): suspensa pela usuária, sem gastar horas.
+- **Conclusão:** com um só serviço ativo, o máximo é 744 h/mês, abaixo das 750 h grátis. Tanto 60 quanto 30 minutos cabem no custo zero. As horas já usadas no mês não aparecem na API [UNKNOWN], o que não muda a conclusão.
+- **Risco anotado:** reativar a prévia da PR #850 faria os dois serviços dividirem as 750 h. Ela deve continuar suspensa com a vigia ligada.
+- **Arquivo alterado:** `docs/operacao/vigia-e-slo.md`, onde a conferência que dependia da Fundadora foi trocada pelo resultado.
+- **Testes:** só documentação; nenhum teste de código foi afetado.
+- **Custo:** R$ 0,00.
+- **Próximo passo (com o sim da Fundadora):** escolher o intervalo. O rascunho atual usa 60 minutos.
