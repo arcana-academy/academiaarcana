@@ -1284,3 +1284,11 @@
 - **Rollback:** reverter o commit deste lote (só CSS).
 - **Pendências:** ler no painel do DeepSource os problemas antigos de `tests/e2e/grimoires-workspace.spec.ts`; investigar a cópia escondida do Santuário se o diagnóstico registrar uma ocorrência; alerta do ECC Tools; D-09 (painel do Supabase); GAP-PRIV-588 (ratificação na issue `#588`); decidir se `AppShell`/`FeaturePage`, que não são usados, devem ser removidos.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 18/12/2026 — AA-CODEX-MISSAO-001 · Workspace · candidato local
+
+- [REPO] Base main be8eae27156536898be6a60376747f39627c1a5b. A Fundadora autorizou a continuidade isolada e reversível. Sem publicação ou alterações administrativas.
+- [EXEC] P1 em src/components/workspace/workspace-draft-store.ts e workspace-draft-store.test.ts. Apenas tentativas de saída em andamento aceitam resultados. Conflito de gravação anterior mantém as edições mais novas e sinaliza conflito para suspender o salvamento automático. Cinco casos novos.
+- [EXEC] Node 24.24.0 com node:test e assert, window sintética, sem navegador. Mesmos 14 casos na base (10 passaram, 4 falharam) e no candidato (14 passaram). Vitest, lint, typecheck, build, integração e E2E NOT_RUN neste lote. Próximo passo é validar com as dependências aprovadas, incluindo ProtectedSignOutForm e PageEditor, após conferir os três worktrees.
+- [REPO] REM-08.6 em leitura. Regra 28126449 ativa com seis verificações e zero aprovações obrigatórias. #534 e #537 abertas. [UNKNOWN] Permissões efetivas das instalações e alterações locais no Codespace.
+- [DOC] #536 P0 mantida como restrição apesar do estado closed no GitHub. #594/#595 OPEN/STOP, ACH-013 OPEN/HOLD, AA-011 HOLD, TAR-17 BLOCKED, EMG-04 HOLD, EMG-05 UNVERIFIED, QA oficial NOT_RUN, DRAFT/NO-GO. Custo incremental R$ 0,00.

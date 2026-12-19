@@ -9,13 +9,14 @@ import type {
   PageProgressStatus,
   PageMoveDirection,
   PageMoveResult,
-  PageSaveConflict,
+  PageSaveActionResult,
 } from "@/domains/learning";
 import { SupabasePageProgressRepository } from "@/infrastructure/supabase/learning/page-progress-repository";
 import { createChapterRepository } from "@/infrastructure/supabase/workspace/chapter-repository";
 import { createGrimoireRepository } from "@/infrastructure/supabase/workspace/grimoire-repository";
 import { createNotebookRepository } from "@/infrastructure/supabase/workspace/notebook-repository";
 import { createPageRepository } from "@/infrastructure/supabase/workspace/page-repository";
+import { settleWorkspacePageSave } from "@/application/learning/workspace/settle-page-save";
 import { createWorkspaceCreationRepository } from "@/infrastructure/supabase/workspace/workspace-creation-repository";
 import { requireAuthenticatedUser } from "@/lib/auth/require-authenticated-user";
 import { createClient } from "@/lib/supabase/server";
@@ -76,7 +77,7 @@ function isValidExpectedRevision(value: unknown): value is number {
  */
 export async function updateWorkspacePage(
   input: UpdatePageInput,
-): Promise<Page | PageSaveConflict> {
+): Promise<PageSaveActionResult> {
   await requireAuthenticatedUser();
 
   const title = input.title.trim();
@@ -88,27 +89,18 @@ export async function updateWorkspacePage(
     throw new Error("A versão da página não foi informada. Recarregue a página.");
   }
 
-  const supabase = await createClient();
-  const repository = createPageRepository(
-    supabase as unknown as RepositoryClient,
-  );
-
-  const result = await repository.updateIfRevision(
-    input.id,
-    input.expectedRevision,
-    {
+  // Only authentication and preflight validation can fail before the write.
+  // Transport, persistence and revalidation failures cannot prove the write
+  // did not land, so return a serializable unconfirmed outcome instead.
+  return settleWorkspacePageSave(input.id, input.expectedRevision, async () => {
+    const supabase = await createClient();
+    const repository = createPageRepository(supabase as unknown as RepositoryClient);
+    return repository.updateIfRevision(input.id, input.expectedRevision, {
       title,
       content: input.content,
       updatedAt: new Date().toISOString(),
-    },
-  );
-
-  if (result.status === "conflict") {
-    return result;
-  }
-
-  revalidateLearningViews("page-content-changed");
-  return result.page;
+    });
+  }, () => revalidateLearningViews("page-content-changed"));
 }
 
 /** Create an authenticated Workspace page at the end of its chapter. */

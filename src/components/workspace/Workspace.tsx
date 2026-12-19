@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Chapter, Grimoire, Notebook, Page, PageProgressStatus, PageSaveConflict, WorkspaceState } from "@/domains/learning";
+import type { Chapter, Grimoire, Notebook, Page, PageProgressStatus, PageSaveActionResult, WorkspaceState } from "@/domains/learning";
 import { PageEditor } from "./PageEditor";
 import type { WorkspaceDraftState } from "./PageEditor";
 import { PageFrameStyleView } from "./PageFrameStyleView";
@@ -43,7 +43,7 @@ type WorkspaceProps = {
     title: string;
     content: Page["content"];
     expectedRevision: number;
-  }) => Promise<Page | PageSaveConflict>;
+  }) => Promise<PageSaveActionResult>;
   pageProgressStatus?: PageProgressStatus;
   onSetPageProgress?: (status: PageProgressStatus) => Promise<void>;
 };

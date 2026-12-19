@@ -56,6 +56,31 @@ describe("tab-local scoped drafts", () => {
     expect(beginLogout("b", "session-b")).toBe(true);
   });
 
+  it("keeps a late save conflict on the newer draft without replacing its edits", () => {
+    setCurrentDraftContext("a", "session-a");
+    const newer = { ...draft("p1"), title: "Novo texto", revision: 2, saving: true };
+    publishTransientDraft("a", "session-a", newer);
+    publishTransientDraft("a", "session-a", { ...draft("p1"), saveStatus: "conflict" });
+    const current = readDraft("a", "session-a", "p1");
+    expect(current?.saveStatus).toBe("conflict");
+    expect(current?.saving).toBe(false);
+    expect(current?.revision).toBe(2);
+    expect(current?.title).toBe("Novo texto");
+    expect(current?.dirty).toBe(true);
+    expect(beginLogout("a", "session-a")).toBe(false);
+  });
+
+  it("does not mark newer edits as saved when an older save succeeds", () => {
+    setCurrentDraftContext("a", "session-a");
+    publishTransientDraft("a", "session-a", { ...draft("p1"), revision: 2, saving: true });
+    publishTransientDraft("a", "session-a", { ...draft("p1"), dirty: false, saveStatus: "saved" });
+    const current = readDraft("a", "session-a", "p1");
+    expect(current?.saveStatus).toBe("idle");
+    expect(current?.saving).toBe(false);
+    expect(current?.dirty).toBe(true);
+    expect(current?.revision).toBe(2);
+  });
+
   it("does not automatically re-submit an uncertain logout", () => {
     setCurrentDraftContext("a", "session-a");
     expect(beginLogout("a", "session-a")).toBe(true);
@@ -78,6 +103,34 @@ describe("tab-local scoped drafts", () => {
     publishTransientDraft("a", "session-a", draft("p1"));
     expect(setLogoutOutcome("a", "session-a", "confirmed", "attempt-0")).toBe(false);
     expect(hasUncertainLogout("a", "session-a")).toBe(true);
+    expect(readDraft("a", "session-a", "p1")).not.toBeNull();
+  });
+
+  it("does not recreate a rejected attempt from a late confirmation", () => {
+    setCurrentDraftContext("a", "session-a");
+    expect(beginLogout("a", "session-a", "local", "first")).toBe(true);
+    expect(setLogoutOutcome("a", "session-a", "rejected", "first")).toBe(true);
+    expect(setLogoutOutcome("a", "session-a", "confirmed", "first")).toBe(false);
+    expect(hasUncertainLogout("a", "session-a")).toBe(false);
+    expect(beginLogout("a", "session-a", "local", "next")).toBe(true);
+  });
+
+  it("does not release a confirmed logout on a duplicate rejection", () => {
+    setCurrentDraftContext("a", "session-a");
+    expect(beginLogout("a", "session-a", "local", "first")).toBe(true);
+    expect(setLogoutOutcome("a", "session-a", "confirmed", "first")).toBe(true);
+    expect(setLogoutOutcome("a", "session-a", "rejected", "first")).toBe(false);
+    expect(beginLogout("a", "session-a", "local", "next")).toBe(false);
+  });
+
+  it("keeps uncertain logout and protected drafts after a late rejection", () => {
+    setCurrentDraftContext("a", "session-a");
+    publishTransientDraft("a", "session-a", draft("p1"));
+    expect(beginLogout("a", "session-a", "global", "first")).toBe(true);
+    expect(setLogoutOutcome("a", "session-a", "uncertain", "first")).toBe(true);
+    expect(setLogoutOutcome("a", "session-a", "rejected", "first")).toBe(false);
+    expect(hasUncertainLogout("a", "session-a")).toBe(true);
+    expect(beginLogout("a", "session-a", "global", "next")).toBe(false);
     expect(readDraft("a", "session-a", "p1")).not.toBeNull();
   });
 

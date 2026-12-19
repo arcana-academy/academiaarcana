@@ -96,10 +96,21 @@ function assertExpectedRevision(value: number): void {
   }
 }
 
-/** Return the one row a conditional update changed, or null when none matched. */
-function readSingleUpdatedRow(rows: Record<string, unknown>[]): PageRow | null {
+/** Refuse an uncorrelated or invalid row after a conditional update. */
+function readSingleUpdatedRow(
+  rows: Record<string, unknown>[], requestedPageId: string, expectedRevision: number,
+): PageRow | null {
   if (rows.length > 1) throw new Error("Resposta inválida ao salvar a página.");
-  return rows.length === 1 ? (rows[0] as PageRow) : null;
+  if (rows.length === 0) return null;
+  const row = rows[0];
+  const revision = readRevision(row);
+  // A fulfilled query alone does not prove that this page was updated.
+  // Revisions never decrease, and a no-op write may retain the same revision.
+  if (row.id !== requestedPageId || revision === null ||
+      revision < 0 || revision < expectedRevision) {
+    throw new Error("Resposta inválida ao salvar a página.");
+  }
+  return row as PageRow;
 }
 
 /** Read the stored revision of exactly one visible row, otherwise null. */
@@ -225,7 +236,7 @@ export function createPageRepository(
         .select("*");
       const rows = readRows(result, "Resposta inválida ao salvar a página.");
 
-      const updatedRow = readSingleUpdatedRow(rows);
+      const updatedRow = readSingleUpdatedRow(rows, id, expectedRevision);
       if (updatedRow) {
         return { status: "updated", page: toDomain(updatedRow) };
       }
