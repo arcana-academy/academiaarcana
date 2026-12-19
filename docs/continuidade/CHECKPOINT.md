@@ -1642,3 +1642,40 @@
 - **Conclusão:** custo financeiro R$ 0,00 no GitHub (repositório público) e no Render (o plano gratuito não cobra; o risco é suspensão). **Falta uma conferência que só a Fundadora pode fazer no painel do Render:** quantos serviços gratuitos existem no workspace e quantas horas já foram usadas no mês. Até lá, L3 continua parada.
 - **Testes:** nenhum, porque não houve código (`git diff --check` sobre o CHECKPOINT).
 - **Próximo passo (com o sim da Fundadora):** confirmar o painel do Render e escolher o intervalo (30 ou 60 min). Depois disso, preparar `uptime-check.yml` em rascunho na PR #964, sem rodar até o merge.
+
+## 19/12/2026 — Etapa 5, lote L3: vigia de disponibilidade em rascunho (GAP-F6-11, não ativa)
+
+- **Main lido antes de gravar:** `be8eae27` [REPO, 19/12/2026], sem mudança desde o lote anterior.
+- **Autorização:** a Fundadora respondeu "Continua" depois da conferência de custo. Vale só para preparar em rascunho na PR #964, coberto por "commits locais e PR em draft". **Não ativa nada:** workflows agendados só rodam a partir do `main`, e a mesclagem continua dependendo do sim dela.
+- **Intervalo escolhido por mim, ainda sem escolha da Fundadora:** 60 min, a opção mais econômica no Render. Trocar para 30 min é mudar uma linha (`cron`).
+- **Arquivos:**
+  - `.github/workflows/uptime-check.yml` (novo);
+  - `tests/infrastructure/uptime-check.test.ts` (novo, 7 testes);
+  - `docs/operacao/vigia-e-slo.md` (novo, RASCUNHO);
+  - linha `GAP-F6-11` em `docs/specs/AA-SPEC-GAP-REGISTER.md`.
+- **Decisões:**
+  - Só `GET` em `/api/health` e `/api/ready`, com espera de até 90 s por tentativa (o Render gratuito acorda em 35 s a 1 min).
+  - O aviso só sai depois de duas rodadas com falha, separadas por 2 min.
+  - O aviso é uma issue `[INCIDENTE] Vigia: ...`. Se já houver uma aberta, a vigia só comenta nela.
+  - **Nenhum rótulo é criado.** Criar rótulos depende de autorização.
+  - O modo `teste-falha` mira um endereço `.invalid`, para ensaiar o aviso sem tocar em produção.
+  - Permissões: `contents: read` e `issues: write`. Sem segredos além do `GITHUB_TOKEN`, sem checkout e sem actions de terceiros.
+- **Testes realmente executados [EXEC, 19/12/2026]:**
+  - `npm run typecheck` OK; `npm run lint` OK.
+  - `npm test`: 336 arquivos, 2435 testes OK. Isso também cobre a troca para `.mjs` do lote L4, cuja suíte completa não tinha sido repetida.
+  - YAML válido; `bash -n` OK nos dois scripts do workflow.
+  - Script de checagem rodado contra um servidor local falso:
+    - tudo certo: `healthy=true`;
+    - banco fora (`/api/ready` 503): `healthy=false` depois das duas rodadas;
+    - página "Application loading": `healthy=false`, sem confundir com sucesso;
+    - alvo `teste-falha`: `healthy=false`.
+  - O passo que abre a issue **não** foi executado: criaria uma issue de verdade.
+- **Não executado:** nenhuma chamada ao site em produção, nenhuma issue criada, nenhum painel consultado.
+- **Custo:** R$ 0,00.
+- **Pendências (cada uma com o sim da Fundadora):**
+  - conferir no painel do Render os serviços gratuitos e as horas usadas;
+  - confirmar o intervalo (60 ou 30 min);
+  - mesclar a PR #964;
+  - fazer um disparo de teste com `alvo = teste-falha`;
+  - registrar um mês de série;
+  - criar os rótulos `incidente` e `publicacao`.
