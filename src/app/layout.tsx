@@ -13,6 +13,7 @@ import { getAdobeFontsStylesheetUrl } from "@/infrastructure/integrations/adobe"
 import {
   DEFAULT_SITE_DESCRIPTION,
   DEFAULT_SITE_TITLE,
+  SHARE_IMAGE,
   SITE_NAME,
   resolveSiteUrl,
 } from "@/lib/seo/site-metadata";
@@ -36,11 +37,13 @@ export const metadata: Metadata = {
     locale: "pt_BR",
     title: DEFAULT_SITE_TITLE,
     description: DEFAULT_SITE_DESCRIPTION,
+    images: [SHARE_IMAGE],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: DEFAULT_SITE_TITLE,
     description: DEFAULT_SITE_DESCRIPTION,
+    images: [SHARE_IMAGE.url],
   },
 };
 

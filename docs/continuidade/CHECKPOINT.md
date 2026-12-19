@@ -1292,3 +1292,22 @@
 - [EXEC] Node 24.24.0 com node:test e assert, window sintética, sem navegador. Mesmos 14 casos na base (10 passaram, 4 falharam) e no candidato (14 passaram). Vitest, lint, typecheck, build, integração e E2E NOT_RUN neste lote. Próximo passo é validar com as dependências aprovadas, incluindo ProtectedSignOutForm e PageEditor, após conferir os três worktrees.
 - [REPO] REM-08.6 em leitura. Regra 28126449 ativa com seis verificações e zero aprovações obrigatórias. #534 e #537 abertas. [UNKNOWN] Permissões efetivas das instalações e alterações locais no Codespace.
 - [DOC] #536 P0 mantida como restrição apesar do estado closed no GitHub. #594/#595 OPEN/STOP, ACH-013 OPEN/HOLD, AA-011 HOLD, TAR-17 BLOCKED, EMG-04 HOLD, EMG-05 UNVERIFIED, QA oficial NOT_RUN, DRAFT/NO-GO. Custo incremental R$ 0,00.
+
+## 19/12/2026 — Etapa 1: imagens do Drive no repositório (assets)
+
+- [REPO, 19/12/2026] **Base:** `main` = `9cfad976dd1648bbc326c2522629656ac64db757`, depois atualizado por merge com `87fdfb37411bbc96ae7d08161c32c46548665b76` (#978, só documentação de outra sessão); ramo `claude/tender-gauss-sftl5b`.
+- [DOC, 19/12/2026] **Autorizações desta sessão:** uso no site das imagens da pasta do Drive "ACADEMIA ARCANA - IMAGENS DO SITE"; ramo local, commits locais e PR em rascunho `[DRAFT/NO-GO]`. **Não autorizados:** merge, deploy, produção, migração, gasto, exclusão de arquivos.
+- [WEB, 19/12/2026] **Conteúdo real do Drive:** 31 imagens (não ~40). Não existem as pastas 03-Ornamentos, 04-Objetos, 05-Fundos, 06-Grimórios, 07-Ícones, 09/10-Biblioteca e 11-Mockup. Detalhe em `docs/visual/AA-DOC-002-MANIFESTO-DE-ASSETS.md`.
+- [EXEC, 19/12/2026] **Download e conferência:** 14 originais baixados pelo conector do Drive; SHA-256 igual ao dos manifestos de custódia do Drive em 14/14.
+- **Arquivos alterados/criados:**
+  - `public/images/arquitetura/` (8 imagens × 2 tamanhos, WebP) e `public/images/identidade/` (4 marcas × 2 tamanhos, WebP; Open Graph JPEG 1200 × 630; ícone de app PNG 512 e 192);
+  - `src/app/favicon.ico` (conteúdo trocado pelo novo ícone; o arquivo continua) e `src/app/apple-icon.png` (novo);
+  - `src/lib/seo/site-metadata.ts` (`SHARE_IMAGE`; Open Graph com imagem e cartão `summary_large_image` em todas as rotas), `src/app/layout.tsx`;
+  - testes: `src/app/site-images.test.ts` (SHA-256, formato, tamanho, versão de 800 px, nomes) e `src/lib/seo/site-metadata.test.ts` (+1 teste);
+  - documentos: `docs/visual/AA-DOC-002-MANIFESTO-DE-ASSETS.md`, `docs/visual/AA-DOC-003-PROVENIENCIA-DE-ASSETS.md`.
+- **Decisões:** fichas de personagem e fotos reais do Flonts ficam fora do site (referência); 7 variações de marca sem uso definido não foram convertidas; Open Graph em JPEG por compatibilidade; `src/app/icon.svg` mantido (o teste de entrega exige o arquivo; troca ou remoção depende da Fundadora).
+- [EXEC, 19/12/2026] **Verificações locais (Node 24):** `npm run typecheck` OK; `npm run lint` OK; `npm test` 334 arquivos / 2424 testes; `npm run test:a11y` 10 / 63. Não executados neste lote: `npm run build` e `npm run test:e2e` (ficam para a Etapa 4 / CI).
+- **Rollback:** reverter o commit deste lote (só arquivos novos, metadata e o conteúdo do `favicon.ico`).
+- **Pendências para a Fundadora:** (1) as ilustrações são aquarelas claras e a identidade obrigatória é escura: confirmar o tratamento (véu escuro/moldura) antes da Etapa 2; (2) trocar ou manter `icon.svg`; (3) direitos/licença das imagens [UNKNOWN]; e os itens de decisão já listados (GAP-VIS-678, GAP-GOV-595, GAP-REV-589, GAP-F6-17, publicação).
+- **Próximo passo:** Etapa 2 (integração visual), começando pela página inicial, após a decisão (1).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
