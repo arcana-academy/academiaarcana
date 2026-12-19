@@ -1710,3 +1710,6 @@
   - "ECC Tools / PR Config Audit" continua acusando `restore-drill-schema.yml`. O workflow já usa o jeito recomendado: segredo só em `env` do passo, nunca impresso. Mudar o código para agradar a heurística não traria segurança a mais.
   - Os avisos de recuo do DeepSource SQL em `aa_restore_leitura.sql` são só de estilo. O analisador de SQL passou.
 - **Custo:** R$ 0,00.
+- **CI do commit `c3f9b5fe` [WEB, 19/12/2026]:**
+  - DeepSource: nenhum aviso novo em `honeybadger.privacy.cjs`. Os comentários sobre o arquivo de privacidade continuam presos ao commit antigo `759e540f`. SQL passou. JavaScript segue com a falha geral de antes, causada por problemas fora da PR que só aparecem no painel.
+  - ECC Tools: 3 passaram, 2 neutros e o mesmo alarme falso do Config Audit em `restore-drill-schema.yml`. O Harness Audit não acusou nada em `uptime-check.yml`.
