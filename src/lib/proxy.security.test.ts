@@ -53,6 +53,8 @@ describe("proxy security headers", () => {
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "cross_origin_request_blocked" });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+    // A blocked request still carries an id so it can be found in the logs.
+    expect(response.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
     expect(mocks.updateSession).not.toHaveBeenCalled();
   });
 

@@ -45,6 +45,7 @@ describe("GrimoriosPage", () => {
     expect(html).toContain('data-current-path="/grimorios"');
     expect(html).toContain("Fisiologia");
     expect(html).toContain("/assets/icons/aa-library-mark.svg");
+    expect(html).toContain('class="aa-page-header grimoires-page-header"');
     expect(html).toContain("/assets/grimoires/aa-grimoire-cover-base.svg");
     expect(html).toContain("href=\"/workspace?view=tree&amp;grimoire=grimoire-1#current\"");
     expect(listByOwner).toHaveBeenCalledWith("user-1");
@@ -105,6 +106,7 @@ describe("GrimoriosPage", () => {
     const html = renderToStaticMarkup(await GrimoriosPage({}));
 
     expect(html).toContain("Nenhum grimório ainda");
+    expect(html).toMatch(/<img[^>]*alt=""[^>]*livro-aberto-v01-800\.webp|<img[^>]*livro-aberto-v01-800\.webp[^>]*alt=""/);
     expect(html).toContain("Criar primeiro grimório");
     expect(html).toContain('href="/workspace"');
     expect(html).not.toContain("Próximo passo");

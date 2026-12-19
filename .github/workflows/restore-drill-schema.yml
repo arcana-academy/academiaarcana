@@ -1,0 +1,248 @@
+name: Academia Arcana Restore Drill (Fase A, schema only)
+
+# Ensaio de restauração — GAP-F6-13, Etapa 5, lote L5, Fase A.
+# Copia SÓ A ESTRUTURA do banco de produção (sem dados), restaura num
+# Supabase local descartável dentro do runner, roda os testes de banco,
+# compara com o que as migrações do repositório produzem e mede o tempo.
+#
+# Regras:
+# - Só roda à mão (workflow_dispatch) e com a confirmação digitada.
+# - Usa apenas a credencial do usuário só de leitura `aa_restore_leitura`
+#   (ver docs/operacao/restauracao/aa_restore_leitura.sql).
+# - A cópia nunca sai do runner: nada de artifact, cache ou upload.
+#   O repositório é público e os logs também: nenhum passo imprime a cópia.
+# - Não escreve nada no banco de produção.
+# Passo a passo: docs/operacao/restauracao/ensaio-fase-a.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacao:
+        description: "Digite ENSAIO-SO-ESTRUTURA para confirmar (só estrutura, sem dados)."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-drill-schema
+  cancel-in-progress: false
+
+env:
+  # Supabase CLI envia telemetria por padrão; desligada (LGPD, sem terceiros).
+  SUPABASE_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+  LOCAL_DB_URL: "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres"
+  LOCAL_DB_CONTAINER: "supabase_db_academiaarcana"
+
+jobs:
+  restore-drill:
+    name: Restore drill (schema only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Require explicit confirmation
+        env:
+          CONFIRMACAO: ${{ inputs.confirmacao }}
+        run: |
+          if [ "$CONFIRMACAO" != "ENSAIO-SO-ESTRUTURA" ]; then
+            echo "::error title=Confirmação ausente::Digite exatamente ENSAIO-SO-ESTRUTURA para rodar o ensaio."
+            exit 1
+          fi
+          echo "DRILL_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.6.0
+
+      - name: Check read-only credential
+        env:
+          RESTORE_DB_URL: ${{ secrets.SUPABASE_RESTORE_READONLY_DB_URL }}
+        run: |
+          if [ -z "$RESTORE_DB_URL" ]; then
+            echo "::error title=Credencial ausente::O segredo SUPABASE_RESTORE_READONLY_DB_URL não está configurado."
+            exit 1
+          fi
+          case "$RESTORE_DB_URL" in
+            *aa_restore_leitura*) ;;
+            *)
+              echo "::error title=Credencial errada::O segredo precisa ser do usuário só de leitura aa_restore_leitura."
+              exit 1
+              ;;
+          esac
+
+      - name: Export production schema only (no data)
+        env:
+          RESTORE_DB_URL: ${{ secrets.SUPABASE_RESTORE_READONLY_DB_URL }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/drill"
+          started=$(date +%s)
+          supabase db dump --db-url "$RESTORE_DB_URL" --schema public,private -f "$RUNNER_TEMP/drill/schema.sql"
+          echo "DUMP_SECONDS=$(( $(date +%s) - started ))" >> "$GITHUB_ENV"
+          # Garantia: uma cópia só de estrutura não pode trazer linhas de dados.
+          if grep -Eq '^(COPY |INSERT INTO )' "$RUNNER_TEMP/drill/schema.sql"; then
+            echo "::error title=Cópia com dados::A cópia trouxe linhas de dados; ensaio interrompido."
+            exit 1
+          fi
+          echo "Cópia da estrutura: $(wc -l < "$RUNNER_TEMP/drill/schema.sql") linhas (conteúdo não exibido)."
+
+      - name: Start empty disposable Supabase
+        run: |
+          project="$RUNNER_TEMP/drill/project"
+          mkdir -p "$project/supabase/migrations"
+          cp supabase/config.toml "$project/supabase/config.toml"
+          cd "$project"
+          supabase db start
+
+      - name: Restore schema into disposable database
+        run: |
+          started=$(date +%s)
+          set +e
+          docker exec -i -e PGPASSWORD=postgres "$LOCAL_DB_CONTAINER" \
+            psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -q -v ON_ERROR_STOP=0 \
+            < "$RUNNER_TEMP/drill/schema.sql" > /dev/null 2> "$RUNNER_TEMP/drill/restore-errors.log"
+          set -e
+          echo "RESTORE_SECONDS=$(( $(date +%s) - started ))" >> "$GITHUB_ENV"
+          # "already exists" vem de objetos que o Supabase local já cria (ex.: o
+          # schema public); são contados à parte e não reprovam o ensaio.
+          existing=$(grep 'ERROR:' "$RUNNER_TEMP/drill/restore-errors.log" | grep -c 'already exists' || true)
+          errors=$(grep 'ERROR:' "$RUNNER_TEMP/drill/restore-errors.log" | grep -vc 'already exists' || true)
+          echo "RESTORE_ALREADY_EXISTS=$existing" >> "$GITHUB_ENV"
+          echo "RESTORE_ERRORS=$errors" >> "$GITHUB_ENV"
+          if [ "$errors" -gt 0 ]; then
+            echo "::warning title=Erros na restauração::$errors erro(s); veja as primeiras linhas abaixo."
+            grep 'ERROR:' "$RUNNER_TEMP/drill/restore-errors.log" | grep -v 'already exists' | head -20
+          fi
+
+      - name: Inventory restored database
+        run: |
+          cat > "$RUNNER_TEMP/drill/inventory.sql" <<'SQL'
+          select 'tabela ' || n.nspname || '.' || c.relname
+            from pg_class c join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname in ('public', 'private') and c.relkind in ('r', 'p')
+          union all
+          select 'rls-ligada ' || n.nspname || '.' || c.relname
+            from pg_class c join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname in ('public', 'private') and c.relkind in ('r', 'p') and c.relrowsecurity
+          union all
+          select 'politica ' || schemaname || '.' || tablename || ' ' || policyname
+            from pg_policies where schemaname in ('public', 'private')
+          union all
+          select 'funcao ' || n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')'
+            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname in ('public', 'private')
+          union all
+          select 'chave ' || n.nspname || '.' || c.relname || ' ' || k.conname || ' ondelete=' || k.confdeltype
+            from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname in ('public', 'private') and k.contype = 'f'
+          order by 1;
+          SQL
+          docker exec -i -e PGPASSWORD=postgres "$LOCAL_DB_CONTAINER" \
+            psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -At -v ON_ERROR_STOP=1 \
+            < "$RUNNER_TEMP/drill/inventory.sql" > "$RUNNER_TEMP/drill/inventory-production.txt"
+          echo "Itens na estrutura restaurada: $(wc -l < "$RUNNER_TEMP/drill/inventory-production.txt")"
+
+      - name: Run database tests against restored schema
+        run: |
+          : > "$RUNNER_TEMP/drill/tests.md"
+          passed=0
+          failed=0
+          for test_file in supabase/tests/database/*.sql; do
+            if supabase test db --yes --db-url "$LOCAL_DB_URL" "$test_file" > "$RUNNER_TEMP/drill/test.log" 2>&1; then
+              passed=$((passed + 1))
+              echo "| \`$(basename "$test_file")\` | passou |" >> "$RUNNER_TEMP/drill/tests.md"
+            else
+              failed=$((failed + 1))
+              echo "| \`$(basename "$test_file")\` | **falhou** |" >> "$RUNNER_TEMP/drill/tests.md"
+              grep -E '^not ok|# Failed' "$RUNNER_TEMP/drill/test.log" | head -5 || true
+            fi
+          done
+          echo "TESTS_PASSED=$passed" >> "$GITHUB_ENV"
+          echo "TESTS_FAILED=$failed" >> "$GITHUB_ENV"
+          echo "RESTORE_DONE=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Stop disposable Supabase
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/drill/project" ]; then
+            cd "$RUNNER_TEMP/drill/project"
+            supabase stop --no-backup || true
+          fi
+
+      - name: Build reference database from repository migrations
+        run: |
+          supabase db start
+          supabase migration up --local --include-all
+          docker exec -i -e PGPASSWORD=postgres "$LOCAL_DB_CONTAINER" \
+            psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -At -v ON_ERROR_STOP=1 \
+            < "$RUNNER_TEMP/drill/inventory.sql" > "$RUNNER_TEMP/drill/inventory-repository.txt"
+          supabase stop --no-backup
+
+      - name: Write drill report
+        if: always()
+        run: |
+          prod="$RUNNER_TEMP/drill/inventory-production.txt"
+          repo="$RUNNER_TEMP/drill/inventory-repository.txt"
+          total=""
+          if [ -n "${RESTORE_DONE:-}" ] && [ -n "${DRILL_START:-}" ]; then
+            total=$(( RESTORE_DONE - DRILL_START ))
+          fi
+          {
+            echo "## Ensaio de restauração — Fase A (só estrutura)"
+            echo
+            echo "| Medida | Valor |"
+            echo "| --- | --- |"
+            echo "| Cópia da estrutura (s) | ${DUMP_SECONDS:-não chegou} |"
+            echo "| Restauração (s) | ${RESTORE_SECONDS:-não chegou} |"
+            echo "| Erros na restauração | ${RESTORE_ERRORS:-não chegou} |"
+            echo "| Objetos que o banco local já tinha (\"already exists\") | ${RESTORE_ALREADY_EXISTS:-não chegou} |"
+            echo "| Testes de banco que passaram | ${TESTS_PASSED:-não chegou} |"
+            echo "| Testes de banco que falharam | ${TESTS_FAILED:-não chegou} |"
+            echo "| Tempo total até banco restaurado e testado (s) — RTO estrutural | ${total:-não chegou} |"
+            echo
+            echo "Meta aprovada: RTO de 1 dia útil. Este número mede só a estrutura, sem dados."
+            echo
+            if [ -s "$RUNNER_TEMP/drill/tests.md" ]; then
+              echo "### Testes de banco"
+              echo
+              echo "| Arquivo | Resultado |"
+              echo "| --- | --- |"
+              cat "$RUNNER_TEMP/drill/tests.md"
+              echo
+            fi
+            if [ -s "$prod" ] && [ -s "$repo" ]; then
+              echo "### Produção × repositório (só nomes de objetos)"
+              echo
+              echo "Itens em produção: $(wc -l < "$prod"). Itens no repositório: $(wc -l < "$repo")."
+              echo
+              echo "Linhas com \`<\` existem só em produção; com \`>\`, só no repositório."
+              echo
+              echo '```diff'
+              diff "$prod" "$repo" | grep -E '^[<>]' | head -200 || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail when restore had errors
+        if: env.RESTORE_ERRORS != '' && env.RESTORE_ERRORS != '0'
+        run: |
+          echo "::error title=Restauração incompleta::$RESTORE_ERRORS erro(s) ao restaurar a estrutura."
+          exit 1
+
+      - name: Destroy drill files
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/drill" ]; then
+            find "$RUNNER_TEMP/drill" -type f -exec shred -u {} + 2>/dev/null || true
+            rm -rf "$RUNNER_TEMP/drill"
+          fi
+          echo "Arquivos do ensaio apagados do runner."

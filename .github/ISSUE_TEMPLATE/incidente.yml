@@ -1,0 +1,81 @@
+name: Incidente
+description: Registrar uma falha no site em produção (fora do ar, lento, erro ou ensaio de incidente).
+title: "[INCIDENTE] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este repositório é público: tudo o que for escrito aqui fica visível para qualquer pessoa.**
+        Não escreva senhas, chaves, tokens, endereços de banco, e-mails, nomes de alunos nem outros dados pessoais.
+        Se houver suspeita de vazamento de dados ou de falha de segurança, **não use este formulário**:
+        registre em particular pela aba Security do repositório (Report a vulnerability), como diz o `SECURITY.md`.
+        Aqui fica só o aviso de que há um incidente aberto, sem detalhes sensíveis.
+
+        Prazos de primeira resposta aprovados pela Fundadora (18/12/2026): SEV-1 no mesmo dia, SEV-2 em 2 dias úteis, SEV-3 na mesma semana. Não há plantão 24 h.
+  - type: dropdown
+    id: ensaio
+    attributes:
+      label: É um ensaio?
+      description: Marque "Sim" quando for um incidente fictício para treinar o processo.
+      options:
+        - "Não, é um incidente real"
+        - "Sim, é um ensaio"
+    validations:
+      required: true
+  - type: dropdown
+    id: gravidade
+    attributes:
+      label: Gravidade
+      description: Os critérios estão em docs/superpowers/reports/f6-18-operations-incidents-response.md, seção 6.
+      options:
+        - "SEV-1: site fora do ar, perda de dados ou segurança comprometida"
+        - "SEV-2: parte importante do site falhando"
+        - "SEV-3: problema localizado, sem risco aos dados"
+    validations:
+      required: true
+  - type: input
+    id: inicio
+    attributes:
+      label: Quando começou
+      description: Data e hora aproximadas, com fuso (exemplo, 18/12/2026 14:30 BRT).
+    validations:
+      required: true
+  - type: textarea
+    id: o-que-aconteceu
+    attributes:
+      label: O que aconteceu
+      description: O que a pessoa usuária vê ou o que a verificação acusou. Sem dados pessoais.
+    validations:
+      required: true
+  - type: textarea
+    id: afetados
+    attributes:
+      label: Quem foi afetado
+      description: Todas as pessoas, só quem entra com conta, só uma página etc. Use números aproximados, nunca nomes.
+    validations:
+      required: true
+  - type: dropdown
+    id: dados-pessoais
+    attributes:
+      label: Há dados pessoais envolvidos?
+      description: Se a resposta for "Sim" ou "Não sei", a Fundadora avalia se precisa comunicar a ANPD e as pessoas titulares (LGPD, art. 48).
+      options:
+        - "Não"
+        - "Sim"
+        - "Não sei ainda"
+    validations:
+      required: true
+  - type: textarea
+    id: acoes
+    attributes:
+      label: O que já foi feito
+      description: Passos tomados e horários (exemplo, 14:40 reverti a publicação X). Cada ação em produção precisa do sim da Fundadora.
+    validations:
+      required: false
+  - type: input
+    id: postmortem
+    attributes:
+      label: Link do relatório pós-incidente
+      description: Obrigatório para SEV-1 e SEV-2 antes de fechar a issue. Modelo em docs/operacao/modelo-pos-incidente.md.
+    validations:
+      required: false

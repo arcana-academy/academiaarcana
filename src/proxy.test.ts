@@ -22,6 +22,8 @@ vi.mock("@/lib/supabase/proxy", () => ({
   updateSession: mocks.updateSession,
 }));
 
+import { REQUEST_ID_HEADER } from "@/lib/observability/request-id";
+
 import { config, proxy } from "./proxy";
 
 const request = (pathname: string) => ({
@@ -172,5 +174,60 @@ describe("proxy liveness isolation", () => {
     expect(matcher.test("/api/health")).toBe(true);
     expect(matcher.test("/santuario")).toBe(true);
     expect(matcher.test("/_next/static/chunk.js")).toBe(false);
+  });
+});
+
+describe("proxy request id (GAP-F6-12)", () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const withRequestId = (pathname: string, requestId?: string) => ({
+    method: "GET",
+    headers: new Headers(requestId === undefined ? {} : { "x-request-id": requestId }),
+    nextUrl: { pathname, origin: "https://app.example" },
+  }) as Parameters<typeof proxy>[0];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.updateSession.mockImplementation(async () => ({
+      headers: new Headers(),
+    }));
+  });
+
+  it("creates an id, forwards it to the app and returns it in the response", async () => {
+    const response = await proxy(withRequestId("/santuario"));
+    const forwarded = mocks.updateSession.mock.calls[0]?.[1];
+    const id = response.headers.get(REQUEST_ID_HEADER);
+
+    expect(id).toMatch(UUID);
+    expect(forwarded?.get(REQUEST_ID_HEADER)).toBe(id);
+  });
+
+  it("returns the id on liveness responses too", async () => {
+    const response = await proxy(withRequestId("/api/health"));
+    expect(response.headers.get(REQUEST_ID_HEADER)).toMatch(UUID);
+  });
+
+  it("gives each request its own id", async () => {
+    const first = await proxy(withRequestId("/"));
+    const second = await proxy(withRequestId("/"));
+    expect(first.headers.get(REQUEST_ID_HEADER)).not.toBe(
+      second.headers.get(REQUEST_ID_HEADER),
+    );
+  });
+
+  it("reuses a safe incoming id so a report can be traced end to end", async () => {
+    const response = await proxy(withRequestId("/", "render-abc_123.def"));
+    expect(response.headers.get(REQUEST_ID_HEADER)).toBe("render-abc_123.def");
+  });
+
+  it.each([
+    ["too short", "abc"],
+    ["too long", "a".repeat(129)],
+    ["log injection", "abcdefgh\"level=error"],
+    ["markup", "<script>alert(1)</script>"],
+    ["spaces", "abcd efgh"],
+    ["empty", ""],
+  ])("replaces an unsafe incoming id (%s)", async (_label, incoming) => {
+    const response = await proxy(withRequestId("/", incoming));
+    expect(response.headers.get(REQUEST_ID_HEADER)).toMatch(UUID);
   });
 });

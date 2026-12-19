@@ -1,5 +1,7 @@
 import Honeybadger from '@honeybadger-io/js'
 
+import { HONEYBADGER_BREADCRUMBS, HONEYBADGER_FILTERS } from './honeybadger.privacy.cjs'
+
 const projectRoot = process.cwd()
 const assetsUrl = process.env.NEXT_PUBLIC_HONEYBADGER_ASSETS_URL
 
@@ -9,6 +11,8 @@ export const config = {
   revision:
     process.env.NEXT_PUBLIC_HONEYBADGER_REVISION || process.env.RENDER_GIT_COMMIT,
   projectRoot: 'webpack:///./',
+  filters: HONEYBADGER_FILTERS,
+  breadcrumbsEnabled: HONEYBADGER_BREADCRUMBS,
   // debug: true,
   // reportData: true,
 }

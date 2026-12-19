@@ -1048,6 +1048,136 @@
 - **Rollback:** reverter `c3800ae` em novo PR e publicar de novo no Render (só apresentação).
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
 
+## 15/12/2026 — Etapa 1: assets do Google Drive no site (imagens + Open Graph)
+
+- [DOC, 15/12/2026] **Autorizações da Fundadora nesta sessão:** "Os assets da pasta do Drive "ACADEMIA ARCANA - IMAGENS DO SITE" (id 1k3D2dHbpJmwKNJNIMOSENsrw_hVA2MNj) estão APROVADOS para uso no site" e "Autorizado: criar branch local, commits locais e PR em draft". **Não autorizado:** merge, deploy, produção, migração, gasto, exclusão. Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch` antes de gravar). Branch `claude/gifted-lovelace-1ejjko`.
+- [WEB, 15/12/2026] **Origem:** 43 PNGs na pasta do Drive (não ~40), baixados pelo conector Google Drive; 42 convertidos; o mockup `11-…` ficou fora do repositório (só referência de layout).
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `public/images/<categoria>/` (93 arquivos WebP + 1 JPG, ~14 MB): versão até 1600 px e versão mobile `-800`; prancha 07 recortada em 9 ícones de 256 px; Open Graph também em JPG 1200×630;
+  - `scripts/assets/convert-drive-assets.py`: conversão reproduzível, imprime relatório com SHA-256 por arquivo de origem;
+  - `docs/visual/AA-DOC-002-manifesto-assets.md` (novo): inventário com dimensões, uso pretendido, texto alternativo em pt-BR (decorativas com `alt=""`) e status;
+  - `docs/visual/AA-DOC-003-proveniencia-assets.md` (novo): id no Drive, nome original e SHA-256 de cada PNG;
+  - `src/lib/seo/site-metadata.ts`, `src/app/layout.tsx` e `src/lib/seo/site-metadata.test.ts`: imagem de compartilhamento `SOCIAL_SHARE_IMAGE` em todas as rotas, cartão `summary_large_image`. Fica no helper porque um `openGraph` por rota substitui por inteiro o do layout no Next.js.
+- [DOC, 15/12/2026] **Decisão pendente da Fundadora:** logo e favicon — resposta "Ainda não decidi" para os dois. Os candidatos V01/V02 estão convertidos, marcados como CANDIDATO no AA-DOC-002, e o logo/favicon atuais (`src/app/favicon.ico`, `src/app/icon.svg`) **não** foram trocados.
+- [EXEC, 15/12/2026] **Verificações locais (Node 24 / npm 11.19.1):** `npm run typecheck` OK; `npm run lint` OK; `npm test` 327 arquivos / 2352 testes aprovados (+1 teste novo, que falhou antes da implementação); `npm run test:a11y` 10/55 aprovados; `npm run build` em ambiente limpo com os valores sintéticos de Supabase usados pela CI: OK; `next start` local mostrou `og:image` (1200×630, alt em pt-BR) e `twitter:card=summary_large_image` no HTML de `/`, e a imagem respondeu 200. `npm run test:e2e` não executado localmente (fica a cargo da CI).
+- **Pendências:** checks da CI no PR deste lote; aplicação das imagens nas páginas (Etapa 2); escolha de logo e favicon; licença/autoria das imagens geradas [UNKNOWN] (AA-DOC-003); avaliar se ~14 MB de imagens no Git é aceitável ou se convém reduzir (ex.: tirar versões não usadas depois da Etapa 2) — exclusão só com autorização.
+- **Rollback:** reverter o commit deste lote (imagens novas, documentos e metadata; sem dados, rotas, autenticação ou contratos alterados).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 2, lote 1: imagens aplicadas na página inicial e em Grimórios
+
+- [DOC, 15/12/2026] **Autorização da Fundadora:** "pode seguir para a Etapa 2" (dentro das autorizações da sessão: branch, commits locais e PR em draft; sem merge, deploy, produção, migração, gasto ou exclusão). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch`). Mesmo branch e mesma PR da Etapa 1 (#964).
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `src/components/generated/AcademiaArcanaLanding.generated.tsx` e `.module.css`: fundo da abertura passa a ser `hero-biblioteca-desktop-v01` (cena do mockup aprovado; versão -800 no celular); os 4 cartões de "Seu caminho de estudo" trocam os ícones de linha pelos objetos ilustrados (pilha de livros, lanterna, pena e tinteiro, esfera armilar, `alt=""`); chamada final com a fachada da Academia ao fundo;
+  - `src/app/grimorios/page.tsx` e `src/app/arcana-visual-approved.css`: cabeçalho de Grimórios com o banner da Biblioteca ao fundo (classe `grimoires-page-header`) e o livro aberto como ilustração do estado vazio;
+  - `src/app/grimorios/page.test.tsx`: 2 asserções novas (vistas falhando antes da implementação);
+  - `docs/visual/AA-DOC-002-manifesto-assets.md`: status "EM USO" e local de cada imagem aplicada.
+- [REPO, 15/12/2026] **Decisões:**
+  - não existe rota `/biblioteca`; a "biblioteca pessoal" do estudante é `/grimorios`, tratada junto com o Grimório;
+  - login e cadastro **não** foram alterados: já usam a ilustração aprovada no C105, travada por `c105-approved-illustrations.test.ts`, e o Drive não tem imagem própria para essas telas;
+  - Figma: o repositório não guarda o link do arquivo (só os nós 5:7 e 2:17 citados pela Fundadora); a referência usada foi o mockup `11-Mockup-Pagina-Inicial-Desktop-V01` do Drive. Paridade com o Figma: [UNKNOWN] até haver o link.
+- [EXEC, 15/12/2026] **Verificações locais:** `npm run typecheck` OK; `npm run lint` OK; `npm test` 327/2352 aprovados (a 1ª rodada acusou cor literal `rgb()` no CSS Module, vetada por `visual-consumers.test.ts`; corrigida com `color-mix` sobre variável semântica e testada de novo); `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. Capturas 1366px e 390px da página inicial e de Grimórios (prévia local temporária com o `AuthenticatedShell`, não versionada e apagada). axe-core (WCAG 2.2 A/AA) na página inicial: 0 violações nas duas larguras. Contraste medido do texto sobre as imagens (pior trecho do fundo): página inicial 9,27–14,25; Grimórios 6,24–9,70 (mínimo AA 4,5). `npm run test:e2e` não executado localmente (fica com a CI).
+- **Pendências:** CI do novo head da #964; DeepSource JS em falha sem apontamento visível ([UNKNOWN], comentário na PR); link do Figma para conferir paridade; logo e favicon sem decisão; próximas páginas da Etapa 2 (Academia, Santuário e demais) em lotes seguintes.
+- **Rollback:** reverter o commit deste lote (só apresentação; sem dados, rotas, autenticação ou contratos alterados).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 2, lote 2: imagens aplicadas na página da Academia
+
+- [DOC, 15/12/2026] **Autorização da Fundadora:** "pode seguir com os próximos lotes da Etapa 2" (dentro das autorizações da sessão: branch, commits locais e PR em draft; sem merge, deploy, produção, migração, gasto ou exclusão). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch` antes de gravar). Mesmo branch e mesma PR (#964).
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `src/app/academia/page.tsx`: fachada da Academia (`fachada-da-academia-v01-800.webp`, `alt=""`, decorativa) ao lado do título do cabeçalho, com `priority` por estar no topo da página;
+  - `src/app/arcana-visual-approved.css`: fundo do cabeçalho da Academia passa a usar `gotico-ameixa-v01` sob o degradê já existente; no celular (≤48rem) a fachada fica acima do título;
+  - `src/app/academia/page.test.tsx`: 1 asserção nova (vista falhando antes da implementação);
+  - `docs/visual/AA-DOC-002-manifesto-assets.md`: fachada -800 e `gotico-ameixa-v01` marcadas "EM USO".
+- [REPO, 15/12/2026] **Decisão:** o cabeçalho genérico `.aa-page > .aa-page-header` (usado por muitas páginas e coberto por baselines visuais de e2e) **não** foi alterado; a mudança vale só para `.academy-page`.
+- [EXEC, 15/12/2026] **Verificações locais:** `npm run typecheck` OK (1ª rodada acusou só tipos gerados em cache pela prévia local; limpo `.next/dev`, ignorado pelo git, e repetido); `npm run lint` OK; `npm test` 327/2352 aprovados; `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. Capturas 1366px e 390px do cabeçalho (prévia local temporária, não versionada e apagada). Contraste medido do texto sobre o novo fundo (pior trecho): título 12,2; parágrafos 9,74–10,59 (mínimo AA 4,5). `npm run test:e2e` não executado localmente (fica com a CI).
+- **Pendências:** CI do novo head da #964; link do Figma para paridade; logo e favicon sem decisão; próximos lotes da Etapa 2 (página 404/estados, ornamentos e ícones da prancha 07 ainda sem uso).
+- **Rollback:** reverter o commit deste lote (só apresentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 2, lote 3: imagens aplicadas na página 404
+
+- [DOC, 15/12/2026] **Autorização da Fundadora:** "pode seguir com os próximos lotes da Etapa 2" (dentro das autorizações da sessão; sem merge, deploy, produção, migração, gasto ou exclusão). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch` antes de gravar). Mesmo branch e mesma PR (#964).
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `src/app/not-found.tsx`: a porta fechada (`porta-fechada-v01-800.webp`, `alt=""`, decorativa) substitui o selo pequeno no topo do cartão; o nome "Academia Arcana" continua logo abaixo; os dois caminhos de volta (início e Santuário) foram mantidos;
+  - `src/app/arcana-visual-approved.css`: fundo emoldurado `gotico-moldura-v01` só na tela 404 (versão -800 no celular), com véu escuro; a tela de erro (`error.tsx`) mantém o visual C111;
+  - `src/app/not-found.test.tsx` (novo): 1 teste (visto falhando antes da implementação);
+  - `docs/visual/AA-DOC-002-manifesto-assets.md`: porta fechada -800 e `gotico-moldura` marcadas "EM USO".
+- [EXEC, 15/12/2026] **Verificações locais:** `npm run typecheck` OK; `npm run lint` OK; `npm test` 328/2353 aprovados; `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. Capturas 1366px e 390px de uma rota inexistente no servidor local. axe-core (WCAG 2.2 A/AA): 0 violações nas duas larguras. Contraste medido: título 12,69–12,86; texto 10,67–11,05 (mínimo AA 4,5). `npm run test:e2e` não executado localmente (fica com a CI).
+- **Pendências:** CI do novo head da #964; ornamentos (03), ícones (07) e demais peças de arquitetura ainda sem uso; link do Figma; logo e favicon sem decisão.
+- **Rollback:** reverter o commit deste lote (só apresentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+- [REPO, 15/12/2026] **Correção pós-CI (lotes 2–3):** o CodeFactor apontou seletor CSS duplicado (`.aa-shell .academy-page > .aa-page-header`, criado no lote 2). O `gap` foi movido para a regra original e a regra repetida removida (mesmo resultado visual). Reexecutados: `npm run lint` OK, `npm test` 328/2353, `npm run test:a11y` 10/55, `npm run build` OK. DeepSource JS segue em falha sem apontamento no diff ([UNKNOWN]; já comentado na PR).
+
+## 15/12/2026 — Etapa 3, lote 1: GAP-F4-13 (qualidade das respostas da IA) → PARCIAL
+
+- [DOC, 15/12/2026] **Decisões e autorizações da Fundadora:** "pode seguir para a Etapa 3"; começar pela `GAP-F4-13` (opção recomendada, porque a `GAP-F1-09` não pode ser fechada sem requisito aprovado e sem migração); "Pode implementar" o avaliador, os casos, a comparação e a trava de versão, ciente de que a lacuna fica PARCIAL. Requisito de notificações informado: **dentro do site e por e-mail** — registrado em `AA-SPEC-F1-MODULE-BOUNDARIES.md` (F1.9); continua bloqueado por migração não autorizada, prova de custo zero do e-mail (senão BLOCKED-COST), avaliação LGPD com proteção de menores e runtime assíncrono (`GAP-F3-13`). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch`). Mesmo branch e mesma PR (#964).
+- [REPO, 15/12/2026] **Análise das lacunas da Etapa 3:** `GAP-F1-09`, `F1-15`, `F1-16`, `F3-04`, `F3-13` e `F3-14` dependem da mesma peça (eventos persistidos e entregues em segundo plano); `F1-10` e `F1-11` precisam de tabela nova (`F1-10` também de avaliação LGPD). Todas exigem migração, não autorizada nesta sessão. Só a `GAP-F4-13` era viável sem migração e com custo zero.
+- [REPO, 15/12/2026] **Arquivos alterados:**
+  - `src/domains/intelligence/response-quality.ts` (novo): avaliador determinístico de respostas (português, tamanho, ausência de segredo, termos exigidos/proibidos, padrões proibidos), rodada por respondedor injetado e comparação entre rodadas (regressões, melhorias, casos ausentes);
+  - `src/domains/intelligence/response-quality-cases.ts` (novo): 10 casos sintéticos, um por regra das instruções do Mestre Arcano;
+  - `src/domains/intelligence/response-quality.test.ts` (novo): 10 testes (vistos falhando antes da implementação);
+  - `src/infrastructure/openai/mestre-arcano.ts`: `buildMestreArcanoInstructions` exportada e instruções da comparação de fontes extraídas para `buildMestreArcanoSourceComparisonInstructions` — **texto enviado ao modelo inalterado** (impressões digitais iguais às calculadas antes da extração);
+  - `src/infrastructure/openai/mestre-arcano-policy-lock.test.ts` (novo): trava de versão por SHA-256 do texto de cada nível de ajuda e da comparação;
+  - `src/domains/intelligence/index.ts`, `docs/specs/AA-SPEC-GAP-REGISTER.md`, `docs/specs/AA-SPEC-F4-TEST-STRATEGY.md`, `docs/specs/AA-SPEC-F1-MODULE-BOUNDARIES.md`.
+- [EXEC, 15/12/2026] **Verificações locais:** prova da trava — com um caractere alterado nas instruções, 5 testes da trava falharam; texto restaurado, 6/6 passaram. `npm run typecheck` OK; `npm run lint` OK; `npm test` 330 arquivos / 2369 testes aprovados; `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. Nenhuma chamada a API paga. `npm run test:e2e` não executado localmente (fica com a CI).
+- **Estado da lacuna:** `GAP-F4-13` **PARCIAL** (não fechada): falta rodar os casos contra o modelo de produção, o que exige chave paga (**BLOCKED-COST**).
+- **Pendências:** decisão sobre custo para medir o modelo real; autorização de migração para as demais lacunas da Etapa 3; CI do novo head da #964.
+- **Rollback:** reverter o commit deste lote (código novo isolado; o texto das instruções do modelo não mudou).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 4, lote 1: verificações completas e revisão WCAG 2.2 AA
+
+- [DOC, 15/12/2026] **Autorização da Fundadora:** "pode seguir para a Etapa 4" (dentro das autorizações da sessão; sem merge, deploy, produção, migração, gasto ou exclusão). Migrações da Etapa 3 **não** foram escritas. Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755` (conferido com `git fetch`). Mesmo branch e mesma PR (#964).
+- [EXEC, 15/12/2026] **Verificações completas no head `6325c8f` (antes da correção):** `npm run typecheck` OK; `npm run lint` OK; `npm test` 330/2369; `npm run test:a11y` 10/55; `npm run build` em ambiente limpo OK. `npm run test:e2e` **não roda localmente** (o projeto pede uma versão do navegador de testes que este ambiente não tem; instalar mudaria o ambiente e as comparações de imagem) — na CI (Quality Gate do `6325c8f`): 57 aprovados, 12 pulados.
+- [EXEC, 15/12/2026] **Revisão WCAG 2.2 AA:** relatório em `docs/audits/AA-E4-01-ACESSIBILIDADE-WCAG22-2026-12-15.md`. axe-core 0 violações; teclado, foco, 320 px, movimento reduzido e imagens OK. 1 problema real: contraste do subtítulo de `/grimorios` entre 769 e 1279 px (2,2–4,3).
+- [REPO, 15/12/2026] **Arquivos alterados:** `src/app/arcana-visual-approved.css` (degradê vertical até 960 px; degradê escuro reforçado de 961 a 1279 px no cabeçalho de Grimórios); relatório acima; este registro.
+- [EXEC, 15/12/2026] **Depois da correção:** contraste mínimo 6,31 de 320 a 1600 px; `npm run lint` OK; `npm test` 330/2369; `npm run build` OK.
+- **Pendências:** teste com leitor de tela real e com pessoas [UNKNOWN]; próximos lotes da Etapa 4 (SEO, Lighthouse no celular, LGPD e proteção de menores).
+- **Rollback:** reverter o commit deste lote (só apresentação e documentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 4, lote 2: revisão técnica de SEO
+
+- [DOC, 15/12/2026] **Autorização:** a mesma da Etapa 4 ("pode seguir para a Etapa 4"). Custo incremental pago: R$ 0,00 (nenhuma ferramenta paga de SEO).
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755`. Mesmo branch e mesma PR (#964).
+- [EXEC, 15/12/2026] **Revisão:** relatório em `docs/audits/AA-E4-02-SEO-TECNICO-2026-12-15.md` (metadados, canônico, Open Graph, H1, idioma, `robots.txt`, sitemap e 404 no build local). Sem pesquisa de palavras-chave nem concorrentes (site não publicado; ferramentas pagas).
+- [REPO, 15/12/2026] **Arquivos alterados:** `src/app/not-found.tsx` (título próprio "Página não encontrada · Academia Arcana"; o `noindex` automático do Next.js foi mantido sem duplicar); `src/app/not-found.test.tsx` (+1 teste, visto falhando antes); relatório acima; este registro.
+- [EXEC, 15/12/2026] **Verificações:** `npm run typecheck` OK; `npm run lint` OK; `npm test` 330/2370; `npm run build` OK; título e `robots` da 404 conferidos no HTML servido.
+- **Recomendações que dependem da Fundadora:** encurtar o título da página inicial; dados estruturados só depois da decisão do logo; `og:title` com o nome do site nas telas de acesso; `noindex` em `/recuperar-senha`; conteúdo público para ranquear assuntos.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 4, lote 3: Lighthouse no celular
+
+- [DOC, 15/12/2026] **Autorização:** a mesma da Etapa 4. Lighthouse 12.8.2 gratuito, instalado numa pasta temporária fora do repositório (sem dependência nova no projeto). Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755`. Mesmo branch e mesma PR (#964).
+- [EXEC, 15/12/2026] **Medição (build local, celular simulado, mediana de 3–5 rodadas):** desempenho 87–93; acessibilidade, boas práticas e SEO 100 (SEO 69 em `/privacidade` só pelo `noindex` intencional); LCP 3,1–4,2 s (precisa melhorar); CLS 0,000–0,003 (1 rodada de 10 com 0,252 na página inicial, troca de fonte). Relatório: `docs/audits/AA-E4-03-LIGHTHOUSE-CELULAR-2026-12-15.md`.
+- [EXEC, 15/12/2026] **Tentativas descartadas por falta de ganho medido:** pré-carregar a imagem do topo (LCP igual) e pré-carregar a fonte Cormorant (CLS 0,000, mas LCP pior). Ambas desfeitas; **nenhuma mudança de código** neste lote.
+- [UNKNOWN] Números em produção (Render) não medidos.
+- **Pendências:** medir no Render quando houver autorização de publicação; CSS que bloqueia a pintura; peso 600 da Cormorant; próximo lote da Etapa 4 (LGPD e proteção de menores).
+- **Rollback:** reverter o commit deste lote (só documentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
+## 15/12/2026 — Etapa 4, lote 4: LGPD e proteção de menores (+ adendos dos lotes 2 e 3)
+
+- [DOC, 15/12/2026] **Autorização:** a mesma da Etapa 4. Revisão técnica, não parecer jurídico. Custo incremental pago: R$ 0,00.
+- [REPO, 15/12/2026] **Base:** `main` = `4f86755`. Mesmo branch e mesma PR (#964).
+- [EXEC, 15/12/2026] **Páginas públicas (build local):** 0 pedidos a terceiros, 0 cookies, `localStorage` vazio, sem analytics.
+- [REPO, 15/12/2026] **Achados** (`docs/audits/AA-E4-04-LGPD-MENORES-2026-12-15.md`): (1) confirmação de 16+ só no navegador — contornável chamando o cadastro do Supabase direto; (2) política candidata não cita a regra de 16 anos; (3) Honeybadger sem filtro de e-mail quando a chave estiver ativa; (4) Mestre Arcano depende de a OpenAI guardar as conversas (inativo, BLOCKED-COST); (5) provedor de IA não nomeado na política; (6) `GAP-PRIV-588` (exclusão de conta). **Nenhuma mudança de código**: 1 e 6 exigem Supabase/migração (não autorizados); 2, 4 e 5 são texto legal ou serviço pago; 3 é decisão de produto.
+- [WEB, 15/12/2026] **Adendo ao lote 3 (só leitura, GET):** o Render responde a revisão `c3800ae` (anterior à PR). Primeiro acesso 35,8 s (serviço adormecido no plano gratuito). Lighthouse no celular: `/` desempenho 96–98, LCP 2,1–2,6 s; `/login` 86–93, LCP 3,1–3,7 s. Nada foi alterado no Render.
+- [REPO, 15/12/2026] **Correção no relatório de SEO:** onde dizia "site não publicado", agora diz "ainda não lançado oficialmente; o Render roda versão anterior".
+- **Estado da Etapa 4:** verificações, WCAG 2.2 AA, SEO, Lighthouse e LGPD/menores **revisados**; 2 correções aplicadas (contraste de Grimórios, título da 404). QA oficial continua `NOT_RUN`.
+- **Pendências:** decisões da Fundadora sobre os achados de LGPD, título da página inicial, dados estruturados (depois do logo), plano do Render; teste com leitor de tela real.
+- **Rollback:** reverter o commit deste lote (só documentação).
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`.
+
 ## 17/12/2026 — Missão de engenharia AA-PROMPT-MESTRE-ENG-001: reconhecimento, inventário e lote 1 (local)
 
 - [REPO, 17/12/2026] **Base:** `main` `4f86755`; branch local `claude/gracious-hopper-qlu350`. **Nada foi gravado no GitHub** (sem commit, push, PR, merge, deploy, migração, Render ou Supabase).
@@ -1254,6 +1384,24 @@
 - **Pendências:** ler no painel do DeepSource os problemas antigos de `tests/e2e/grimoires-workspace.spec.ts` (se a Fundadora quiser corrigi-los, em lote próprio); investigar a cópia escondida quando o diagnóstico registrar uma ocorrência; decidir sobre o alerta do ECC Tools; D-09 (painel do Supabase); GAP-PRIV-588; D-08; publicar no Render somente com autorização.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
 
+## 18/12/2026 — Etapa 5: plano para as lacunas de operação, segurança e privacidade (só planejamento)
+
+- [DOC, 18/12/2026] **Autorização da Fundadora:** "Pode seguir para a Etapa 5, só planejando, sem mudar nada no site. Logo e favicon continuam sem decisão por enquanto." Valem também as autorizações da sessão para branch local, commits e PR em rascunho. Custo incremental pago: `R$ 0,00`.
+- [REPO, 18/12/2026] **Base:** `main` `c1c85140` incorporado ao branch `claude/gifted-lovelace-1ejjko` (merge local). Houve conflito só neste arquivo; os registros das duas sessões foram mantidos inteiros, os de 15/12 antes dos de 17–18/12.
+- [REPO, 18/12/2026] **Arquivo novo:** `docs/specs/AA-E5-PLANO-OPERACAO-SEGURANCA-2026-12-18.md`. Plano para GAP-F6-11, F6-12, F6-13, F6-18, F6-19, GAP-SEC-536, GAP-SEC-APPS e GAP-PRIV-588: estado atual com fontes, o que falta, custo, quem decide, lotes L1–L7 e 8 perguntas para a Fundadora.
+- [WEB, 18/12/2026] **Leituras feitas (só leitura):** issues #268, #530, #534, #536, #537, #588 e #594 e a visibilidade do repositório (público). A API de ambientes e de proteção de branch respondeu 403 a esta sessão.
+- **Achados principais:**
+  - a #536 está fechada desde 13/12, mas a linha `GAP-SEC-536` do registro ainda a descreve como aberta;
+  - o *Production Smoke* não roda em agenda, então nada vigia o site sozinho;
+  - não há identificador de requisição nos logs;
+  - nenhum ensaio de restauração de backup foi executado;
+  - o estado atual da chave do feedback no banco de produção não é verificado desde 09/10.
+- **Testes:** nenhum de código (só documentação); `git diff --check` limpo.
+- **Nada alterado:** site, banco, Render, Supabase, configurações do GitHub e o registro de lacunas.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, custo incremental pago `R$ 0,00`. Logo e favicon: sem decisão.
+- **Próximo passo:** a Fundadora responde às perguntas da §5 do plano. O primeiro lote sugerido é o L1 (atualizar a linha `GAP-SEC-536` do registro conforme a escolha dela).
+
 ## 18/12/2026 — merge de `#973`, publicação no Render e testes repetidos
 
 - **Autorizações da Fundadora (nesta ordem):** "Mesclar o PR 973", escolhido ao pedir "continuar"; "Publicar no Render"; "Rodar o teste de novo", que virou "Fazer tudo" na escolha de qual teste; "Enviar PR do registro" (este PR).
@@ -1266,6 +1414,65 @@
   - Não executado localmente: e2e com Supabase local, por falta de Docker; fica coberto pela CI.
 - **Pendências:** ler no painel do DeepSource os problemas antigos de `tests/e2e/grimoires-workspace.spec.ts`; investigar a cópia escondida se o diagnóstico registrar uma ocorrência; decidir sobre o alerta do ECC Tools; D-09 (painel do Supabase); GAP-PRIV-588; D-08.
 - **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, `#536` P0 OPEN, `#594`/`#595` OPEN/STOP, AA-011 `HOLD`, TAR-17 `BLOCKED`, EMG-04 `HOLD`, EMG-05 `UNVERIFIED`, custo incremental pago `R$ 0,00`.
+
+## 18/12/2026 — Etapa 5, lote L1: `GAP-SEC-536` marcada como resolvida no registro de lacunas
+
+- [DOC, 18/12/2026] **Autorização da Fundadora:** "Pode fazer o lote L1: marcar a #536 como resolvida no registro de lacunas, sem mexer no site." Custo incremental pago: `R$ 0,00`.
+- [DOC, 18/12/2026] **Respostas da Fundadora às 8 perguntas da Etapa 5** (cada ação continua exigindo o sim dela antes de ser executada):
+  1. marcar a #536 como resolvida (feito neste lote);
+  2. ela é a responsável pelos incidentes, com os prazos propostos (graves no mesmo dia, médios em 2 dias úteis, leves na semana);
+  3. meta de disponibilidade de 99% aceita; a vigia só é ligada depois de confirmar que não gasta nada no GitHub nem no Render;
+  4. o rastreamento completo fica adiado;
+  5. o ensaio de restauração está autorizado só com a estrutura do banco, sem dados pessoais;
+  6. RPO de 7 dias e RTO de 1 dia útil como ponto de partida;
+  7. consulta só de leitura ao banco autorizada; a revisão jurídica da #588 fica para depois;
+  8. ela mesma revisará os aplicativos do GitHub, com a lista do plano.
+- [WEB, 18/12/2026] **Pergunta 3 ainda sem resposta:** esta sessão não acessa `docs.github.com` nem `render.com` (falha de DNS), então o custo da vigia não foi confirmado. A vigia continua parada.
+- [REPO, 18/12/2026] **Base:** `main` `cf01c6fc` incorporado ao branch (merge local). Conflito só neste arquivo; os registros das duas sessões foram mantidos.
+- [REPO, 18/12/2026] **Arquivo alterado:** `docs/specs/AA-SPEC-GAP-REGISTER.md`. A linha `GAP-SEC-536` ganhou a marca **RESOLVIDA em #938/#943**, com a evidência (montagem com ambiente limpo, deploy `dep-dcevucvf3r2c73f8eehg` com o preflight aprovado, *Production Smoke* `49134812798` aprovado, issue fechada em 13/12) e a nota de que a imagem pré-montada segue na #594. O rastreador passou a "#536 / #594". A data do registro foi atualizada. Pela regra 2 do registro, a linha **fica** marcada e não é removida neste lote.
+- **Testes:** nenhum teste lê o registro (busca em `src`, `scripts` e `tests`); `git diff --check` limpo.
+- **Nada alterado:** site, banco, Render, Supabase, configurações e issues do GitHub.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, #594 e #595 abertas, custo incremental pago `R$ 0,00`. Logo e favicon: sem decisão.
+- **Próximo passo:** a Fundadora escolhe o próximo lote com o sim dela. Opções: L2 (formulários de incidente e de publicação), a consulta só de leitura da #588, ou preparar o comando SQL e o workflow do ensaio de restauração (Fase A).
+
+## 18/12/2026 — Etapa 5, lote L2: formulários de incidente e de publicação (só documentos)
+
+- [DOC, 18/12/2026] **Autorização da Fundadora:** "Pode fazer o lote L2: os formulários de incidente e de publicação, só documentos, sem mexer no site." Custo incremental pago: `R$ 0,00`.
+- [REPO, 18/12/2026] **Base:** `main` `cf01c6fc` (sem mudança desde o L1).
+- [REPO, 18/12/2026] **Arquivos novos:**
+  - `.github/ISSUE_TEMPLATE/incidente.yml`: formulário `[INCIDENTE]` com ensaio sim/não, gravidade SEV-1/2/3, início, o que aconteceu, quem foi afetado, dados pessoais (gatilho LGPD art. 48), ações e link do pós-incidente; traz os prazos aprovados e o aviso de que o repositório é público.
+  - `.github/ISSUE_TEMPLATE/publicacao.yml`: formulário `[PUBLICAÇÃO]` com SHA, deploy do Render, autorização literal, mudanças, *Production Smoke*, resultado e rollback.
+  - `.github/ISSUE_TEMPLATE/config.yml`: mantém as issues livres e acrescenta o link do aviso privado de segurança (o relato privado de vulnerabilidades está ligado no repositório, conferido pela API).
+  - `docs/operacao/modelo-pos-incidente.md`: modelo de relatório pós-incidente.
+  - `tests/infrastructure/issue-forms.test.ts`: confere estrutura, ids únicos, campos obrigatórios, aviso de repositório público, canal privado e o modelo.
+- [REPO, 18/12/2026] **Arquivo alterado:** `docs/specs/AA-SPEC-GAP-REGISTER.md`, linhas `GAP-F6-18` e `GAP-F6-19` marcadas como **ABERTA, em andamento**. Nenhuma das duas fecha neste lote: falta chegar ao `main`, um ensaio de incidente fictício (F6-18) e uma publicação real registrada pelo formulário (F6-19).
+- **Decisões:**
+  - Os formulários **não aplicam rótulos**: `incidente` e `publicacao` não existem no repositório e criar rótulos é mudança administrativa. A busca funciona pelo prefixo do título. Criar os rótulos fica para um sim próprio.
+  - Falha de segurança ou vazamento não vai para issue pública: o formulário e o `config.yml` mandam para o aviso privado, como já diz o `SECURITY.md`.
+- **Testes:**
+  - [EXEC] `npx vitest run tests/infrastructure/issue-forms.test.ts`: 12/12. Prova negativa: com um id repetido no formulário de publicação, o teste falhou (1 falha); o arquivo foi restaurado.
+  - [EXEC] Leitura cruzada com o `js-yaml` já instalado: os três YAML carregam sem erro.
+  - [EXEC] `npm run typecheck` OK; `npm run lint` OK; `npm test` 331 arquivos / 2394 testes, todos passando.
+  - Não executado: `npm run build` e e2e, porque o lote não muda código do site; ficam a cargo da CI.
+- **Nada alterado:** site, banco, Render, Supabase, rótulos e configurações do GitHub.
+- **Rollback:** reverter o commit deste lote.
+- **Estados preservados:** projeto `DRAFT/NO-GO`, QA oficial `NOT_RUN`, AA-011 `HOLD`, #594 e #595 abertas, custo incremental pago `R$ 0,00`. Logo e favicon: sem decisão.
+- **Próximo passo:** com o sim da Fundadora, a consulta só de leitura da #588 ou o preparo da Fase A do ensaio de restauração. O ensaio de incidente fictício só pode ser feito depois que os formulários chegarem ao `main`.
+
+## 18/12/2026 — Etapa 5: consulta só de leitura da `GAP-PRIV-588` no banco de produção
+
+- [DOC, 18/12/2026] **Autorização da Fundadora:** "Pode fazer a consulta só de leitura da #588 no banco, sem mudar nada." Custo incremental pago: `R$ 0,00`.
+- [EXEC, 18/12/2026] **Como:** duas consultas `SELECT` ao catálogo do Postgres (`pg_constraint`, `pg_attribute`, `pg_trigger` e a tabela de migrações aplicadas), pelo conector do Supabase, no projeto `fichnalpbcfjywwhixid`. Nenhuma linha de dados de usuário foi lida; nada foi alterado.
+- [EXEC, 18/12/2026] **Resultado:**
+  - A chave `feedback_responses_user_id_fkey` (`feedback_responses.user_id` → `auth.users`) está com **`ON DELETE SET NULL`** e a coluna é **`NOT NULL`**. A contradição registrada em 09/10 **continua**. Na prática, apagar uma conta que tenha feedback deve falhar, porque o banco tentaria gravar vazio numa coluna que não aceita vazio. Isso vem da leitura das regras; não foi testado apagando conta.
+  - É a única chave desse tipo (vazio ao apagar + coluna obrigatória) apontando para `auth.users` no banco.
+  - Não há gatilhos nas tabelas de feedback.
+  - As migrações de feedback aplicadas em produção têm números diferentes dos arquivos do repositório: produção `20260929201711 feedback_hub`, `20260929201757 feedback_hub_permissions` e `20260929202937 feedback_hub_require_authenticated_owner`; repositório `20260929202000_feedback_hub.sql` e `20260929210000_feedback_hub_require_authenticated_owner.sql`. Ou seja, o banco recebeu uma versão diferente da que está no repositório (o arquivo do repositório diz `CASCADE`).
+- [REPO, 18/12/2026] **Arquivo alterado:** `docs/specs/AA-SPEC-GAP-REGISTER.md`, linha `GAP-PRIV-588` com o resultado. A lacuna **continua aberta**.
+- **Testes:** só documentação; `git diff --check` limpo.
+- **Nada alterado:** banco, site, Render, issues do GitHub.
+- **Próximo passo (cada um com o sim da Fundadora):** ratificar a Opção A e indicar quem faz a revisão de privacidade/jurídica; depois, PR em rascunho com a migração da Opção A e o teste `feedback_fk_cascade_p0.test.sql` rodando na CI; aplicação em produção só com autorização própria, backup antes e ensaio com conta sintética. Registrar este resultado na issue #588 também depende do sim dela.
 
 ## 18/12/2026 — merge de `#974`, decisão da paleta e lote D-08 (classes sem estilo)
 
@@ -1292,3 +1499,233 @@
 - [EXEC] Node 24.24.0 com node:test e assert, window sintética, sem navegador. Mesmos 14 casos na base (10 passaram, 4 falharam) e no candidato (14 passaram). Vitest, lint, typecheck, build, integração e E2E NOT_RUN neste lote. Próximo passo é validar com as dependências aprovadas, incluindo ProtectedSignOutForm e PageEditor, após conferir os três worktrees.
 - [REPO] REM-08.6 em leitura. Regra 28126449 ativa com seis verificações e zero aprovações obrigatórias. #534 e #537 abertas. [UNKNOWN] Permissões efetivas das instalações e alterações locais no Codespace.
 - [DOC] #536 P0 mantida como restrição apesar do estado closed no GitHub. #594/#595 OPEN/STOP, ACH-013 OPEN/HOLD, AA-011 HOLD, TAR-17 BLOCKED, EMG-04 HOLD, EMG-05 UNVERIFIED, QA oficial NOT_RUN, DRAFT/NO-GO. Custo incremental R$ 0,00.
+
+## 18/12/2026 — `GAP-PRIV-588`: Opção A ratificada e correção do banco preparada em rascunho (não aplicada)
+
+- [DOC, 18/12/2026] **Decisão e autorização da Fundadora:** "Confirmo a Opção A: apagar o feedback junto com a conta. Eu faço a revisão de privacidade por enquanto. Pode preparar a correção em rascunho, com o teste, sem aplicar no banco de produção." Custo incremental pago: `R$ 0,00`.
+- [REPO, 18/12/2026] **Base:** `main` `be8eae27` (#975) já incorporado ao branch no merge `514d6373`; o conflito foi só no `CHECKPOINT.md`, e os registros das duas sessões foram mantidos.
+- [REPO, 18/12/2026] **Arquivos novos:**
+  - `supabase/migrations/20261218140000_feedback_fk_cascade_option_a.sql`: troca só a ação `ON DELETE` de `feedback_responses_user_id_fkey` para `CASCADE`. Ela cria a chave como `NOT VALID` e depois valida, para segurar menos o banco. Se a chave já estiver `CASCADE` e validada, não faz nada. Não apaga linhas e não mexe em RLS, permissões nem colunas.
+  - `tests/infrastructure/feedback-fk-option-a-migration.test.ts`: confere esse escopo; proibidos `DELETE`, `TRUNCATE`, `DROP TABLE/COLUMN`, `SET NULL`, `GRANT`, `REVOKE` e políticas.
+- [EXEC, 18/12/2026] **Ensaio local com dados sintéticos** num Postgres 16 temporário desta máquina (criado e apagado em seguida; nunca ligado ao Supabase), reproduzindo o estado de produção (`NOT NULL` + `SET NULL`):
+  - antes da correção, apagar a conta sintética A falhou, como em produção;
+  - a migração rodou sem erro e deixou a chave `CASCADE` e validada;
+  - depois dela, apagar a conta A apagou só o feedback de A; o de B ficou intacto;
+  - rodada de novo, a migração não fez nada (avisou que já estava correta);
+  - sem a chave, a migração a criou.
+- [EXEC, 18/12/2026] **Leitura extra do banco (só a lista de migrações aplicadas, sem dados):** as migrações de produção têm números diferentes dos arquivos do repositório até a mais recente (`20261207180839 api_rate_limit`). Isso indica que elas foram aplicadas à mão, e não de forma automática a partir do repositório. **Não foi verificado** se a integração do Supabase com o GitHub está ligada para publicar migrações ao mesclar no `main` [UNKNOWN]. Antes de qualquer merge desta PR, isso precisa ser conferido, porque a PR agora leva uma migração.
+- **Testes:**
+  - [EXEC] teste novo 5/5. Prova negativa: com um `delete from` inserido, ele falhou; o arquivo foi restaurado e conferido byte a byte.
+  - [EXEC] `npm run typecheck` OK; `npx eslint` do teste novo OK; `npm test` 332 arquivos / 2399 testes passando.
+  - O pgTAP `feedback_fk_cascade_p0.test.sql` (17 verificações) roda na CI, no banco local descartável, já com a migração nova aplicada. Não foi rodado aqui (sem Supabase local).
+- **Nada alterado:** banco de produção, site, Render, issues do GitHub. A migração **não** foi aplicada no Supabase.
+- **Rollback:** reverter o commit. Em produção, depois de aplicada, não há volta automática: feedback apagado por `CASCADE` só volta por backup.
+- **Próximos passos (cada um com o sim da Fundadora):** conferir a integração Supabase–GitHub antes de qualquer merge; aplicar a migração em produção com autorização própria, backup antes (L5) e ensaio com conta sintética; registrar na issue #588.
+
+## 19/12/2026 — Conferência (só leitura): a integração Supabase–GitHub aplica migrações ao mesclar no `main`?
+
+- [DOC, 18/12/2026] **Pedido da Fundadora:** "Pode conferir, só olhando e sem mudar nada, se a integração Supabase–GitHub aplica migrações no banco de produção quando algo é mesclado no main. Não mescle a PR #964 nem aplique nada em produção."
+- **Evidências (todas só leitura):**
+  - [EXEC, 19/12/2026] Supabase, lista de branches do projeto `fichnalpbcfjywwhixid`: há uma única, `main` (padrão), com **`git_branch` vazio**. O banco de produção não está ligado a nenhum branch do GitHub.
+  - [WEB, 19/12/2026] O aplicativo do Supabase está instalado no repositório e publica o check "Supabase Preview". Nos commits do `main` que **adicionaram migrações** (`98d31cf0`, `f1081596`, `e3f078c7`, `c844e33d`, de 06–07/12) e no `main` atual (`be8eae27`), o resultado foi `skipped`, com a mensagem "This git branch is not associated with any Supabase Branch".
+  - [EXEC, 19/12/2026] Lista de migrações aplicadas em produção: 35 no total, 18 com o mesmo número do repositório e 17 com número diferente. A mais recente é `20261207180839`. As migrações de 07/12 que entraram no `main` pelo #920 aparecem em produção com **outros** números (por exemplo, `workspace_creation_atomicity` é `20261207160000` no repositório e `20261207161215` em produção). Ou seja, foram aplicadas à parte, não pelo merge.
+  - [REPO, 19/12/2026] Nenhum workflow do GitHub faz `supabase db push`, `--linked` ou aponta para o banco hospedado; os testes de banco usam só o Supabase local descartável.
+  - A migração nova `20261218140000` **não** está em produção.
+- **Conclusão:** pelas evidências, mesclar no `main` **não** aplica migrações no banco de produção: a integração está instalada, mas o banco de produção não está ligado ao `main`. A aplicação continua sendo um passo manual separado. **Limite:** não vi a tela de configuração da integração no painel do Supabase (esta sessão não acessa o painel); se alguém ligar o `main` ao Supabase no futuro, isso muda. Conferir de novo antes de mesclar uma PR com migração.
+- **Nada alterado:** nenhum merge, nenhuma migração aplicada, nenhuma configuração mudada.
+
+## 19/12/2026 — Etapa 5: registro na #588 e preparo da Fase A do ensaio de restauração (L5, não executado)
+
+- [DOC, 19/12/2026] **Pedido da Fundadora:** "As opções recomendados", em resposta à pergunta sobre quatro ações: registrar na #588, preparar o ensaio de restauração, mesclar a #964 e aplicar a correção em produção. Nenhuma das quatro tinha sido marcada como recomendada. Interpretei como as duas que não mexem no site nem no banco: **registrar na #588** e **preparar a Fase A sem executar**. Mesclar a #964 e aplicar a migração em produção **não** foram feitos; continuam esperando um sim específico ("Não mescle a PR #964 nem aplique nada em produção.").
+- [WEB, 19/12/2026] **Issue #588:** comentário publicado (`issuecomment-7867415590`), só com fatos já verificados: a leitura do banco de 18/12, a Opção A confirmada, a migração em rascunho com testes e a conferência da integração. A issue continua aberta.
+- [REPO, 19/12/2026] **Arquivos novos:**
+  - `docs/operacao/restauracao/aa_restore_leitura.sql`: usuário `aa_restore_leitura`.
+    - Sem poderes especiais, máximo de 2 conexões, validade até 31/01/2027, sessão sempre somente leitura.
+    - Só `usage` nos schemas `public`/`private` e `MAINTAIN` nas tabelas; sem `SELECT`.
+    - A senha é um marcador. Fica **fora** de `supabase/migrations`.
+  - `.github/workflows/restore-drill-schema.yml`:
+    - só roda à mão, com a confirmação `ENSAIO-SO-ESTRUTURA`;
+    - copia só a estrutura e para se a cópia trouxer dados;
+    - restaura num Supabase local descartável, roda os pgTAP e compara com as migrações do repositório;
+    - mede os tempos;
+    - não sobe a cópia como artefato e apaga tudo no fim.
+  - `docs/operacao/restauracao/ensaio-fase-a.md`: passo a passo da senha, do usuário, do segredo `SUPABASE_RESTORE_READONLY_DB_URL`, da execução e do desligamento do acesso.
+  - `tests/infrastructure/restore-drill-phase-a.test.ts` (13 testes).
+- [REPO, 19/12/2026] **Arquivo alterado:** `docs/specs/AA-SPEC-GAP-REGISTER.md`, linha `GAP-F6-13`. A lacuna **continua aberta**.
+- **Testes realmente executados:**
+  - [EXEC] O SQL rodou num PostgreSQL 16 local descartável, sem as duas linhas de `MAINTAIN`:
+    - o usuário foi criado com `rolsuper = false` e `rolbypassrls = false`;
+    - `tabelas_com_leitura_de_conteudo = 0`;
+    - a sessão abre em somente leitura;
+    - ler uma tabela deu "permission denied".
+    - O banco de teste foi apagado.
+  - [EXEC] No mesmo Postgres 16, o `pg_dump --schema-only` **falha sem permissão nas tabelas**, porque precisa travá-las. Por isso entrou a `MAINTAIN`, do PostgreSQL 17, que **não foi testada** [UNKNOWN]. O teste com um PostgreSQL 17 baixado foi bloqueado nesta sessão e não foi contornado.
+  - [EXEC] Teste novo: 13/13. Prova negativa: trocar `MAINTAIN` por `SELECT` reprovou o teste; o arquivo foi restaurado e conferido com `cmp`.
+  - [EXEC] Outras verificações: `verify-supply-chain-workflows` OK (29 workflows), `verify-canonical-infrastructure` OK, YAML válido, `bash -n` nos 12 trechos de comando OK, `npm run typecheck` OK, `npm run lint` OK, `npm test` 333 arquivos / 2412 testes OK.
+  - O workflow **nunca rodou**: só pode ser acionado depois do merge.
+- **Custo:** R$ 0,00.
+- **Nada alterado em produção:** nenhum usuário criado no banco, nenhum segredo criado no GitHub, nenhum merge, nenhuma migração aplicada.
+- **Próximos passos (cada um com o sim da Fundadora):**
+  - mesclar a PR #964;
+  - criar o usuário e o segredo (Passos 1–4 do guia);
+  - rodar o ensaio e desligar o acesso no mesmo dia;
+  - aplicar a migração da #588 com backup antes.
+- [EXEC, 19/12/2026] **Correção de estilo depois do commit `b714256e`:** a análise "DeepSource: SQL" falhou por apontamentos de estilo no `aa_restore_leitura.sql`: recuo, uma coluna por linha, apelidos de tabela. Nenhum apontamento era de segurança.
+  - O arquivo foi reescrito: a criação do usuário foi dividida em `create role` + `alter role`, e as consultas foram refeitas sem apelidos.
+  - `sqlfluff lint --dialect postgres` local: sem apontamentos.
+  - O SQL rodou de novo num PostgreSQL 16 descartável (sem `MAINTAIN`), com o mesmo resultado: usuário sem poderes especiais, 0 tabelas legíveis, sessão somente leitura, leitura negada.
+  - Teste do arquivo: 13/13.
+- [EXEC, 19/12/2026] **CI do commit `385938ae`:** as 18 verificações automáticas passaram. Entre os status, "DeepSource: SQL" passou; só "DeepSource: JavaScript" falhou, como em todos os commits (já explicado na PR). A PR continua em rascunho.
+
+## 19/12/2026 — Etapa 5, lote L4: identificador de requisição, filtros do Honeybadger e retenção de logs (GAP-F6-12, rascunho)
+
+- **Autorização:** a Fundadora escolheu "L4 em rascunho (Recomendado)" em 19/12/2026. Isso vale só para código e documentos na branch `claude/gifted-lovelace-1ejjko` / PR #964. Sem merge, sem produção e sem mudanças nos painéis de Render, Supabase, Honeybadger e GitHub.
+- **`main` na verificação:** `be8eae27` [REPO, 19/12/2026], já incorporado na branch.
+- **Arquivos novos:**
+  - `src/lib/observability/request-id.ts`;
+  - `src/instrumentation.ts` e `src/instrumentation.test.ts`;
+  - `honeybadger.privacy.mjs` e `honeybadger.privacy.test.ts`;
+  - `docs/operacao/retencao-de-logs.md` (rascunho).
+- **Arquivos alterados:**
+  - `src/proxy.ts`, `src/proxy.test.ts` e `src/lib/proxy.security.test.ts`;
+  - `honeybadger.server.config.js`, `honeybadger.edge.config.js` e `honeybadger.browser.config.js`;
+  - `honeybadger.config.test.ts` e `honeybadger.config.test.js`;
+  - `docs/specs/AA-SPEC-GAP-REGISTER.md`, linha `GAP-F6-12`. A lacuna **continua aberta**.
+- **O que mudou:**
+  - Toda resposta traz `x-request-id`, inclusive o bloqueio 403. Um id recebido só é reaproveitado se for seguro (8 a 128 caracteres de `A-Za-z0-9._-`). Se não for, o site cria um UUID.
+  - Quando uma requisição do servidor falha, o log ganha uma linha `request_error` com o id, o `digest`, o método, o caminho sem a parte depois de `?` e a rota. A linha não leva mensagem de erro, cabeçalhos nem corpo.
+  - Os filtros do Honeybadger trocam por `[FILTERED]` senha, token, segredo, autorização, cookie, chave de API, OTP, e-mail, CPF, telefone e data de nascimento. O rastro de cliques e do console foi desligado.
+- **Decisões:**
+  - O rastreamento distribuído completo continua adiado (decisão da Fundadora de 18/12).
+  - O envio de erros ao Honeybadger **não** foi ligado: isso manda dados a terceiros e precisa de decisão de LGPD.
+- **Achado [REPO, inferido do pacote instalado, não conferido em produção]:** `@honeybadger-io/nextjs` 6.x não carrega mais os arquivos `honeybadger.*.config.js` sozinho, e o projeto não registra o Honeybadger em `instrumentation.ts` nem em `instrumentation-client.ts`. Sem chave configurada, `Honeybadger.notify` não envia nada. Na prática, hoje nenhum erro sai do site para o Honeybadger.
+- **Retenção [WEB, 19/12/2026, não conferida nos painéis]:**
+  - Render Hobby: 7 dias;
+  - Supabase Free: 1 dia;
+  - Honeybadger Developer: 15 dias (plano da conta [UNKNOWN]);
+  - GitHub Actions em repositório público: 90 dias.
+- **Testes realmente executados:**
+  - [EXEC] `npm run typecheck` OK; `npm run lint` OK.
+  - [EXEC] `npm test`: 2428 testes OK.
+  - [EXEC] `npm run build` OK, com ambiente sem credenciais e os valores públicos sintéticos da CI. O preflight da #536 recusou o ambiente com credenciais deste contêiner, como esperado.
+  - [EXEC] `next start` local, encerrado depois:
+    - `x-request-id` presente em `/api/health`, em `/` e no 403 de origem cruzada;
+    - um id seguro foi reaproveitado;
+    - um id com marcação foi trocado por UUID.
+  - Não rodados aqui: `npm run test:a11y` e `npm run test:e2e`, porque o lote não muda a interface. Ficam a cargo da CI.
+- **Custo:** R$ 0,00.
+- **Pendências e próximo passo (cada um com o sim da Fundadora):**
+  - revisar a tabela de retenção (Fundadora e jurídico);
+  - conferir os prazos nos painéis;
+  - decidir se o envio ao Honeybadger será ligado, com avaliação de LGPD;
+  - mesclar a PR #964.
+- [EXEC, 19/12/2026] **Ajuste depois do commit `31099d6f`:**
+  - "DeepSource: JavaScript" acusou "Parsing error: 'import' and 'export' may appear only with 'sourceType: module'" no arquivo `honeybadger.privacy.js`, mesmo com `module_system = "es-modules"` no `.deepsource.toml`.
+  - O arquivo foi renomeado para `honeybadger.privacy.mjs`, extensão que só pode ser módulo, e as referências foram atualizadas.
+  - O conteúdo não mudou.
+- [EXEC, 19/12/2026] **CI de `bed1180b`:**
+  - O check suite terminou sem falhas de terceiros. Passaram o Quality Gate, o teste isolado de login e RLS com duas contas, CodeQL, Secret scan, Dependency Review e Database Tests.
+  - DeepSource: SQL e Secrets passaram; nota A em tudo.
+  - "DeepSource: JavaScript" continua falhando. A falha geral é antiga e já foi explicada na PR.
+  - **A troca para `.mjs` não resolveu o aviso de parsing:** ele continua em `honeybadger.privacy.mjs:10`. Os outros `honeybadger.*.config.js`, que também usam `import`, não foram acusados.
+  - Causa [UNKNOWN]. Não altera o funcionamento: typecheck, lint e os 15 testes do Honeybadger passaram.
+  - Decisão: deixar como está, sem mais commits só para calar o aviso. As alternativas (excluir o arquivo da análise ou repetir as listas nos três arquivos de configuração) ficam com a Fundadora.
+  - ECC Tools: "PR Config Audit" de novo com o falso positivo conhecido em `restore-drill-schema.yml`.
+
+## 19/12/2026 — Etapa 5, lote L3 (vigia): conferência de custo, só leitura, nada criado
+
+- **Main lido antes de gravar:** `be8eae27` [REPO, 19/12/2026]. A branch `claude/gifted-lovelace-1ejjko` / PR #964 (draft) contém todos os registros anteriores.
+- **Autorização:** a Fundadora pediu "Continuar". Só houve consulta a documentação pública. Não foi criado workflow, issue, rótulo nem alteração em painel.
+- **GitHub Actions [WEB, 19/12/2026]:**
+  - Executores padrão hospedados pelo GitHub são gratuitos e ilimitados em repositório público. Executores "larger" são cobrados; a vigia usaria `ubuntu-latest`, que é padrão.
+  - **Ponto de atenção [REPO, 19/12/2026]:** a API do GitHub hoje informa o repositório `arcana-academy/academiaarcana` como `visibility: public`. O plano da Etapa 5 já dizia "público". Se ele virar privado, a vigia passa a consumir a cota de US$ 12/mês do plano Free e o custo precisa ser refeito.
+  - Workflows agendados em repositório público são desligados depois de 60 dias sem atividade no repositório. Religar pela aba Actions é gratuito.
+  - Workflows agendados só rodam a partir do branch padrão (`main`). A vigia em rascunho na PR não roda até o merge.
+- **Render, plano gratuito [WEB, 19/12/2026, não conferido no painel]:**
+  - O serviço gratuito dorme depois de 15 minutos sem tráfego e leva cerca de 1 minuto para acordar (na Etapa 4 medimos 35,8 s).
+  - São 750 horas de instância grátis por mês, **somadas entre todos os serviços gratuitos do workspace**. Ao esgotar, os serviços gratuitos ficam **suspensos até o dia 1º do mês seguinte**. Não há cobrança automática, mas o site sai do ar.
+  - Estimativa: uma vigia a cada 30 min deixa o serviço acordado cerca de metade do tempo, perto de 360 a 400 h/mês, mais o tráfego real. Com um único serviço gratuito no workspace, cabe nas 750 h. Com outros serviços gratuitos no mesmo workspace, pode estourar.
+  - Alternativa mais econômica: vigia a cada 60 min, cerca de 1/4 do tempo acordado (perto de 190 h/mês).
+  - A vigia precisa de tempo limite de pelo menos 90 s, para não confundir "acordando" com "fora do ar".
+- **Conclusão:** custo financeiro R$ 0,00 no GitHub (repositório público) e no Render (o plano gratuito não cobra; o risco é suspensão). **Falta uma conferência que só a Fundadora pode fazer no painel do Render:** quantos serviços gratuitos existem no workspace e quantas horas já foram usadas no mês. Até lá, L3 continua parada.
+- **Testes:** nenhum, porque não houve código (`git diff --check` sobre o CHECKPOINT).
+- **Próximo passo (com o sim da Fundadora):** confirmar o painel do Render e escolher o intervalo (30 ou 60 min). Depois disso, preparar `uptime-check.yml` em rascunho na PR #964, sem rodar até o merge.
+
+## 19/12/2026 — Etapa 5, lote L3: vigia de disponibilidade em rascunho (GAP-F6-11, não ativa)
+
+- **Main lido antes de gravar:** `b4873cbb` [REPO, 19/12/2026]. O `main` avançou desde `be8eae27`: outra sessão mesclou a PR #976 (AA-CODEX R1-R7, Workspace). O `main` foi mesclado nesta branch; no conflito do CHECKPOINT, os dois registros foram preservados por inteiro (o da outra sessão, de 18/12, antes dos desta).
+- **Autorização:** a Fundadora respondeu "Continua" depois da conferência de custo. Vale só para preparar em rascunho na PR #964, coberto por "commits locais e PR em draft". **Não ativa nada:** workflows agendados só rodam a partir do `main`, e a mesclagem continua dependendo do sim dela.
+- **Intervalo escolhido por mim, ainda sem escolha da Fundadora:** 60 min, a opção mais econômica no Render. Trocar para 30 min é mudar uma linha (`cron`).
+- **Arquivos:**
+  - `.github/workflows/uptime-check.yml` (novo);
+  - `tests/infrastructure/uptime-check.test.ts` (novo, 7 testes);
+  - `docs/operacao/vigia-e-slo.md` (novo, RASCUNHO);
+  - linha `GAP-F6-11` em `docs/specs/AA-SPEC-GAP-REGISTER.md`.
+- **Decisões:**
+  - Só `GET` em `/api/health` e `/api/ready`, com espera de até 90 s por tentativa (o Render gratuito acorda em 35 s a 1 min).
+  - O aviso só sai depois de duas rodadas com falha, separadas por 2 min.
+  - O aviso é uma issue `[INCIDENTE] Vigia: ...`. Se já houver uma aberta, a vigia só comenta nela.
+  - **Nenhum rótulo é criado.** Criar rótulos depende de autorização.
+  - O modo `teste-falha` mira um endereço `.invalid`, para ensaiar o aviso sem tocar em produção.
+  - Permissões: `contents: read` e `issues: write`. Sem segredos além do `GITHUB_TOKEN`, sem checkout e sem actions de terceiros.
+- **Testes realmente executados [EXEC, 19/12/2026]:**
+  - `npm run typecheck` OK; `npm run lint` OK.
+  - `npm test`: 336 arquivos, 2435 testes OK. Isso também cobre a troca para `.mjs` do lote L4, cuja suíte completa não tinha sido repetida.
+  - YAML válido; `bash -n` OK nos dois scripts do workflow.
+  - Script de checagem rodado contra um servidor local falso:
+    - tudo certo: `healthy=true`;
+    - banco fora (`/api/ready` 503): `healthy=false` depois das duas rodadas;
+    - página "Application loading": `healthy=false`, sem confundir com sucesso;
+    - alvo `teste-falha`: `healthy=false`.
+  - O passo que abre a issue **não** foi executado: criaria uma issue de verdade.
+  - Depois de mesclar o `main` (`b4873cbb`) nesta branch: `npm run typecheck` OK, `npm run lint` OK e `npm test` com 342 arquivos e 2466 testes OK.
+- **Não executado:** nenhuma chamada ao site em produção, nenhuma issue criada, nenhum painel consultado.
+- **Custo:** R$ 0,00.
+- **Pendências (cada uma com o sim da Fundadora):**
+  - conferir no painel do Render os serviços gratuitos e as horas usadas;
+  - confirmar o intervalo (60 ou 30 min);
+  - mesclar a PR #964;
+  - fazer um disparo de teste com `alvo = teste-falha`;
+  - registrar um mês de série;
+  - criar os rótulos `incidente` e `publicacao`.
+
+## 19/12/2026 — Etapa 5, L4 (ajuste): `honeybadger.privacy.mjs` vira `honeybadger.privacy.cjs`
+
+- **Main lido antes de gravar:** `9cfad976` [REPO, 19/12/2026]. Desde `b4873cbb` entrou a PR #977 (outra sessão): `.deepsource.toml` passou a excluir também `**/*.node-check.mjs`, mantendo `**/*.cjs`, e um comentário em `settle-page-save.ts`. O CHECKPOINT do `main` não mudou. O `main` foi mesclado nesta branch depois deste commit.
+- **Pedido da Fundadora:** "Você consegue corrigir tudo?". O ajuste vale para os alarmes que se repetem na PR #964.
+- **O que mudou:**
+  - A lista de privacidade do Honeybadger passou para o formato CommonJS (`exports.X = Object.freeze(...)`), com o mesmo conteúdo.
+  - O `.deepsource.toml` do repositório já exclui `**/*.cjs`, então o aviso de parsing do DeepSource em `honeybadger.privacy.mjs:10` deixa de aparecer.
+  - Referências atualizadas nos três `honeybadger.*.config.js`, nos testes, em `docs/operacao/retencao-de-logs.md` e na linha `GAP-F6-12`.
+  - Os registros antigos deste CHECKPOINT foram mantidos como estavam.
+- **Contrapartida:** o DeepSource deixa de analisar esse arquivo. O ESLint, o typecheck e os testes continuam cobrindo-o.
+- **Testes realmente executados [EXEC, 19/12/2026]:**
+  - `npm run typecheck` OK; `npm run lint` OK;
+  - `npm test`: 342 arquivos, 2466 testes OK (15 do Honeybadger);
+  - `npm run build` OK, com ambiente sem credenciais e valores públicos sintéticos;
+  - `import()` direto no Node de `honeybadger.browser.config.js`: 18 filtros, lista congelada;
+  - conferido que o Honeybadger não altera as listas recebidas (nenhum `push`/`splice` em `@honeybadger-io/core` e `js`).
+- **O que não dá para corrigir daqui:**
+  - "DeepSource: JavaScript" continua com falha geral. Ela vem de problemas fora desta PR, que só aparecem no painel do DeepSource, e o painel não é acessível desta sessão. A Fundadora precisa abrir o painel.
+  - "ECC Tools / PR Config Audit" continua acusando `restore-drill-schema.yml`. O workflow já usa o jeito recomendado: segredo só em `env` do passo, nunca impresso. Mudar o código para agradar a heurística não traria segurança a mais.
+  - Os avisos de recuo do DeepSource SQL em `aa_restore_leitura.sql` são só de estilo. O analisador de SQL passou.
+- **Custo:** R$ 0,00.
+- **CI do commit `c3f9b5fe` [WEB, 19/12/2026]:**
+  - DeepSource: nenhum aviso novo em `honeybadger.privacy.cjs`. Os comentários sobre o arquivo de privacidade continuam presos ao commit antigo `759e540f`. SQL passou. JavaScript segue com a falha geral de antes, causada por problemas fora da PR que só aparecem no painel.
+  - ECC Tools: 3 passaram, 2 neutros e o mesmo alarme falso do Config Audit em `restore-drill-schema.yml`. O Harness Audit não acusou nada em `uptime-check.yml`.
+
+## 19/12/2026 — Etapa 5, L3: conferência do Render (só leitura)
+
+- **Main lido antes de gravar:** `9cfad976` [REPO, 19/12/2026], sem mudança desde o merge `c3f9b5fe`.
+- **Pedido:** "Continuar". Próximo passo registrado: conferir o Render antes de escolher o intervalo da vigia.
+- **O que foi feito:** leitura pela API do Render (listar workspaces e serviços, ver os dois serviços). Nada foi alterado.
+- **Resultado [WEB, 19/12/2026]:**
+  - workspace `arcana.academy`, com 2 serviços no plano gratuito;
+  - `academiaarcana` (produção): ativo, deploy automático desligado, health check em `/api/health`;
+  - `academiaarcana PR #850` (prévia): suspensa pela usuária, sem gastar horas.
+- **Conclusão:** com um só serviço ativo, o máximo é 744 h/mês, abaixo das 750 h grátis. Tanto 60 quanto 30 minutos cabem no custo zero. As horas já usadas no mês não aparecem na API [UNKNOWN], o que não muda a conclusão.
+- **Risco anotado:** reativar a prévia da PR #850 faria os dois serviços dividirem as 750 h. Ela deve continuar suspensa com a vigia ligada.
+- **Arquivo alterado:** `docs/operacao/vigia-e-slo.md`, onde a conferência que dependia da Fundadora foi trocada pelo resultado.
+- **Testes:** só documentação; nenhum teste de código foi afetado.
+- **Custo:** R$ 0,00.
+- **Próximo passo (com o sim da Fundadora):** escolher o intervalo. O rascunho atual usa 60 minutos.

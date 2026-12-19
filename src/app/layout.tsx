@@ -14,6 +14,7 @@ import {
   DEFAULT_SITE_DESCRIPTION,
   DEFAULT_SITE_TITLE,
   SITE_NAME,
+  SOCIAL_SHARE_IMAGE,
   resolveSiteUrl,
 } from "@/lib/seo/site-metadata";
 
@@ -36,11 +37,13 @@ export const metadata: Metadata = {
     locale: "pt_BR",
     title: DEFAULT_SITE_TITLE,
     description: DEFAULT_SITE_DESCRIPTION,
+    images: [SOCIAL_SHARE_IMAGE],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: DEFAULT_SITE_TITLE,
     description: DEFAULT_SITE_DESCRIPTION,
+    images: [SOCIAL_SHARE_IMAGE.url],
   },
 };
 

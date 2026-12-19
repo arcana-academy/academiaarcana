@@ -56,6 +56,7 @@ describe("AcademiaPage", () => {
     );
     expect(html).toContain('data-current-path="/academia"');
     expect(html).toContain('id="academia-title"');
+    expect(html).toMatch(/<img[^>]*alt=""[^>]*fachada-da-academia-v01-800\.webp|<img[^>]*fachada-da-academia-v01-800\.webp[^>]*alt=""/);
     expect(html).toContain('id="academy-journey-title"');
     expect(html).toContain("Criar primeiro grimório");
     expect(html).toContain("Organize o conhecimento");

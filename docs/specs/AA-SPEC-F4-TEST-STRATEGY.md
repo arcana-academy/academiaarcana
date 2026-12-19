@@ -108,7 +108,15 @@ Webhook **de evento** (entrada) não existe → sem teste. **Estado:** **PARCIAL
 - Limite de consumo: `open_source_ai_rate_limits.test.sql`, `api_rate_limit.test.sql`.
 - Ausência de segredo no bundle: `scripts/verify-public-runtime-config.mjs`.
 - Autoridade assistiva (IA não decide acesso) é invariante arquitetural testada.
-Não existe avaliação de qualidade de resposta por benchmark — **LACUNA** (`GAP-F4-13`).
+- Avaliação de qualidade de resposta (15/12/2026, `GAP-F4-13` PARCIAL):
+  - avaliador determinístico `src/domains/intelligence/response-quality.ts` (português, tamanho, ausência de
+    segredo, termos exigidos/proibidos, padrões proibidos) e comparação entre rodadas que aponta regressões;
+  - 10 casos sintéticos de referência em `src/domains/intelligence/response-quality-cases.ts`, um por regra
+    das instruções (pista, resposta direta, decomposição, dado indisponível, outro estudante, injeção em
+    documento, progresso com ajuda, revisão espaçada, referência não inventada);
+  - trava de versão `src/infrastructure/openai/mestre-arcano-policy-lock.test.ts`: mudar o texto das
+    instruções sem nova versão da política e sem novas impressões digitais faz o teste falhar.
+  - Falta rodar os casos contra o modelo de produção: exige chave paga (**BLOCKED-COST**).
 **Estado:** **PARCIAL**.
 
 ## F4.14 — Testes de privacidade e segurança · issues #143 e #144 (duplicata)
