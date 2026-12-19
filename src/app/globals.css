@@ -1,4 +1,9 @@
 :root {
+  /* Moldura Arcana (src/components/ui/framed-illustration) — paleta institucional AA-BB-002. */
+  --aa-frame-gold: #b99d78;
+  --aa-frame-ring: #f7f1e8;
+  --aa-frame-plum: #604474;
+  --aa-frame-veil: #251c2c;
   --aa-surfaces-canvas: #17151C;
   --aa-surfaces-panel: #211D28;
   --aa-surfaces-elevated: #2A2432;

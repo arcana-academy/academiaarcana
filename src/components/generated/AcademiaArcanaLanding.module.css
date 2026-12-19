@@ -1,17 +1,16 @@
 /*
- * Página inicial — Dark Fantasy Arcane + Arcane Academic.
- * Cores definidas em .aa-home (src/app/arcana-visual-approved.css), paleta oficial C102.
- * Contraste verificado para texto sobre superfícies escuras e pergaminho (WCAG 2.2 AA).
+ * Página inicial — Arcane Academic editorial e artesanal (Brand Book AA-BB-002 V0.1).
+ * Cores em .aa-home (src/app/arcana-visual-approved.css); contraste WCAG 2.2 AA registrado lá.
+ * Tipografia: Grenze nos títulos, Cormorant Upright no destaque editorial, Literata na leitura.
+ * Motivo único: a janela em arco da arquitetura da Academia (herói, arcada de recursos, Átrio).
  */
 .page {
-  --aa-home-title: var(--font-arcana-cormorant), Georgia, serif;
-  --aa-home-body: var(--font-arcana-literata), Georgia, serif;
   min-height: 100vh;
   overflow-x: hidden;
   background: var(--aa-home-canvas);
-  color: var(--aa-home-parch);
+  color: var(--aa-home-ink);
   font-family: var(--aa-home-body);
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 .container,
@@ -19,195 +18,155 @@
 .mobileMenu,
 .heroInner,
 .footerInner {
-  width: min(74rem, calc(100% - 2.5rem));
+  width: min(72rem, calc(100% - 2.5rem));
   margin-inline: auto;
 }
 
 /* Topo */
 .topbar {
-  position: absolute;
-  inset: 0 0 auto;
+  position: relative;
   z-index: 5;
-  background: linear-gradient(color-mix(in srgb, var(--aa-home-footer) 94%, transparent), color-mix(in srgb, var(--aa-home-footer) 0%, transparent));
+  border-bottom: 1px solid color-mix(in srgb, var(--aa-home-gold) 45%, transparent);
+  background: var(--aa-home-canvas);
 }
 .nav { display: flex; align-items: center; gap: 1.25rem; min-height: 4.75rem; }
-.brand { display: inline-flex; align-items: center; gap: 0.7rem; color: var(--aa-home-gold-text); text-decoration: none; }
-.brandSeal { flex: none; }
-.brandName { font: 600 1.45rem/1 var(--aa-home-title); white-space: nowrap; }
-.desktopNav { display: flex; align-items: center; gap: 1.4rem; margin-left: auto; }
-.navLink { color: var(--aa-home-lilac); text-decoration: none; font-size: 0.95rem; }
-.navLink:hover { color: var(--aa-home-gold-text); }
+.brand { display: inline-flex; align-items: center; text-decoration: none; border-radius: 0.4rem; }
+.brandLogo { display: block; width: 12.5rem; height: auto; }
+.desktopNav { display: flex; align-items: center; gap: 1.5rem; margin-left: auto; }
+.navLink { color: var(--aa-home-ink-soft); text-decoration: none; font-size: 0.95rem; }
+.navLink:hover { color: var(--aa-home-plum); text-decoration: underline; text-underline-offset: 0.3em; }
 .navGhost,
 .navCta {
-  display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.45rem 1rem;
-  border-radius: 0.6rem; font-weight: 600; font-size: 0.92rem; text-decoration: none;
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.45rem 1.05rem;
+  border-radius: 0.4rem; font-weight: 600; font-size: 0.92rem; text-decoration: none;
 }
-.navGhost { border: 1px solid var(--aa-home-gold); color: var(--aa-home-gold-text); background: color-mix(in srgb, var(--aa-home-canvas) 60%, transparent); }
-.navCta { color: var(--aa-home-ink); background: linear-gradient(180deg, var(--aa-home-button-top), var(--aa-home-button-bottom)); border: 1px solid var(--aa-home-button-border); }
+.navGhost { border: 1px solid var(--aa-home-plum); color: var(--aa-home-plum); }
+.navCta { border: 1px solid var(--aa-home-plum); color: var(--aa-home-on-plum); background: var(--aa-home-plum); }
 .menuButton {
   display: none; margin-left: auto; width: 2.75rem; height: 2.75rem; place-items: center;
-  border: 1px solid var(--aa-home-gold); border-radius: 0.6rem; background: color-mix(in srgb, var(--aa-home-canvas) 70%, transparent); color: var(--aa-home-gold-text);
+  border: 1px solid var(--aa-home-plum); border-radius: 0.4rem; background: var(--aa-home-canvas); color: var(--aa-home-plum);
 }
 .mobileMenu {
-  display: none; gap: 0.4rem; padding: 1rem; margin-top: 0.25rem;
-  border: 1px solid color-mix(in srgb, var(--aa-home-gold) 55%, transparent); border-radius: 0.9rem; background: var(--aa-home-frame-deep);
+  display: none; gap: 0.25rem; padding: 0.75rem; margin-block: 0.25rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--aa-home-gold) 70%, transparent); border-radius: 0.6rem; background: var(--aa-home-paper);
 }
-.mobileLink { padding: 0.7rem 0.6rem; color: var(--aa-home-lilac); text-decoration: none; min-height: 2.75rem; }
+.mobileLink { display: flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 0.6rem; color: var(--aa-home-ink); text-decoration: none; }
 .mobileCta {
-  display: flex; justify-content: center; padding: 0.8rem; border-radius: 0.6rem; font-weight: 600; text-decoration: none;
-  color: var(--aa-home-ink); background: linear-gradient(180deg, var(--aa-home-button-top), var(--aa-home-button-bottom));
+  display: flex; justify-content: center; padding: 0.8rem; margin-top: 0.4rem; border-radius: 0.4rem; font-weight: 600; text-decoration: none;
+  color: var(--aa-home-on-plum); background: var(--aa-home-plum);
 }
 
-/* Herói */
+/* Herói: título à esquerda, a fachada em aquarela numa janela em arco à direita. */
 .hero {
-  position: relative;
-  min-height: min(48rem, 100svh);
-  display: flex;
-  align-items: center;
   background:
-    linear-gradient(90deg, var(--aa-home-hero-shade) 0%, color-mix(in srgb, var(--aa-home-hero-shade) 94%, transparent) 30%, color-mix(in srgb, var(--aa-home-hero-shade) 40%, transparent) 58%, color-mix(in srgb, var(--aa-home-hero-shade) 0%, transparent) 80%),
-    linear-gradient(0deg, var(--aa-home-canvas) 0%, transparent 30%),
-    url("/assets/visual/aa-home-biblioteca-gotica.webp") right center / cover no-repeat,
-    var(--aa-home-hero-shade);
+    radial-gradient(ellipse 60% 70% at 78% 45%, color-mix(in srgb, var(--aa-home-lavender-wash) 55%, transparent), transparent 70%),
+    var(--aa-home-canvas);
 }
-.heroCopy { padding-block: 7rem 4rem; }
-.heroCopy > * { max-width: 35rem; }
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+  padding-block: clamp(3rem, 6vw, 4.5rem) clamp(2.5rem, 4vw, 3rem);
+}
+.heroCopy > * { max-width: 34rem; }
 .heroTitle {
   margin: 0;
-  font: 600 clamp(3rem, 7vw, 5.6rem)/0.95 var(--aa-home-title);
-  color: var(--aa-home-gold-text);
-  text-shadow: 0 2px 30px color-mix(in srgb, var(--aa-home-black) 65%, transparent);
+  font: 600 clamp(3.2rem, 7.5vw, 6rem)/0.95 var(--aa-home-title);
+  color: var(--aa-home-plum-deep);
 }
-.heroSubtitle { margin: 0.7rem 0 1.2rem; font: italic 600 clamp(1.4rem, 2.6vw, 2rem)/1.2 var(--aa-home-title); color: var(--aa-home-lilac); }
-.lead { margin: 0; max-width: 30rem; font-size: 1.1rem; color: var(--aa-home-text-on-image); }
+.heroSubtitle {
+  margin: 0.8rem 0 1.4rem;
+  font: 600 clamp(1.45rem, 2.6vw, 2rem)/1.2 var(--aa-home-editorial);
+  color: var(--aa-home-gold-ink);
+}
+.lead { margin: 0; max-width: 31rem; font-size: 1.1rem; color: var(--aa-home-ink-soft); }
+.heroWindow { justify-self: end; width: min(100%, 25rem); }
 
-.actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.9rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 2rem; }
 .actionsCenter { justify-content: center; }
 .primary,
 .secondary {
   display: inline-flex; align-items: center; gap: 0.55rem; min-height: 3rem; padding: 0.75rem 1.4rem;
-  border-radius: 0.6rem; font-weight: 600; text-decoration: none;
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  border-radius: 0.4rem; font-weight: 600; text-decoration: none;
 }
-.primary {
-  color: var(--aa-home-ink); background: linear-gradient(180deg, var(--aa-home-button-top), var(--aa-home-button-bottom)); border: 1px solid var(--aa-home-button-border);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--aa-home-button-bottom) 25%, transparent), inset 0 1px 0 color-mix(in srgb, var(--aa-home-white) 40%, transparent);
-}
-.secondary { color: var(--aa-home-gold-text); background: color-mix(in srgb, var(--aa-home-canvas) 60%, transparent); border: 1px solid var(--aa-home-gold); }
-.primary:hover,
-.secondary:hover { transform: translateY(-1px); }
+.primary { color: var(--aa-home-on-plum); background: var(--aa-home-plum); border: 1px solid var(--aa-home-plum); }
+.primary:hover { background: var(--aa-home-plum-deep); border-color: var(--aa-home-plum-deep); }
+.secondary { color: var(--aa-home-plum); background: transparent; border: 1px solid var(--aa-home-plum); }
+.secondary:hover { background: color-mix(in srgb, var(--aa-home-lavender-wash) 45%, transparent); }
 
 /* Seções */
-.section { padding-block: 5.5rem; }
-.sectionHead { max-width: 42rem; margin: 0 auto 3rem; text-align: center; }
-.sectionTitle { margin: 0; font: 600 clamp(2.1rem, 4vw, 3.2rem)/1.1 var(--aa-home-title); color: var(--aa-home-ink); }
+.section { padding-block: clamp(3.75rem, 8vw, 6rem); }
+.wash { background: linear-gradient(var(--aa-home-paper), color-mix(in srgb, var(--aa-home-lavender-wash) 55%, var(--aa-home-paper))); }
+.sectionHead { max-width: 40rem; margin: 0 auto 3rem; text-align: center; }
+.sectionTitle { margin: 0; font: 600 clamp(2.1rem, 4vw, 3rem)/1.1 var(--aa-home-title); color: var(--aa-home-plum-deep); }
 .sectionLead { margin: 0.9rem 0 0; font-size: 1.05rem; color: var(--aa-home-ink-soft); }
-.onDark { color: var(--aa-home-gold-text); }
-.onDarkMuted { color: var(--aa-home-lilac); }
-.eyebrow { margin: 0 0 0.6rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--aa-home-gold-hi); }
+.onPlum { color: var(--aa-home-on-plum); }
 
-.ornament { display: flex; align-items: center; justify-content: center; gap: 0.8rem; margin: 0.7rem auto 0; color: var(--aa-home-gold); font-size: 0.8rem; }
+/* Filete de dourado envelhecido com losango: só ornamento. */
+.ornament { display: flex; align-items: center; justify-content: center; gap: 0.8rem; margin: 0.8rem auto 0; color: var(--aa-home-gold); font-size: 0.7rem; }
 .ornament::before,
-.ornament::after { content: ""; height: 1px; width: min(7.5rem, 22vw); background: linear-gradient(90deg, transparent, var(--aa-home-gold)); }
+.ornament::after { content: ""; height: 1px; width: min(7rem, 20vw); background: linear-gradient(90deg, transparent, var(--aa-home-gold)); }
 .ornament::after { transform: scaleX(-1); }
 
-.parchment {
-  position: relative;
-  color: var(--aa-home-ink);
-  background:
-    radial-gradient(ellipse at 50% 0, var(--aa-home-parch-light) 0, transparent 70%),
-    radial-gradient(circle at 10% 90%, color-mix(in srgb, var(--aa-home-parch-shadow) 35%, transparent) 0, transparent 40%),
-    linear-gradient(var(--aa-home-parch-top), var(--aa-home-parch-bottom));
-}
-.parchment::before {
-  content: ""; position: absolute; inset: 0.875rem; border: 1px solid color-mix(in srgb, var(--aa-home-gold) 60%, transparent); border-radius: 4px; pointer-events: none;
-}
-.parchment .ornament { color: var(--aa-home-ornament-on-parch); }
-.starfield {
-  background:
-    radial-gradient(1px 1px at 10% 20%, color-mix(in srgb, var(--aa-home-white) 60%, transparent), transparent),
-    radial-gradient(1px 1px at 30% 70%, color-mix(in srgb, var(--aa-home-white) 45%, transparent), transparent),
-    radial-gradient(1.5px 1.5px at 70% 30%, color-mix(in srgb, var(--aa-home-gold-text) 80%, transparent), transparent),
-    radial-gradient(1px 1px at 85% 80%, color-mix(in srgb, var(--aa-home-white) 50%, transparent), transparent),
-    radial-gradient(ellipse at 50% 0, var(--aa-home-night-glow) 0, transparent 60%),
-    var(--aa-home-night);
-}
-
-/* Molduras com cantos ornamentados */
-.frame {
-  position: relative;
-  border: 1px solid color-mix(in srgb, var(--aa-home-gold) 55%, transparent);
-  border-radius: 0.9rem;
-  background: linear-gradient(160deg, var(--aa-home-frame-violet), var(--aa-home-frame-deep));
-  box-shadow: 0 18px 50px color-mix(in srgb, var(--aa-home-black) 35%, transparent), inset 0 0 0 4px color-mix(in srgb, var(--aa-home-canvas) 60%, transparent), inset 0 0 0 5px color-mix(in srgb, var(--aa-home-gold) 18%, transparent);
-  color: var(--aa-home-parch);
-}
-.frame::before,
-.frame::after {
-  content: ""; position: absolute; width: 1.375rem; height: 1.375rem; border: 2px solid var(--aa-home-gold-hi); opacity: 0.85; pointer-events: none;
-}
-.frame::before { top: 7px; left: 7px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
-.frame::after { bottom: 7px; right: 7px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
-.frameTeal { background: linear-gradient(160deg, var(--aa-home-frame-teal), var(--aa-home-frame-teal-deep)); }
-
+/* Seu caminho de estudo: lista editorial em duas colunas, sem caixas. */
 .pathGrid,
-.resourceGrid,
+.arcade,
 .steps { list-style: none; margin: 0; padding: 0; }
-.pathGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; }
-.pathCard { padding: 1.9rem 1.4rem 1.6rem; text-align: center; }
-.pathIcon { margin: 0 auto 0.9rem; display: block; }
-.cardTitle { margin: 0 0 0.5rem; font: 600 1.55rem/1.15 var(--aa-home-title); color: var(--aa-home-gold-text); }
-.cardText { margin: 0; font-size: 0.95rem; color: var(--aa-home-lilac); }
+.pathGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 3.5rem; max-width: 56rem; margin-inline: auto; }
+.pathItem { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: 1.1rem; align-items: start; }
+.pathItem > :not(.pathIcon) { grid-column: 2; }
+.pathIcon { grid-row: span 2; width: 3.5rem; height: 3.5rem; }
+.cardTitle { margin: 0 0 0.35rem; font: 600 1.45rem/1.2 var(--aa-home-title); color: var(--aa-home-plum-deep); }
+.cardText { margin: 0; font-size: 0.97rem; color: var(--aa-home-ink-soft); }
+
+/* Arcada de recursos: cinco janelas em aquarela, cada uma leva à sua área. */
+.arcade { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.6rem; }
+.arcadeItem { position: relative; text-align: center; }
+.arcadeArt { width: min(100%, 11rem); margin: 0 auto 1.1rem; }
+.arcadeItem .cardTitle { font-size: 1.3rem; }
 .cardLink { color: inherit; text-decoration: none; }
-.cardLink::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.cardLink:hover { text-decoration: underline; text-underline-offset: 4px; }
+.cardLink::after { content: ""; position: absolute; inset: 0; }
+.cardLink:hover { text-decoration: underline; text-decoration-color: var(--aa-home-gold); text-underline-offset: 0.25em; }
 
-.resourceGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.1rem; }
-.resourceCard { overflow: hidden; text-align: center; padding-bottom: 1.25rem; }
-.resourceImage { display: block; width: 100%; height: 9.4rem; object-fit: cover; border-bottom: 1px solid color-mix(in srgb, var(--aa-home-gold) 40%, transparent); }
-.resourceCard .cardTitle { margin: 1rem 0.75rem 0.35rem; font-size: 1.45rem; }
-.resourceCard .cardText { margin-inline: 1rem; }
+/* O Grande Átrio */
+.atrio { padding-block: clamp(3.75rem, 8vw, 6rem); border-block: 1px solid color-mix(in srgb, var(--aa-home-gold) 45%, transparent); }
+.atrioGrid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(2rem, 6vw, 5rem); }
+.atrioArt { width: min(100%, 19rem); justify-self: center; }
+.atrioText .ornament { justify-content: flex-start; }
+.atrioText .ornament::before { display: none; }
+.atrioText p { max-width: 34rem; margin: 1.2rem 0 0; font-size: 1.1rem; color: var(--aa-home-ink-soft); }
 
-/* Grande Átrio */
-.atrio {
-  display: grid; grid-template-columns: 1.1fr 1fr; min-height: 28.75rem;
-  background: var(--aa-home-atrio); border-block: 1px solid color-mix(in srgb, var(--aa-home-gold) 35%, transparent);
-}
-.atrioImage {
-  background: linear-gradient(90deg, transparent 60%, var(--aa-home-atrio)), url("/assets/visual/aa-sanctuary-ambiente-approved.webp") center 40% / cover no-repeat;
-}
-.atrioText { align-self: center; padding: 4.4rem 7vw 4.4rem 3vw; }
-.atrioText .sectionTitle { font-size: clamp(2.4rem, 4.5vw, 3.6rem); margin-bottom: 1rem; }
-.atrioText p:last-child { margin: 0; font-size: 1.08rem; }
-
-/* Como funciona */
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; text-align: center; counter-reset: none; }
+/* Como funciona: três passos, em sequência real. */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; text-align: center; }
 .step { position: relative; }
 .medal {
-  width: 6rem; height: 6rem; margin: 0 auto 1rem; display: grid; place-items: center; border-radius: 50%;
-  background: radial-gradient(circle, var(--aa-home-medal-light), var(--aa-home-medal-dark)); border: 2px solid var(--aa-home-gold);
-  box-shadow: 0 0 0 5px var(--aa-home-parch), 0 0 0 6px var(--aa-home-gold);
+  width: 5.5rem; height: 5.5rem; margin: 0 auto 1rem; display: grid; place-items: center; border-radius: 50%;
+  background: var(--aa-home-paper); border: 1px solid var(--aa-home-gold);
+  box-shadow: 0 0 0 5px var(--aa-home-canvas), 0 0 0 6px color-mix(in srgb, var(--aa-home-gold) 60%, transparent);
 }
-.stepTitle { margin: 0; font: 600 1.6rem/1.2 var(--aa-home-title); color: var(--aa-home-ink); }
+.stepTitle { margin: 0; font: 600 1.5rem/1.2 var(--aa-home-title); color: var(--aa-home-plum-deep); }
 .stepText { margin: 0.4rem auto 0; max-width: 16rem; font-size: 0.97rem; color: var(--aa-home-ink-soft); }
 
-/* Chamada final */
-.cta {
-  padding-block: 6.9rem; text-align: center;
-  background: linear-gradient(color-mix(in srgb, var(--aa-home-canvas) 82%, transparent), color-mix(in srgb, var(--aa-home-canvas) 94%, transparent)), url("/assets/visual/aa-login-ambiente-approved.webp") center 30% / cover no-repeat;
-}
+/* Chamada final: o único bloco em ameixa da página. */
+.cta { padding-block: clamp(4rem, 9vw, 6.5rem); text-align: center; background: var(--aa-home-plum-deep); color: var(--aa-home-on-plum); }
 .cta .ornament { margin-bottom: 1rem; }
-.ctaText { max-width: 34rem; margin: 1rem auto 0; color: var(--aa-home-text-on-image-soft); }
+.ctaText { max-width: 34rem; margin: 1rem auto 0; color: var(--aa-home-lavender-light); }
+.cta .primary { color: var(--aa-home-plum-deep); background: var(--aa-home-canvas); border-color: var(--aa-home-canvas); }
+.cta .primary:hover { background: var(--aa-home-gold-light); border-color: var(--aa-home-gold-light); }
+.cta .secondary { color: var(--aa-home-on-plum); border-color: var(--aa-home-gold-light); }
+.cta .secondary:hover { background: color-mix(in srgb, var(--aa-home-on-plum) 10%, transparent); }
 
 /* Rodapé */
-.footer { border-top: 1px solid color-mix(in srgb, var(--aa-home-gold) 40%, transparent); background: var(--aa-home-footer); padding-block: 3rem 2.25rem; }
+.footer { background: var(--aa-home-paper); border-top: 1px solid color-mix(in srgb, var(--aa-home-gold) 60%, transparent); padding-block: 2.75rem 2rem; }
 .footerInner { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.5rem; }
-.footerBrand { display: grid; gap: 0.4rem; }
-.motto { margin: 0; font: italic 600 1.3rem/1.3 var(--aa-home-title); color: var(--aa-home-gold-hi); }
-.footerNav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-left: auto; }
-.footerLink { color: var(--aa-home-lilac); text-decoration: none; min-height: 2.75rem; display: inline-flex; align-items: center; }
-.footerLink:hover { color: var(--aa-home-gold-text); text-decoration: underline; }
-.copy { width: 100%; margin: 0; font-size: 0.85rem; color: var(--aa-home-text-muted); }
+.footerBrand { display: flex; align-items: center; gap: 1rem; }
+.footerMark { width: 3.5rem; height: auto; }
+.motto { margin: 0; font: 600 1.3rem/1.3 var(--aa-home-editorial); color: var(--aa-home-gold-ink); }
+.footerNav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-left: auto; }
+.footerLink { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--aa-home-ink); text-decoration: none; }
+.footerLink:hover { color: var(--aa-home-plum); text-decoration: underline; }
+.copy { width: 100%; margin: 0; font-size: 0.85rem; color: var(--aa-home-ink-soft); }
 
 .brand:focus-visible,
 .navLink:focus-visible,
@@ -223,62 +182,39 @@
   outline: var(--aa-focus-width, 3px) solid var(--aa-home-focus);
   outline-offset: var(--aa-focus-offset, 3px);
 }
+.cta .primary:focus-visible,
+.cta .secondary:focus-visible { outline-color: var(--aa-home-focus-on-plum); }
 
 @media (max-width: 64rem) {
-  .pathGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .resourceGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .arcade { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 2.5rem; }
 }
 
 @media (max-width: 53.75rem) {
   .desktopNav { display: none; }
   .menuButton { display: inline-grid; }
   .mobileMenu { display: grid; }
-  .hero {
-    align-items: flex-end;
-    min-height: 44rem;
-    background:
-      linear-gradient(0deg, var(--aa-home-canvas) 0%, color-mix(in srgb, var(--aa-home-hero-shade) 92%, transparent) 45%, color-mix(in srgb, var(--aa-home-hero-shade) 20%, transparent) 75%),
-      url("/assets/visual/aa-home-biblioteca-gotica-mobile.webp") 70% center / cover no-repeat,
-      var(--aa-home-hero-shade);
-  }
-  .heroCopy { text-align: center; padding-block: 6rem 3.5rem; }
+  .heroGrid { grid-template-columns: 1fr; gap: 1.25rem; padding-block: 1.5rem 3rem; text-align: center; }
+  .heroWindow { order: -1; justify-self: center; width: min(38vw, 9.5rem); }
   .heroCopy > * { margin-inline: auto; }
-  .lead { margin-inline: auto; }
   .actions { justify-content: center; }
-  .atrio { grid-template-columns: 1fr; }
-  .atrioImage { min-height: 16rem; background: linear-gradient(0deg, var(--aa-home-atrio), transparent 50%), url("/assets/visual/aa-sanctuary-ambiente-approved.webp") center 40% / cover no-repeat; }
-  .atrioText { padding: 0.5rem 1.5rem 3rem; text-align: center; }
+  .pathGrid { grid-template-columns: 1fr; gap: 1.75rem; }
+  .atrioGrid { grid-template-columns: 1fr; text-align: center; }
+  .atrioArt { width: min(55vw, 14rem); }
+  .atrioText .ornament { justify-content: center; }
+  .atrioText p { margin-inline: auto; }
   .steps { grid-template-columns: 1fr; gap: 2.2rem; }
 }
 
 @media (max-width: 35rem) {
-  .brandName { font-size: 1.2rem; }
-  .section { padding-block: 3.75rem; }
-  .pathGrid,
-  .resourceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
-  .resourceGrid > li:last-child { grid-column: 1 / -1; }
-  .pathCard { padding: 1.4rem 0.75rem; }
-  .cardTitle { font-size: 1.25rem; }
-  .resourceCard .cardTitle { font-size: 1.2rem; }
-  .resourceImage { height: 6.9rem; }
+  .brandLogo { width: 8.75rem; }
+  .arcade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
+  .arcade > li:last-child { grid-column: 1 / -1; }
+  .arcade > li:last-child .arcadeArt { width: min(50%, 11rem); }
   .actions > a { width: 100%; justify-content: center; }
   .footerNav { margin-left: 0; }
 }
 
-@media (max-width: 22rem) {
-  .pathGrid,
-  .resourceGrid { grid-template-columns: 1fr; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .primary,
-  .secondary { transition: none; }
-  .primary:hover,
-  .secondary:hover { transform: none; }
-}
-
 @media (forced-colors: active) {
-  .frame::before,
-  .frame::after,
-  .parchment::before { display: none; }
+  .ornament::before,
+  .ornament::after { background: CanvasText; }
 }

@@ -1,0 +1,68 @@
+/*
+ * Moldura Arcana — aquarela em filete de dourado envelhecido sobre pergaminho.
+ * Cores nas variáveis --aa-frame-* (padrão em src/app/globals.css, paleta institucional do
+ * Brand Book AA-BB-002); o tema da página pode redefini-las.
+ */
+.frame {
+  --frame-gold: var(--aa-frame-gold);
+  --frame-ring: var(--aa-frame-ring);
+  --frame-night: var(--aa-frame-veil);
+  --frame-plum: var(--aa-frame-plum);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0;
+  border: 2px solid var(--frame-gold);
+  background: var(--frame-ring);
+  box-shadow:
+    0 0 0 6px var(--frame-ring),
+    0 0 0 7px color-mix(in srgb, var(--frame-gold) 70%, transparent),
+    0 22px 48px color-mix(in srgb, var(--frame-plum) 18%, transparent);
+}
+
+/* Arco de janela: o topo arredondado alto lembra as janelas da fachada ilustrada. */
+.arch { border-radius: 50% 50% 0.75rem 0.75rem / 32% 32% 0.75rem 0.75rem; aspect-ratio: 3 / 4; }
+.panel { border-radius: 0.9rem; aspect-ratio: 4 / 3; }
+
+.picture,
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.image { object-fit: cover; object-position: center 40%; }
+
+/* Véu opcional: ameixa por cima da aquarela, mais denso nas bordas e na base. */
+.veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 42%, transparent 35%, color-mix(in srgb, var(--frame-night) 70%, transparent) 100%),
+    linear-gradient(0deg, color-mix(in srgb, var(--frame-night) 78%, transparent) 0%, transparent 42%),
+    color-mix(in srgb, var(--frame-plum) 30%, transparent);
+  mix-blend-mode: multiply;
+}
+.deep .veil {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, transparent 25%, color-mix(in srgb, var(--frame-night) 82%, transparent) 100%),
+    linear-gradient(0deg, color-mix(in srgb, var(--frame-night) 88%, transparent) 0%, transparent 50%),
+    color-mix(in srgb, var(--frame-plum) 45%, transparent);
+}
+
+/* Filete interno dourado, acompanhando o recorte da moldura. */
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--frame-ring) 80%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (forced-colors: active) {
+  .veil,
+  .frame::after { display: none; }
+  .frame { border-color: CanvasText; }
+}

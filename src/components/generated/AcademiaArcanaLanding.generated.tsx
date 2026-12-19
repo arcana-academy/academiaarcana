@@ -4,27 +4,42 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, Sparkles, X } from "lucide-react";
+import { FramedIllustration } from "@/components/ui/framed-illustration";
 import styles from "./AcademiaArcanaLanding.module.css";
 
 /*
- * Página inicial no tema Dark Fantasy Arcane + Arcane Academic.
- * Direção visual aprovada pela Fundadora em 06/12/2026 (prévia do acervo de referências).
- * Reutiliza ícones e selo institucionais de /public/assets; não recria lettering canônico.
+ * Página inicial na nova identidade Arcane Academic — fantasia acadêmica editorial e artesanal
+ * (Brand Book AA-BB-002 V0.1; escolhida pela Fundadora em 19/12/2026, prévia aguardando aprovação).
+ * Ilustrações em aquarela do acervo aprovado (AA-DOC-002) em arcos de janela gótica.
+ * Reutiliza ícones institucionais de /public/assets; não recria o lettering canônico.
  */
 
+/** Fachada aprovada (AA-ASSET-ARQ-001, AA-DOC-002): aquarela clara exibida em arco com véu escuro. */
+const heroFacade = {
+  image: { src: "/images/arquitetura/aa-arq-fachada-principal.webp", width: 1448, height: 1086 },
+  mobileImage: { src: "/images/arquitetura/aa-arq-fachada-principal-800.webp", width: 800, height: 600 },
+  alt: "Fachada gótica da Academia Arcana em aquarela, com torres ameixa, portal ornamentado, vitrais e jardins floridos.",
+} as const;
+
 const studyPath = [
-  { icon: "/assets/icons/aa-library-mark.svg", title: "Estudo personalizado", text: "Defina objetivos e áreas de interesse e siga trilhas feitas para o seu momento.", tone: "teal" },
-  { icon: "/assets/gamification/aa-contained-arcane-flame.svg", title: "Revisão inteligente", text: "Reforce o que aprendeu com revisões espaçadas e resumos organizados.", tone: "violet" },
-  { icon: "/assets/intelligence/aa-arcane-core.svg", title: "Prática constante", text: "Aplique o conhecimento com exercícios e atividades guiadas.", tone: "teal" },
-  { icon: "/assets/icons/aa-cronograma.svg", title: "Organização", text: "Conteúdos, progresso, metas e anotações em um só lugar.", tone: "violet" },
+  { icon: "/assets/icons/aa-library-mark.svg", title: "Estudo personalizado", text: "Defina objetivos e áreas de interesse e siga trilhas feitas para o seu momento." },
+  { icon: "/assets/gamification/aa-contained-arcane-flame.svg", title: "Revisão inteligente", text: "Reforce o que aprendeu com revisões espaçadas e resumos organizados." },
+  { icon: "/assets/intelligence/aa-arcane-core.svg", title: "Prática constante", text: "Aplique o conhecimento com exercícios e atividades guiadas." },
+  { icon: "/assets/icons/aa-cronograma.svg", title: "Organização", text: "Conteúdos, progresso, metas e anotações em um só lugar." },
 ] as const;
 
+const arch = (name: string) => ({
+  image: { src: `/images/arquitetura/${name}.webp`, width: 1024, height: 1536 },
+  mobileImage: { src: `/images/arquitetura/${name}-800.webp`, width: 800, height: 1200 },
+});
+
+/** Arcada de recursos: cada área ganha uma janela do acervo aprovado (ilustração decorativa). */
 const resources = [
-  { image: "/assets/visual/home/aa-home-resource-1.webp", title: "Trilhas de estudo", text: "Jornadas guiadas por temas e níveis.", href: "/roteiro-estudo" },
-  { image: "/assets/visual/home/aa-home-resource-2.webp", title: "Grimórios", text: "Seus cadernos, capítulos e páginas.", href: "/grimorios" },
-  { image: "/assets/visual/home/aa-home-resource-3.webp", title: "Práticas guiadas", text: "Exercícios e desafios para fixar.", href: "/pratica" },
-  { image: "/assets/visual/home/aa-home-resource-4.webp", title: "Revisões", text: "Resumos e pontos essenciais.", href: "/revisoes" },
-  { image: "/assets/visual/home/aa-home-resource-5.webp", title: "Comparar conceitos", text: "Semelhanças, diferenças e conexões.", href: "/comparar-conceitos" },
+  { art: arch("aa-arq-escadaria-academica"), title: "Trilhas de estudo", text: "Jornadas guiadas por temas e níveis.", href: "/roteiro-estudo" },
+  { art: arch("aa-arq-estante-biblioteca"), title: "Grimórios", text: "Seus cadernos, capítulos e páginas.", href: "/grimorios" },
+  { art: arch("aa-arq-janela-gotica"), title: "Práticas guiadas", text: "Exercícios e desafios para fixar.", href: "/pratica" },
+  { art: arch("aa-arq-coluna-gotica"), title: "Revisões", text: "Resumos e pontos essenciais.", href: "/revisoes" },
+  { art: arch("aa-arq-vitral-institucional"), title: "Comparar conceitos", text: "Semelhanças, diferenças e conexões.", href: "/comparar-conceitos" },
 ] as const;
 
 const steps = [
@@ -74,8 +89,7 @@ function LandingHeader() {
     <header className={styles.topbar}>
       <nav className={styles.nav} aria-label="Navegação principal">
         <Link href="/" className={styles.brand} aria-label="Academia Arcana, página inicial">
-          <Image src="/assets/brand/aa-institutional-seal.svg" alt="" width={44} height={44} className={styles.brandSeal} />
-          <span className={styles.brandName}>Academia Arcana</span>
+          <Image src="/images/identidade/aa-logotipo-horizontal-800.webp" alt="" width={800} height={267} sizes="12.5rem" className={styles.brandLogo} />
         </Link>
         <div className={styles.desktopNav}>
           {navLinks.map((link) => <a key={link.href} href={link.href} className={styles.navLink}>{link.label}</a>)}
@@ -96,13 +110,13 @@ function LandingHeader() {
   );
 }
 
-/** Cartões de "Seu caminho de estudo", alternando molduras verde-petróleo e violeta. */
+/** "Seu caminho de estudo": lista editorial com ícones institucionais, sem molduras extras. */
 function StudyPathList() {
   return (
     <ul className={styles.pathGrid}>
       {studyPath.map((item) => (
-        <li key={item.title} className={`${styles.frame} ${item.tone === "teal" ? styles.frameTeal : ""} ${styles.pathCard}`}>
-          <Image src={item.icon} alt="" width={72} height={72} className={styles.pathIcon} />
+        <li key={item.title} className={styles.pathItem}>
+          <Image src={item.icon} alt="" width={56} height={56} className={styles.pathIcon} />
           <h3 className={styles.cardTitle}>{item.title}</h3>
           <p className={styles.cardText}>{item.text}</p>
         </li>
@@ -111,13 +125,13 @@ function StudyPathList() {
   );
 }
 
-/** Cartões de recursos com ilustração do acervo e link para a área correspondente. */
+/** Arcada de recursos: janelas em aquarela com o nome da área como link. */
 function ResourceList() {
   return (
-    <ul className={styles.resourceGrid}>
-      {resources.map((item, index) => (
-        <li key={item.title} className={`${styles.frame} ${index % 2 ? styles.frameTeal : ""} ${styles.resourceCard}`}>
-          <Image src={item.image} alt="" width={240} height={186} className={styles.resourceImage} />
+    <ul className={styles.arcade}>
+      {resources.map((item) => (
+        <li key={item.title} className={styles.arcadeItem}>
+          <FramedIllustration {...item.art} alt="" shape="arch" className={styles.arcadeArt} sizes="(max-width: 35rem) 40vw, 12rem" />
           <h3 className={styles.cardTitle}><Link href={item.href} className={styles.cardLink}>{item.title}</Link></h3>
           <p className={styles.cardText}>{item.text}</p>
         </li>
@@ -141,15 +155,15 @@ function StepList() {
   );
 }
 
-type SectionHeadProps = { id: string; title: string; lead: string; dark?: boolean };
+type SectionHeadProps = { id: string; title: string; lead: string };
 
 /** Título de seção centralizado com filete ornamental e texto de apoio. */
-function SectionHead({ id, title, lead, dark = false }: SectionHeadProps) {
+function SectionHead({ id, title, lead }: SectionHeadProps) {
   return (
     <div className={styles.sectionHead}>
-      <h2 id={id} className={dark ? `${styles.sectionTitle} ${styles.onDark}` : styles.sectionTitle}>{title}</h2>
+      <h2 id={id} className={styles.sectionTitle}>{title}</h2>
       <Ornament />
-      <p className={dark ? `${styles.sectionLead} ${styles.onDarkMuted}` : styles.sectionLead}>{lead}</p>
+      <p className={styles.sectionLead}>{lead}</p>
     </div>
   );
 }
@@ -158,11 +172,16 @@ function SectionHead({ id, title, lead, dark = false }: SectionHeadProps) {
 function HeroSection() {
   return (
     <section className={styles.hero} aria-labelledby="home-title">
-      <div className={`${styles.heroInner} ${styles.heroCopy}`}>
-        <h1 id="home-title" className={styles.heroTitle}>Academia Arcana</h1>
-        <p className={styles.heroSubtitle}>O Portal do Conhecimento</p>
-        <p className={styles.lead}>Aprenda no seu próprio ritmo, explore diferentes áreas do saber e viva uma experiência de estudo organizada, acolhedora e encantadora.</p>
-        <HeroActions />
+      <div className={`${styles.heroInner} ${styles.heroGrid}`}>
+        <div className={styles.heroCopy}>
+          <h1 id="home-title" className={styles.heroTitle}>Academia Arcana</h1>
+          <p className={styles.heroSubtitle}>O Portal do Conhecimento</p>
+          <p className={styles.lead}>Aprenda no seu próprio ritmo, explore diferentes áreas do saber e viva uma experiência de estudo organizada, acolhedora e encantadora.</p>
+          <HeroActions />
+        </div>
+        <div className={styles.heroWindow}>
+          <FramedIllustration {...heroFacade} shape="arch" priority sizes="(max-width: 53.75rem) 38vw, 25rem" />
+        </div>
       </div>
     </section>
   );
@@ -178,15 +197,23 @@ function HeroActions() {
   );
 }
 
-/** Seção "O Grande Átrio", com a ambientação aprovada do Santuário. */
+/** Portal aprovado (AA-ASSET-ARQ-002) para a seção "O Grande Átrio". */
+const atrioPortal = {
+  ...arch("aa-arq-portal-principal"),
+  alt: "Portal gótico de pedra clara com portas de madeira, estrelas douradas, vitrais violetas, lanternas e vegetação.",
+};
+
+/** Seção "O Grande Átrio": o portal da Academia ao lado do convite à imersão. */
 function AtrioSection() {
   return (
     <section id="grande-atrio" className={styles.atrio} aria-labelledby="atrio-title">
-      <div className={styles.atrioImage} role="img" aria-label="Janela gótica com vista para o castelo da Academia à noite" />
-      <div className={styles.atrioText}>
-        <p className={styles.eyebrow}>A experiência</p>
-        <h2 id="atrio-title" className={`${styles.sectionTitle} ${styles.onDark}`}>O Grande Átrio</h2>
-        <p className={styles.onDarkMuted}>Mais do que um lugar para estudar, a Academia Arcana é um espaço de imersão, descoberta e curiosidade. Um ambiente acolhedor e organizado, onde cada novo tema abre portas para novas jornadas.</p>
+      <div className={`${styles.container} ${styles.atrioGrid}`}>
+        <FramedIllustration {...atrioPortal} shape="arch" className={styles.atrioArt} sizes="(max-width: 53.75rem) 60vw, 20rem" />
+        <div className={styles.atrioText}>
+          <h2 id="atrio-title" className={styles.sectionTitle}>O Grande Átrio</h2>
+          <Ornament />
+          <p>Mais do que um lugar para estudar, a Academia Arcana é um espaço de imersão, descoberta e curiosidade. Um ambiente acolhedor e organizado, onde cada novo tema abre portas para novas jornadas.</p>
+        </div>
       </div>
     </section>
   );
@@ -198,7 +225,7 @@ function CtaSection() {
     <section className={styles.cta} aria-labelledby="cta-title">
       <div className={styles.container}>
         <Ornament />
-        <h2 id="cta-title" className={`${styles.sectionTitle} ${styles.onDark}`}>Pronto para começar sua jornada?</h2>
+        <h2 id="cta-title" className={`${styles.sectionTitle} ${styles.onPlum}`}>Pronto para começar sua jornada?</h2>
         <p className={styles.ctaText}>Crie sua conta gratuita e tenha um ambiente completo para estudar, praticar e revisar no seu ritmo.</p>
         <CtaActions />
       </div>
@@ -220,10 +247,7 @@ function CtaActions() {
 function FooterBrand() {
   return (
     <div className={styles.footerBrand}>
-      <span className={styles.brand}>
-        <Image src="/assets/brand/aa-institutional-seal.svg" alt="" width={40} height={40} className={styles.brandSeal} />
-        <span className={styles.brandName}>Academia Arcana</span>
-      </span>
+      <Image src="/images/identidade/aa-monograma-800.webp" alt="Academia Arcana" width={800} height={731} sizes="4rem" className={styles.footerMark} />
       <p className={styles.motto}>Seu caminho, seu ritmo, suas descobertas.</p>
     </div>
   );
@@ -254,23 +278,23 @@ export const AcademiaArcanaLanding = () => {
       <LandingHeader />
       <HeroSection />
 
-      <section className={`${styles.section} ${styles.parchment}`} aria-labelledby="caminho-title">
+      <section className={styles.section} aria-labelledby="caminho-title">
         <div className={styles.container}>
           <SectionHead id="caminho-title" title="Seu caminho de estudo" lead="Ferramentas e métodos para você aprender melhor, evoluir com consistência e transformar o estudo em uma jornada realmente sua." />
           <StudyPathList />
         </div>
       </section>
 
-      <section id="recursos" className={`${styles.section} ${styles.starfield}`} aria-labelledby="recursos-title">
+      <section id="recursos" className={`${styles.section} ${styles.wash}`} aria-labelledby="recursos-title">
         <div className={styles.container}>
-          <SectionHead id="recursos-title" title="O que você vai encontrar" lead="Recursos para aprofundar seus estudos, explorar novos conhecimentos e conectar ideias." dark />
+          <SectionHead id="recursos-title" title="O que você vai encontrar" lead="Recursos para aprofundar seus estudos, explorar novos conhecimentos e conectar ideias." />
           <ResourceList />
         </div>
       </section>
 
       <AtrioSection />
 
-      <section id="como-funciona" className={`${styles.section} ${styles.parchment}`} aria-labelledby="como-funciona-title">
+      <section id="como-funciona" className={styles.section} aria-labelledby="como-funciona-title">
         <div className={styles.container}>
           <SectionHead id="como-funciona-title" title="Como funciona" lead="Começar é simples. Em poucos passos você já está pronto para explorar a Academia." />
           <StepList />
