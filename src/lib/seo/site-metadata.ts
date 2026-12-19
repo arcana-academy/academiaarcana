@@ -9,6 +9,18 @@ export const DEFAULT_SITE_DESCRIPTION =
   "Uma academia de aprendizagem adaptativa, acessível e segura: grimórios, missões, prática e acompanhamento educacional.";
 
 /**
+ * Imagem de compartilhamento aprovada (Drive: 01-Identidade-Open-Graph-V02,
+ * BB-MAR-13), redimensionada para 1200 × 630. JPEG por compatibilidade com
+ * os leitores de prévia das redes sociais.
+ */
+export const SHARE_IMAGE = {
+  url: "/images/identidade/aa-open-graph-1200x630.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Academia Arcana — O Portal do Conhecimento: gato estudioso de capa ameixa diante de grimórios e de um vitral gótico.",
+} as const;
+
+/**
  * Origin used when neither the public application URL nor the Render runtime
  * host is configured (local development and unit tests).
  */
@@ -355,11 +367,13 @@ export function pageMetadata(
       url: route,
       title: entry.title,
       description: entry.description,
+      images: [SHARE_IMAGE],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: entry.title,
       description: entry.description,
+      images: [SHARE_IMAGE.url],
     },
   };
 }

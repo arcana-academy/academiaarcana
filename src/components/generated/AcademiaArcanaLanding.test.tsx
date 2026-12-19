@@ -24,3 +24,23 @@ it("links to the demo, restores focus on Escape and closes on desktop", () => {
   act(() => { media.dispatchEvent(new Event("change")); });
   expect(button).toHaveAttribute("aria-expanded", "false");
 });
+
+it("frames the approved facade as the hero image, loaded with priority", () => {
+  render(<AcademiaArcanaLanding />);
+  const facade = screen.getByRole("img", { name: /Fachada gótica da Academia Arcana em aquarela/ });
+  expect(facade.getAttribute("srcset")).toContain(encodeURIComponent("/images/arquitetura/aa-arq-fachada-principal.webp"));
+  expect(facade).toHaveAttribute("fetchpriority", "high");
+  const prioritized = document.querySelectorAll("img[fetchpriority='high']");
+  expect(prioritized).toHaveLength(1);
+});
+
+it("shows the new identity: horizontal logo, watercolor arcade linking each area, and the approved portal", () => {
+  render(<AcademiaArcanaLanding />);
+  const home = screen.getByRole("link", { name: "Academia Arcana, página inicial" });
+  expect(home.querySelector("img")?.getAttribute("srcset")).toContain(encodeURIComponent("/images/identidade/aa-logotipo-horizontal-800.webp"));
+  for (const [name, href] of [["Trilhas de estudo", "/roteiro-estudo"], ["Grimórios", "/grimorios"], ["Práticas guiadas", "/pratica"], ["Revisões", "/revisoes"], ["Comparar conceitos", "/comparar-conceitos"]]) {
+    expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
+  }
+  expect(screen.getByRole("img", { name: /Portal gótico de pedra clara/ })).toHaveAttribute("loading", "lazy");
+  expect(document.querySelectorAll("[data-veil='soft'], [data-veil='deep']")).toHaveLength(0);
+});

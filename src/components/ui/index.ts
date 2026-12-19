@@ -11,3 +11,5 @@ export type { CardProps } from "./card";
 export type { IconButtonProps } from "./icon-button";
 export type { InputProps } from "./input";
 export type { ProgressProps } from "./progress";
+export { FramedIllustration } from "./framed-illustration";
+export type { FramedIllustrationProps } from "./framed-illustration";

@@ -8,6 +8,7 @@ import {
   FALLBACK_SITE_URL,
   NON_CRAWLABLE_PREFIXES,
   ROUTE_METADATA,
+  SHARE_IMAGE,
   listIndexableRoutes,
   listNonIndexableRoutes,
   pageMetadata,
@@ -105,6 +106,19 @@ describe("pageMetadata", () => {
       url: "/login",
       title: "Entrar",
     });
+  });
+
+  it("shares the approved 1200x630 image with a Portuguese description on every route", () => {
+    for (const route of ["/", "/login", "/cadastro"] as const) {
+      const metadata = pageMetadata(route, PRODUCTION_ENVIRONMENT);
+      expect(metadata.openGraph?.images).toEqual([SHARE_IMAGE]);
+      expect(metadata.twitter).toMatchObject({
+        card: "summary_large_image",
+        images: [SHARE_IMAGE.url],
+      });
+    }
+    expect(SHARE_IMAGE).toMatchObject({ width: 1200, height: 630 });
+    expect(SHARE_IMAGE.alt).toMatch(/Academia Arcana/);
   });
 
   it("marks only public routes as indexable", () => {

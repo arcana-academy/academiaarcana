@@ -563,43 +563,33 @@
   .aa-shell .aa-sanctuary > .aa-surface::before, .aa-shell .aa-sanctuary > .aa-surface::after { display: none; }
 }
 
-/* C107 — Página inicial (direção visual aprovada pela Fundadora em 06/12/2026): cores do tema Dark Fantasy Arcane. */
+/* C107 → AA-BB-002 — Página inicial na nova identidade Arcane Academic editorial e artesanal
+   (Brand Book 360° V0.1, paleta institucional: pergaminho, ameixa, lavanda e dourado envelhecido).
+   Contraste WCAG 2.2 AA calculado em 19/12/2026: tinta #251C2C/pergaminho 14,6:1; ameixa 7,3:1;
+   dourado escuro #6E5433 6,3:1; pergaminho sobre ameixa escura 13,1:1. O dourado #B99D78 (2,3:1)
+   é só ornamento, nunca texto. */
 .aa-home {
-  --aa-home-atrio: #0f0b18;
-  --aa-home-button-border: #f3ddb2;
-  --aa-home-button-bottom: #c9a66e;
-  --aa-home-button-top: #f0d7a6;
-  --aa-home-canvas: #100d17;
-  --aa-home-focus: #f1d5a8;
-  --aa-home-footer: #0b0812;
-  --aa-home-frame-deep: #15101d;
-  --aa-home-frame-teal: #173236;
-  --aa-home-frame-teal-deep: #0f1c20;
-  --aa-home-frame-violet: #2a1f35;
-  --aa-home-gold: #b99d78;
-  --aa-home-gold-hi: #e2c795;
-  --aa-home-gold-text: #f1d9ae;
-  --aa-home-hero-shade: #0e0a15;
-  --aa-home-ink: #201427;
+  --aa-home-canvas: #f7f1e8;
+  --aa-home-paper: #ede3d9;
+  --aa-home-lavender-wash: #d5c7d7;
+  --aa-home-ink: #251c2c;
   --aa-home-ink-soft: #4a3a52;
-  --aa-home-lilac: #d5c7d7;
-  --aa-home-medal-dark: #1a1222;
-  --aa-home-medal-light: #3a2a4a;
-  --aa-home-night: #0f0c1c;
-  --aa-home-night-glow: #2b1f45;
-  --aa-home-ornament-on-parch: #8a6b44;
-  --aa-home-parch: #ede3d9;
-  --aa-home-parch-bottom: #e6d8c3;
-  --aa-home-parch-light: #f6eee2;
-  --aa-home-parch-top: #efe5d6;
-  --aa-home-text-muted: #c8bacc;
-  --aa-home-text-on-image: #e9dceb;
-  --aa-home-text-on-image-soft: #e3d6e6;
-  --aa-home-black: #000000;
-  --aa-home-white: #ffffff;
-  --aa-home-parch-shadow: #d9c7ae;
-  --aa-home-title: var(--font-arcana-cormorant), Georgia, serif;
+  --aa-home-plum: #604474;
+  --aa-home-plum-deep: #302338;
+  --aa-home-gold: #b99d78;
+  --aa-home-gold-ink: #6e5433;
+  --aa-home-gold-light: #e2c795;
+  --aa-home-lavender-light: #d5c7d7;
+  --aa-home-on-plum: #f7f1e8;
+  --aa-home-focus: #604474;
+  --aa-home-focus-on-plum: #e2c795;
+  --aa-home-title: var(--font-arcana-grenze), Georgia, serif;
+  --aa-home-editorial: var(--font-arcana-cormorant), Georgia, serif;
   --aa-home-body: var(--font-arcana-literata), Georgia, serif;
+  --aa-frame-ring: #f7f1e8;
+  --aa-frame-gold: #b99d78;
+  --aa-frame-plum: #604474;
+  color-scheme: light;
 }
 
 /* C109 — public pages outside the shell (/experiencia, /privacidade, /termos) use the
