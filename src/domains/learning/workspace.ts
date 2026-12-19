@@ -63,6 +63,16 @@ export type PageContentBlock = {
     currentRevision: number | null;
   };
 
+  /** The server could not establish whether its conditional write took effect. */
+  export type PageSaveUnconfirmed = { status: "unconfirmed"; pageId: string };
+  export type PageSaveActionResult = Page | PageSaveConflict | PageSaveUnconfirmed;
+
+  export function isPageSaveUnconfirmed(value: unknown): value is PageSaveUnconfirmed {
+    return typeof value === "object" && value !== null &&
+      (value as { status?: unknown }).status === "unconfirmed" &&
+      typeof (value as { pageId?: unknown }).pageId === "string";
+  }
+
   export type PageConditionalUpdateResult =
     | { status: "updated"; page: Page }
     | PageSaveConflict;

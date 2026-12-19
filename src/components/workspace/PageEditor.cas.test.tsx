@@ -179,7 +179,7 @@ describe("PageEditor concurrency control (AA-008)", () => {
     expect(screen.getByLabelText("Título")).toHaveValue("Continuo escrevendo");
   });
 
-  test("a retry after a conflict keeps the notice while saving and after a failure", async () => {
+  test("a retry after a conflict keeps the notice when its response is lost", async () => {
     let rejectRetry!: (error: Error) => void;
     const onSave = vi.fn()
       .mockResolvedValueOnce({ status: "conflict", pageId: basePage.id, currentRevision: 9 })
@@ -207,10 +207,10 @@ describe("PageEditor concurrency control (AA-008)", () => {
       rejectRetry(new Error("rede indisponível"));
       return Promise.resolve();
     });
-    expect(screen.getByText("Não foi possível salvar a página.")).toBeInTheDocument();
+    expect(screen.getByText(/Salvamento sem confirmação/)).toBeInTheDocument();
     expect(screen.getByText(/Nada foi substituído/)).toBeInTheDocument();
-    // A remount restores the conflict, not a plain error.
-    expect(snapshots.at(-1)).toMatchObject({ saveStatus: "conflict", dirty: true });
+    // Transport failure after an attempt is uncertain, never safe to replay.
+    expect(snapshots.at(-1)).toMatchObject({ saveStatus: "unconfirmed", dirty: true });
   });
 
   test("a repeated conflict is announced again in the live region", async () => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { isPageSaveConflict, type Chapter, type Grimoire, type Notebook, type Page, type PageProgressStatus, type PageSaveConflict, type WorkspaceState } from "@/domains/learning";
+import { isPageSaveConflict, isPageSaveUnconfirmed, type Chapter, type Grimoire, type Notebook, type Page, type PageProgressStatus, type PageSaveActionResult, type WorkspaceState } from "@/domains/learning";
 import {
   getWorkspaceCanonicalHref,
   openChapter,
@@ -27,6 +27,7 @@ import {
   setCurrentDraftContext,
   subscribeDrafts,
 } from "./workspace-draft-store";
+import { isMatchingPageSaveResponse } from "./workspace-save-response";
 export { resetVolatileWorkspaceDraftsForTests } from "./workspace-draft-store";
 
 type WorkspaceTree = Parameters<typeof Workspace>[0]["tree"];
@@ -105,7 +106,7 @@ type WorkspaceShellProps = {
     title: string;
     content: Page["content"];
     expectedRevision: number;
-  }) => Promise<Page | PageSaveConflict>;
+  }) => Promise<PageSaveActionResult>;
   initialPageProgress?: Record<string, PageProgressStatus>;
   onSetPageProgress?: (input: {
     pageId: string;
@@ -301,18 +302,23 @@ export function WorkspaceShell({
   const mayLeave = useCallback((allowPendingInternalSelection = false) => {
     const pending = readDraft(ownerId, sessionId, state.pageId);
     if (!needsDraftProtection(pending)) return true;
-    if (pending?.saving) {
+    // A fulfilled but mismatched response is no more reliable than a pending write.
+    const unresolvedSave = Boolean(pending?.saving || pending?.saveStatus === "unconfirmed");
+    if (unresolvedSave && pending) {
       if (allowPendingInternalSelection &&
           pending.recoveryCopyRevision === pending.revision) {
         setNavigationNotice("");
-        return window.confirm(
-          "O salvamento original ainda não foi confirmado. Você declarou que baixou uma cópia desta revisão. Deseja continuar para outro item existente do Workspace, mantendo o salvamento original pendente?",
+        return window.confirm(pending.saving
+          ? "O salvamento original ainda não foi confirmado. Você declarou que baixou uma cópia desta revisão. Deseja continuar para outro item existente do Workspace, mantendo o salvamento original pendente?"
+          : "O resultado da gravação não foi confirmado. Você declarou que baixou uma cópia desta revisão. Deseja selecionar outro item existente, preservando o rascunho sem repetir a gravação?",
         );
       }
       setNavigationNotice(
         pending.recoveryCopyRevision === pending.revision
           ? "A cópia desta revisão foi confirmada. Essa autorização vale somente para selecionar outro item existente do Workspace; criação, exclusão e saída da aba continuam bloqueadas."
-          : "O salvamento original ainda está pendente. Baixe uma cópia TXT ou JSON desta revisão e confirme a cópia antes de solicitar a navegação interna.",
+          : pending.saving
+            ? "O salvamento original ainda está pendente. Baixe uma cópia TXT ou JSON desta revisão e confirme a cópia antes de solicitar a navegação interna."
+            : "O resultado da gravação não foi confirmado. Baixe uma cópia TXT ou JSON desta revisão e confirme a cópia antes de navegar internamente.",
       );
       return false;
     }
@@ -480,12 +486,12 @@ export function WorkspaceShell({
     }
 
     const pending = readDraft(ownerId, sessionId, state.pageId);
-    const preservePendingSave = Boolean(pending?.saving);
-    if (!mayLeave(preservePendingSave)) return;
+    const preserveUnresolvedDraft = Boolean(pending?.saving || pending?.saveStatus === "unconfirmed");
+    if (!mayLeave(preserveUnresolvedDraft)) return;
 
-    // Keep the pending snapshot and its original Promise reachable by owner/page.
+    // Keep the pending or unconfirmed snapshot available by owner/page.
     // Creation, deletion, external navigation and document unload do not use this path.
-    if (!preservePendingSave) {
+    if (!preserveUnresolvedDraft) {
       discardTransientDraft(ownerId, sessionId, state.pageId);
     }
     if (!sameWorkspaceSelection(latestSelectionRef.current, next)) {
@@ -494,8 +500,10 @@ export function WorkspaceShell({
     latestSelectionRef.current = next;
     setState(next);
     setNavigationNotice(
-      preservePendingSave
-        ? "Você continuou no Workspace. O salvamento original permanece pendente e o rascunho continua preservado nesta aba."
+      preserveUnresolvedDraft
+        ? pending?.saving
+          ? "Você continuou no Workspace. O salvamento original permanece pendente e o rascunho continua preservado nesta aba."
+          : "Você continuou no Workspace. O salvamento não foi confirmado e o rascunho continua preservado nesta aba."
         : "",
     );
   };
@@ -748,8 +756,10 @@ export function WorkspaceShell({
     expectedRevision: number;
   }) => {
     const saved = await onSavePage(input);
+    // A response for another page (including a CAS conflict) is not authoritative.
+    if (!isMatchingPageSaveResponse(saved, input.id)) return saved;
     // A refused conditional save leaves the shell's stored version untouched.
-    if (isPageSaveConflict(saved)) return saved;
+    if (isPageSaveConflict(saved) || isPageSaveUnconfirmed(saved)) return saved;
     setPages((current) => ({ ...current, [saved.id]: saved }));
     return saved;
   };

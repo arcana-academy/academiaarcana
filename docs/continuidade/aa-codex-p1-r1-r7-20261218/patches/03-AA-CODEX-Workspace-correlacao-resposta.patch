@@ -1,0 +1,101 @@
+--- a/src/components/workspace/PageEditor.tsx
++++ b/src/components/workspace/PageEditor.tsx
+@@ -2,4 +2,5 @@
+ import { KNOWN_BLOCK_TYPES, isKnownBlockType, accessibilityFieldLabel, retagBlockPreservingAuthoredDescription } from "./accessible-block-contract";
+ import { PAGE_STARTER_TEMPLATES, buildStarterTemplate, canApplyStarterTemplate, type PageStarterTemplate } from "./page-templates";
++import { isMatchingPageSaveResponse } from "./workspace-save-response";
+ 
+ type PageDeleteControlProps = {
+@@ -27,4 +28,14 @@
+       savingValue.current = false;
+ 
++      // An action response for another page cannot confirm this page's persistence.
++      // The server may have committed something: preserve the draft without retrying.
++      if (!isPageSaveConflict(saved) && !isMatchingPageSaveResponse(saved, page.id)) {
++        dirtyValue.current = true;
++        setHasUnsavedChanges(true);
++        changeSaveStatus("unconfirmed");
++        publishDraft();
++        return;
++      }
++
+       if (isPageSaveConflict(saved)) {
+         // Never overwrite the newer stored version and never discard the draft.
+--- a/src/components/workspace/WorkspaceShell.tsx
++++ b/src/components/workspace/WorkspaceShell.tsx
+@@ -2,4 +2,5 @@
+   subscribeDrafts,
+ } from "./workspace-draft-store";
++import { isMatchingPageSaveResponse } from "./workspace-save-response";
+ export { resetVolatileWorkspaceDraftsForTests } from "./workspace-draft-store";
+ 
+@@ -23,4 +24,6 @@
+     // A refused conditional save leaves the shell's stored version untouched.
+     if (isPageSaveConflict(saved)) return saved;
++    // Never cache an unrelated page under a response returned for this request.
++    if (!isMatchingPageSaveResponse(saved, input.id)) return saved;
+     setPages((current) => ({ ...current, [saved.id]: saved }));
+     return saved;
+--- /dev/null
++++ b/src/components/workspace/workspace-save-response.ts
+@@ -0,0 +1,7 @@
++/** A save response is evidence only for the page explicitly requested. */
++export function isMatchingPageSaveResponse(
++  response: { id: string } | null | undefined,
++  requestedPageId: string,
++): boolean {
++  return response?.id === requestedPageId;
++}
+--- /dev/null
++++ b/src/components/workspace/workspace-save-response.test.ts
+@@ -0,0 +1,12 @@
++import { describe, expect, it } from "vitest";
++import { isMatchingPageSaveResponse } from "./workspace-save-response";
++
++describe("Workspace save response correlation", () => {
++  it("accepts the requested page", () => {
++    expect(isMatchingPageSaveResponse({ id: "page-a" }, "page-a")).toBe(true);
++  });
++  it("refuses another page and missing responses", () => {
++    expect(isMatchingPageSaveResponse({ id: "page-b" }, "page-a")).toBe(false);
++    expect(isMatchingPageSaveResponse(undefined, "page-a")).toBe(false);
++  });
++});
+--- /dev/null
++++ b/src/components/workspace/PageEditor.correlated-save.test.tsx
+@@ -0,0 +1,35 @@
++// @vitest-environment jsdom
++import { fireEvent, render, screen, waitFor } from "@testing-library/react";
++import { describe, expect, it, vi } from "vitest";
++import type { Page } from "@/domains/learning";
++import { PageEditor } from "./PageEditor";
++
++const page: Page = {
++  id: "page-a", chapterId: "chapter-a", title: "Meu estudo",
++  content: { type: "document", blocks: [{ type: "paragraph", content: "Antes" }] },
++  position: 0, createdAt: "2026-12-18", updatedAt: "2026-12-18", revision: 3,
++};
++
++describe("PageEditor save response correlation", () => {
++  it("keeps edits and avoids false success on an unrelated fulfilled response", async () => {
++    const onSave = vi.fn(async () => ({
++      ...page, id: "page-b", title: "Texto alheio", revision: 4,
++    }));
++    const onDraftStateChange = vi.fn();
++    render(<PageEditor page={page} canMoveUp={false} canMoveDown={false}
++      onMove={vi.fn(async () => undefined)} onDelete={vi.fn(async () => undefined)}
++      onSave={onSave} onDraftStateChange={onDraftStateChange} />);
++
++    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Minha revisão" } });
++    fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
++
++    expect(await screen.findByText(/Salvamento sem confirmação/)).toBeInTheDocument();
++    expect(screen.getByLabelText("Título")).toHaveValue("Minha revisão");
++    expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
++    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
++    await waitFor(() => expect(onDraftStateChange).toHaveBeenCalledWith(
++      expect.objectContaining({ saveStatus: "unconfirmed", dirty: true, title: "Minha revisão" }),
++    ));
++    expect(onSave).toHaveBeenCalledTimes(1);
++  });
++});

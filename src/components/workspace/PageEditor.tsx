@@ -7,10 +7,11 @@ import { StudyStrategies } from "@/components/education/StudyStrategies";
 import { TemporaryStudyGlossary } from "@/components/education/TemporaryStudyGlossary";
 import {
   isPageSaveConflict,
+  isPageSaveUnconfirmed,
   type Page,
   type PageContent,
   type PageProgressStatus,
-  type PageSaveConflict,
+  type PageSaveActionResult,
 } from "@/domains/learning";
 import { ReadingToolbar } from "@/components/accessibility/AccessibilityPanel";
 import { AccessiblePageReadingPreview } from "./AccessiblePageReadingPreview";
@@ -18,6 +19,7 @@ import { AccessiblePageTextExport } from "./AccessiblePageTextExport";
 import { AccessiblePageStructuredExport } from "./AccessiblePageStructuredExport";
 import { KNOWN_BLOCK_TYPES, isKnownBlockType, accessibilityFieldLabel, retagBlockPreservingAuthoredDescription } from "./accessible-block-contract";
 import { PAGE_STARTER_TEMPLATES, buildStarterTemplate, canApplyStarterTemplate, type PageStarterTemplate } from "./page-templates";
+import { isMatchingPageSaveResponse } from "./workspace-save-response";
 
 type PageDeleteControlProps = {
   pageId: string;
@@ -531,7 +533,7 @@ type PageEditorProps = {
     title: string;
     content: PageContent;
     expectedRevision: number;
-  }) => Promise<Page | PageSaveConflict>;
+  }) => Promise<PageSaveActionResult>;
   progressStatus?: PageProgressStatus;
   onSetProgress?: (status: PageProgressStatus) => Promise<void>;
   /** Pause after the last edit before an automatic save; tests may shorten it. */
@@ -603,7 +605,8 @@ export function PageEditor({
    * reload clears the conflict.
    */
   const markEditedStatus = () => {
-    if (!savingValue.current && saveStatusValue.current !== "conflict") {
+    if (!savingValue.current && saveStatusValue.current !== "conflict" &&
+        saveStatusValue.current !== "unconfirmed") {
       changeSaveStatus("idle");
     }
   };
@@ -816,6 +819,16 @@ export function PageEditor({
       });
       savingValue.current = false;
 
+      // Neither another page's save nor its CAS conflict can settle this draft.
+      // The server may have committed something: preserve the draft without retrying.
+      if (!isMatchingPageSaveResponse(saved, page.id) || isPageSaveUnconfirmed(saved)) {
+        dirtyValue.current = true;
+        setHasUnsavedChanges(true);
+        changeSaveStatus("unconfirmed");
+        publishDraft();
+        return;
+      }
+
       if (isPageSaveConflict(saved)) {
         // Never overwrite the newer stored version and never discard the draft.
         dirtyValue.current = true;
@@ -844,10 +857,12 @@ export function PageEditor({
       }
       publishDraft();
     } catch {
+      // The browser may lose a response even after the server committed it.
+      // Treat transport rejection as uncertain, never restart autosave on edit.
       savingValue.current = false;
       dirtyValue.current = true;
       setHasUnsavedChanges(true);
-      changeSaveStatus("error");
+      changeSaveStatus("unconfirmed");
       publishDraft();
     }
   };
