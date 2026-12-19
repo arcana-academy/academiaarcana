@@ -1513,3 +1513,15 @@
 - **Nada alterado:** banco de produção, site, Render, issues do GitHub. A migração **não** foi aplicada no Supabase.
 - **Rollback:** reverter o commit. Em produção, depois de aplicada, não há volta automática: feedback apagado por `CASCADE` só volta por backup.
 - **Próximos passos (cada um com o sim da Fundadora):** conferir a integração Supabase–GitHub antes de qualquer merge; aplicar a migração em produção com autorização própria, backup antes (L5) e ensaio com conta sintética; registrar na issue #588.
+
+## 19/12/2026 — Conferência (só leitura): a integração Supabase–GitHub aplica migrações ao mesclar no `main`?
+
+- [DOC, 18/12/2026] **Pedido da Fundadora:** "Pode conferir, só olhando e sem mudar nada, se a integração Supabase–GitHub aplica migrações no banco de produção quando algo é mesclado no main. Não mescle a PR #964 nem aplique nada em produção."
+- **Evidências (todas só leitura):**
+  - [EXEC, 19/12/2026] Supabase, lista de branches do projeto `fichnalpbcfjywwhixid`: há uma única, `main` (padrão), com **`git_branch` vazio**. O banco de produção não está ligado a nenhum branch do GitHub.
+  - [WEB, 19/12/2026] O aplicativo do Supabase está instalado no repositório e publica o check "Supabase Preview". Nos commits do `main` que **adicionaram migrações** (`98d31cf0`, `f1081596`, `e3f078c7`, `c844e33d`, de 06–07/12) e no `main` atual (`be8eae27`), o resultado foi `skipped`, com a mensagem "This git branch is not associated with any Supabase Branch".
+  - [EXEC, 19/12/2026] Lista de migrações aplicadas em produção: 35 no total, 18 com o mesmo número do repositório e 17 com número diferente. A mais recente é `20261207180839`. As migrações de 07/12 que entraram no `main` pelo #920 aparecem em produção com **outros** números (por exemplo, `workspace_creation_atomicity` é `20261207160000` no repositório e `20261207161215` em produção). Ou seja, foram aplicadas à parte, não pelo merge.
+  - [REPO, 19/12/2026] Nenhum workflow do GitHub faz `supabase db push`, `--linked` ou aponta para o banco hospedado; os testes de banco usam só o Supabase local descartável.
+  - A migração nova `20261218140000` **não** está em produção.
+- **Conclusão:** pelas evidências, mesclar no `main` **não** aplica migrações no banco de produção: a integração está instalada, mas o banco de produção não está ligado ao `main`. A aplicação continua sendo um passo manual separado. **Limite:** não vi a tela de configuração da integração no painel do Supabase (esta sessão não acessa o painel); se alguém ligar o `main` ao Supabase no futuro, isso muda. Conferir de novo antes de mesclar uma PR com migração.
+- **Nada alterado:** nenhum merge, nenhuma migração aplicada, nenhuma configuração mudada.
