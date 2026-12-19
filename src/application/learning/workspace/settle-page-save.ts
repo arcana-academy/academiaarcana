@@ -14,6 +14,7 @@ export async function settleWorkspacePageSave(
   attempt: () => Promise<PageConditionalUpdateResult>,
   revalidate: () => void,
 ): Promise<PageSaveActionResult> {
+  /** Build the serializable outcome used whenever persistence is unproven. */
   const unknown = (): PageSaveUnconfirmed => ({
     status: "unconfirmed",
     pageId: requestedPageId,
