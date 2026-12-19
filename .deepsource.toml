@@ -7,8 +7,15 @@ version = 1
 # os `.cjs` são excluídos da análise para evitar falsos diagnósticos de
 # sistema de módulos. Eles permanecem cobertos por ESLint, `node --check`,
 # CI e pelo secret scanning nativo do GitHub.
+# Os contratos nativos `node:test` arquivados em `docs/continuidade/**` são ESM
+# (`.mjs`) executados por `node --test`, não pelo grafo de build do Next. O
+# analisador JavaScript do DeepSource reporta neles o mesmo falso diagnóstico de
+# sistema de módulos já tratado acima para os `.cjs`. Eles continuam cobertos
+# por `node --check`, pela execução dedicada do guard de integração, por ESLint
+# e pelo CI.
 exclude_patterns = [
-  "**/*.cjs"
+  "**/*.cjs",
+  "**/*.node-check.mjs",
 ]
 
 [[analyzers]]
