@@ -1,0 +1,4 @@
+
+> academiaarcana@0.1.0 lint
+> eslint . --ignore-pattern welcome-to-docker/**
+

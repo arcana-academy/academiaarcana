@@ -1,0 +1,170 @@
+diff --git a/src/app/workspace/actions.test.ts b/src/app/workspace/actions.test.ts
+index 0630e4a..8929125 100644
+--- a/src/app/workspace/actions.test.ts
++++ b/src/app/workspace/actions.test.ts
+@@ -459,6 +459,7 @@ describe("Workspace Server Actions", () => {
+ 
+   it("propagates repository errors from the other mutating actions", async () => {
+     const persistenceError = new Error("persistence failed");
++    // Page-update rejections use the explicit unconfirmed contract tested below.
+     const cases = [
+       () => {
+         grimoireRepository.create.mockRejectedValueOnce(persistenceError);
+@@ -480,10 +481,6 @@ describe("Workspace Server Actions", () => {
+         creationRepository.createQuickPage.mockRejectedValueOnce(persistenceError);
+         return createWorkspaceQuickPage({ grimoireId: "grimoire-1", notebookId: null, title: "Página" });
+       },
+-      () => {
+-        pageRepository.updateIfRevision.mockRejectedValueOnce(persistenceError);
+-        return updateWorkspacePage({ id: "page-1", title: "Página", content: page.content, expectedRevision: 0 });
+-      },
+       () => {
+         pageRepository.delete.mockRejectedValueOnce(persistenceError);
+         return deleteWorkspacePage("page-1");
+@@ -565,15 +562,17 @@ describe("Workspace Server Actions", () => {
+   });
+ 
+   it("refreshes the Sanctuary and Academia after a successful page update", async () => {
+-    pageRepository.updateIfRevision.mockResolvedValueOnce({ status: "updated", page });
++    const updatedPage = { ...page, revision: 1 };
++    pageRepository.updateIfRevision.mockResolvedValueOnce({ status: "updated", page: updatedPage });
+ 
+-    await updateWorkspacePage({
++    const result = await updateWorkspacePage({
+       id: "page-1",
+       title: "Página",
+       content: page.content,
+       expectedRevision: 0,
+     });
+ 
++    expect(result).toEqual(updatedPage);
+     expect(mocks.revalidateLearningViews).toHaveBeenCalledWith("page-content-changed");
+   });
+ 
+diff --git a/src/application/learning/workspace/settle-page-save.test.ts b/src/application/learning/workspace/settle-page-save.test.ts
+index c2066c8..40fdbe8 100644
+--- a/src/application/learning/workspace/settle-page-save.test.ts
++++ b/src/application/learning/workspace/settle-page-save.test.ts
+@@ -1,7 +1,17 @@
+ import { describe, expect, it, vi } from "vitest";
++import type { Page } from "@/domains/learning";
+ import { settleWorkspacePageSave } from "./settle-page-save";
+ 
+-const page = { id: "page-a", revision: 5, title: "Texto", content: { type: "document" as const, blocks: [] } };
++const page: Page = {
++  id: "page-a",
++  chapterId: "chapter-a",
++  revision: 5,
++  title: "Texto",
++  content: { type: "document", blocks: [] },
++  position: 0,
++  createdAt: "2026-12-18T00:00:00.000Z",
++  updatedAt: "2026-12-18T00:00:00.000Z",
++};
+ 
+ describe("Workspace uncertain save settlement", () => {
+   it("returns a matched save once and revalidates", async () => {
+diff --git a/src/components/workspace/PageEditor.test.tsx b/src/components/workspace/PageEditor.test.tsx
+index 95bad26..6f3dd1a 100644
+--- a/src/components/workspace/PageEditor.test.tsx
++++ b/src/components/workspace/PageEditor.test.tsx
+@@ -546,7 +546,7 @@ describe("PageEditor", () => {
+     expect(screen.getByRole("button", { name: "Salvar página" })).toBeEnabled();
+   });
+ 
+-  test("shows a recovery message when saving fails", async () => {
++  test("shows a recovery message when saving is unconfirmed", async () => {
+     const onSave = vi.fn(() =>
+       Promise.reject(new Error("save failed")),
+     );
+@@ -563,8 +563,10 @@ describe("PageEditor", () => {
+     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+ 
+     expect(
+-      await screen.findByText("Não foi possível salvar a página."),
++      await screen.findByText("Salvamento sem confirmação. Seu rascunho continua nesta aba."),
+     ).toBeTruthy();
++    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
++    expect(onSave).toHaveBeenCalledTimes(1);
+   });
+ 
+   test("opens a confirmation before deleting the selected page", () => {
+@@ -833,7 +835,7 @@ describe("PageEditor", () => {
+     expect(screen.getByText(/Salve as alterações desta página/)).toBeTruthy();
+   });
+ 
+-  test("keeps the learning exits unavailable when a save fails", async () => {
++  test("keeps the learning exits unavailable when a save is unconfirmed", async () => {
+     const onSave = vi.fn(async () => {
+       throw new Error("isolated failure");
+     });
+@@ -849,7 +851,8 @@ describe("PageEditor", () => {
+     fireEvent.click(screen.getByRole("button", { name: "Adicionar bloco" }));
+     expect(screen.queryByRole("link", { name: "Praticar este conteúdo" })).toBeNull();
+     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+-    expect(await screen.findByText("Não foi possível salvar a página.")).toBeTruthy();
++    expect(await screen.findByText("Salvamento sem confirmação. Seu rascunho continua nesta aba.")).toBeTruthy();
++    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
+     expect(screen.queryByRole("link", { name: "Praticar este conteúdo" })).toBeNull();
+     expect(screen.getByText(/Salve as alterações desta página/)).toBeTruthy();
+   });
+@@ -1001,7 +1004,7 @@ describe("progress actions while the editor has unsaved content", () => {
+     await waitFor(() => expect(onSetProgress).toHaveBeenCalledExactlyOnceWith("completed"));
+   });
+ 
+-  test("keeps progress unavailable after a failed save, including for an already completed page", async () => {
++  test("keeps progress unavailable after an unconfirmed save, including for an already completed page", async () => {
+     const onSetProgress = vi.fn(async () => undefined);
+     render(
+       <PageEditor
+@@ -1020,7 +1023,8 @@ describe("progress actions while the editor has unsaved content", () => {
+     expect(screen.getByRole("button", { name: "Marcar como em andamento" })).toBeDisabled();
+ 
+     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
+-    expect(await screen.findByText("Não foi possível salvar a página.")).toBeInTheDocument();
++    expect(await screen.findByText("Salvamento sem confirmação. Seu rascunho continua nesta aba.")).toBeInTheDocument();
++    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
+     expect(screen.getByRole("button", { name: "Marcar como em andamento" })).toBeDisabled();
+     expect(onSetProgress).not.toHaveBeenCalled();
+   });
+diff --git a/src/components/workspace/WorkspaceShell.test.tsx b/src/components/workspace/WorkspaceShell.test.tsx
+index 07a98a1..6266a29 100644
+--- a/src/components/workspace/WorkspaceShell.test.tsx
++++ b/src/components/workspace/WorkspaceShell.test.tsx
+@@ -217,7 +217,7 @@ describe("WorkspaceShell", () => {
+     expect(onSavePage).toHaveBeenCalledTimes(1);
+   });
+ 
+-  test("retains the draft and reports a real save failure after remount", async () => {
++  test("retains the draft and reports an unconfirmed save after remount", async () => {
+     const tree = createTree();
+     const currentPage = { ...createdPage, id: "p-failed-remount", title: "Página pendente" };
+     tree.grimoires[0]!.ownerId = "owner-failed-remount";
+@@ -235,13 +235,14 @@ describe("WorkspaceShell", () => {
+     first.unmount();
+     render(<WorkspaceShell {...props} />);
+     await act(async () => { rejectSave(new Error("Servidor indisponível")); });
+-    expect(await screen.findByText("Não foi possível salvar a página.")).toBeInTheDocument();
++    expect(await screen.findByText("Salvamento sem confirmação. Seu rascunho continua nesta aba.")).toBeInTheDocument();
+     expect(screen.getByLabelText("Título")).toHaveValue("Nunca perder este texto");
+-    expect(screen.getByRole("button", { name: "Salvar página" })).toBeEnabled();
++    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
+     expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
++    expect(onSavePage).toHaveBeenCalledTimes(1);
+   });
+ 
+-  test("keeps edits made after remount when an older server acknowledgement arrives", async () => {
++  test("keeps edits after remount without re-enabling save after an older acknowledgement", async () => {
+     const tree = createTree();
+     const currentPage = { ...createdPage, id: "p-later-edit", title: "Original" };
+     tree.grimoires[0]!.ownerId = "owner-later-edit";
+@@ -262,7 +263,8 @@ describe("WorkspaceShell", () => {
+     await act(async () => { resolveSave({ ...currentPage, title: "Primeira edição" }); });
+     expect(screen.getByLabelText("Título")).toHaveValue("Edição posterior");
+     expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
+-    expect(screen.getByRole("button", { name: "Salvar página" })).toBeEnabled();
++    expect(screen.getByText(/Salvamento sem confirmação/)).toBeInTheDocument();
++    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
+     expect(onSavePage).toHaveBeenCalledTimes(1);
+   });
+ 
