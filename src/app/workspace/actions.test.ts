@@ -459,6 +459,7 @@ describe("Workspace Server Actions", () => {
 
   it("propagates repository errors from the other mutating actions", async () => {
     const persistenceError = new Error("persistence failed");
+    // Page-update rejections use the explicit unconfirmed contract tested below.
     const cases = [
       () => {
         grimoireRepository.create.mockRejectedValueOnce(persistenceError);
@@ -479,10 +480,6 @@ describe("Workspace Server Actions", () => {
       () => {
         creationRepository.createQuickPage.mockRejectedValueOnce(persistenceError);
         return createWorkspaceQuickPage({ grimoireId: "grimoire-1", notebookId: null, title: "Página" });
-      },
-      () => {
-        pageRepository.updateIfRevision.mockRejectedValueOnce(persistenceError);
-        return updateWorkspacePage({ id: "page-1", title: "Página", content: page.content, expectedRevision: 0 });
       },
       () => {
         pageRepository.delete.mockRejectedValueOnce(persistenceError);
@@ -565,15 +562,17 @@ describe("Workspace Server Actions", () => {
   });
 
   it("refreshes the Sanctuary and Academia after a successful page update", async () => {
-    pageRepository.updateIfRevision.mockResolvedValueOnce({ status: "updated", page });
+    const updatedPage = { ...page, revision: 1 };
+    pageRepository.updateIfRevision.mockResolvedValueOnce({ status: "updated", page: updatedPage });
 
-    await updateWorkspacePage({
+    const result = await updateWorkspacePage({
       id: "page-1",
       title: "Página",
       content: page.content,
       expectedRevision: 0,
     });
 
+    expect(result).toEqual(updatedPage);
     expect(mocks.revalidateLearningViews).toHaveBeenCalledWith("page-content-changed");
   });
 

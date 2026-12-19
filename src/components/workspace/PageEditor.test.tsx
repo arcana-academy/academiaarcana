@@ -546,7 +546,7 @@ describe("PageEditor", () => {
     expect(screen.getByRole("button", { name: "Salvar página" })).toBeEnabled();
   });
 
-  test("shows a recovery message when saving fails", async () => {
+  test("shows a recovery message when saving is unconfirmed", async () => {
     const onSave = vi.fn(() =>
       Promise.reject(new Error("save failed")),
     );
@@ -563,8 +563,10 @@ describe("PageEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
 
     expect(
-      await screen.findByText("Não foi possível salvar a página."),
+      await screen.findByText("Salvamento sem confirmação. Seu rascunho continua nesta aba."),
     ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 
   test("opens a confirmation before deleting the selected page", () => {
@@ -833,7 +835,7 @@ describe("PageEditor", () => {
     expect(screen.getByText(/Salve as alterações desta página/)).toBeTruthy();
   });
 
-  test("keeps the learning exits unavailable when a save fails", async () => {
+  test("keeps the learning exits unavailable when a save is unconfirmed", async () => {
     const onSave = vi.fn(async () => {
       throw new Error("isolated failure");
     });
@@ -849,7 +851,8 @@ describe("PageEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adicionar bloco" }));
     expect(screen.queryByRole("link", { name: "Praticar este conteúdo" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
-    expect(await screen.findByText("Não foi possível salvar a página.")).toBeTruthy();
+    expect(await screen.findByText("Salvamento sem confirmação. Seu rascunho continua nesta aba.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
     expect(screen.queryByRole("link", { name: "Praticar este conteúdo" })).toBeNull();
     expect(screen.getByText(/Salve as alterações desta página/)).toBeTruthy();
   });
@@ -1001,7 +1004,7 @@ describe("progress actions while the editor has unsaved content", () => {
     await waitFor(() => expect(onSetProgress).toHaveBeenCalledExactlyOnceWith("completed"));
   });
 
-  test("keeps progress unavailable after a failed save, including for an already completed page", async () => {
+  test("keeps progress unavailable after an unconfirmed save, including for an already completed page", async () => {
     const onSetProgress = vi.fn(async () => undefined);
     render(
       <PageEditor
@@ -1020,7 +1023,8 @@ describe("progress actions while the editor has unsaved content", () => {
     expect(screen.getByRole("button", { name: "Marcar como em andamento" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar página" }));
-    expect(await screen.findByText("Não foi possível salvar a página.")).toBeInTheDocument();
+    expect(await screen.findByText("Salvamento sem confirmação. Seu rascunho continua nesta aba.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Marcar como em andamento" })).toBeDisabled();
     expect(onSetProgress).not.toHaveBeenCalled();
   });

@@ -1,7 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
+import type { Page } from "@/domains/learning";
 import { settleWorkspacePageSave } from "./settle-page-save";
 
-const page = { id: "page-a", revision: 5, title: "Texto", content: { type: "document" as const, blocks: [] } };
+const page: Page = {
+  id: "page-a",
+  chapterId: "chapter-a",
+  revision: 5,
+  title: "Texto",
+  content: { type: "document", blocks: [] },
+  position: 0,
+  createdAt: "2026-12-18T00:00:00.000Z",
+  updatedAt: "2026-12-18T00:00:00.000Z",
+};
 
 describe("Workspace uncertain save settlement", () => {
   it("returns a matched save once and revalidates", async () => {

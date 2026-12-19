@@ -217,7 +217,7 @@ describe("WorkspaceShell", () => {
     expect(onSavePage).toHaveBeenCalledTimes(1);
   });
 
-  test("retains the draft and reports a real save failure after remount", async () => {
+  test("retains the draft and reports an unconfirmed save after remount", async () => {
     const tree = createTree();
     const currentPage = { ...createdPage, id: "p-failed-remount", title: "Página pendente" };
     tree.grimoires[0]!.ownerId = "owner-failed-remount";
@@ -235,13 +235,14 @@ describe("WorkspaceShell", () => {
     first.unmount();
     render(<WorkspaceShell {...props} />);
     await act(async () => { rejectSave(new Error("Servidor indisponível")); });
-    expect(await screen.findByText("Não foi possível salvar a página.")).toBeInTheDocument();
+    expect(await screen.findByText("Salvamento sem confirmação. Seu rascunho continua nesta aba.")).toBeInTheDocument();
     expect(screen.getByLabelText("Título")).toHaveValue("Nunca perder este texto");
-    expect(screen.getByRole("button", { name: "Salvar página" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
     expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
+    expect(onSavePage).toHaveBeenCalledTimes(1);
   });
 
-  test("keeps edits made after remount when an older server acknowledgement arrives", async () => {
+  test("keeps edits after remount without re-enabling save after an older acknowledgement", async () => {
     const tree = createTree();
     const currentPage = { ...createdPage, id: "p-later-edit", title: "Original" };
     tree.grimoires[0]!.ownerId = "owner-later-edit";
@@ -262,7 +263,8 @@ describe("WorkspaceShell", () => {
     await act(async () => { resolveSave({ ...currentPage, title: "Primeira edição" }); });
     expect(screen.getByLabelText("Título")).toHaveValue("Edição posterior");
     expect(screen.queryByText("Página salva.")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Salvar página" })).toBeEnabled();
+    expect(screen.getByText(/Salvamento sem confirmação/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Aguardando confirmação/ })).toBeDisabled();
     expect(onSavePage).toHaveBeenCalledTimes(1);
   });
 
@@ -562,11 +564,13 @@ describe("WorkspaceShell", () => {
     );
 
     expect(await screen.findByDisplayValue("Nova página")).toBeTruthy();
-    expect(onCreatePage).toHaveBeenCalledWith({
-      chapterId: "c1",
-      title: "Nova página",
+    await waitFor(() => {
+      expect(onCreatePage).toHaveBeenCalledWith({
+        chapterId: "c1",
+        title: "Nova página",
+      });
+      expect(screen.getByRole("button", { name: "Nova página" })).toBeTruthy();
     });
-    expect(screen.getByRole("button", { name: "Nova página" })).toBeTruthy();
   });
 
 
@@ -1169,9 +1173,13 @@ describe("WorkspaceShell", () => {
     await waitFor(() =>
       expect(screen.getByRole("article", { name: "Editor da página" })).toBeInTheDocument(),
     );
-    expect(window.location.search).toBe("?view=tree&page=p1");
-    expect(screen.getByRole("button", { name: "Grimório" }))
-      .toHaveAttribute("data-active-path", "true");
+    // The forged parameter is dropped by an effect, which can land after the
+    // editor renders; wait for the normalized URL instead of racing it.
+    await waitFor(() => expect(window.location.search).toBe("?view=tree&page=p1"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Grimório" }))
+        .toHaveAttribute("data-active-path", "true"),
+    );
   });
 
   test("does not duplicate a grimoire after the server tree refreshes", async () => {
