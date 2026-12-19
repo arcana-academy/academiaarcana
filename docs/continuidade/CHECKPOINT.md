@@ -1525,3 +1525,40 @@
   - A migração nova `20261218140000` **não** está em produção.
 - **Conclusão:** pelas evidências, mesclar no `main` **não** aplica migrações no banco de produção: a integração está instalada, mas o banco de produção não está ligado ao `main`. A aplicação continua sendo um passo manual separado. **Limite:** não vi a tela de configuração da integração no painel do Supabase (esta sessão não acessa o painel); se alguém ligar o `main` ao Supabase no futuro, isso muda. Conferir de novo antes de mesclar uma PR com migração.
 - **Nada alterado:** nenhum merge, nenhuma migração aplicada, nenhuma configuração mudada.
+
+## 19/12/2026 — Etapa 5: registro na #588 e preparo da Fase A do ensaio de restauração (L5, não executado)
+
+- [DOC, 19/12/2026] **Pedido da Fundadora:** "As opções recomendados", em resposta à pergunta sobre quatro ações: registrar na #588, preparar o ensaio de restauração, mesclar a #964 e aplicar a correção em produção. Nenhuma das quatro tinha sido marcada como recomendada. Interpretei como as duas que não mexem no site nem no banco: **registrar na #588** e **preparar a Fase A sem executar**. Mesclar a #964 e aplicar a migração em produção **não** foram feitos; continuam esperando um sim específico ("Não mescle a PR #964 nem aplique nada em produção.").
+- [WEB, 19/12/2026] **Issue #588:** comentário publicado (`issuecomment-7867415590`), só com fatos já verificados: a leitura do banco de 18/12, a Opção A confirmada, a migração em rascunho com testes e a conferência da integração. A issue continua aberta.
+- [REPO, 19/12/2026] **Arquivos novos:**
+  - `docs/operacao/restauracao/aa_restore_leitura.sql`: usuário `aa_restore_leitura`.
+    - Sem poderes especiais, máximo de 2 conexões, validade até 31/01/2027, sessão sempre somente leitura.
+    - Só `usage` nos schemas `public`/`private` e `MAINTAIN` nas tabelas; sem `SELECT`.
+    - A senha é um marcador. Fica **fora** de `supabase/migrations`.
+  - `.github/workflows/restore-drill-schema.yml`:
+    - só roda à mão, com a confirmação `ENSAIO-SO-ESTRUTURA`;
+    - copia só a estrutura e para se a cópia trouxer dados;
+    - restaura num Supabase local descartável, roda os pgTAP e compara com as migrações do repositório;
+    - mede os tempos;
+    - não sobe a cópia como artefato e apaga tudo no fim.
+  - `docs/operacao/restauracao/ensaio-fase-a.md`: passo a passo da senha, do usuário, do segredo `SUPABASE_RESTORE_READONLY_DB_URL`, da execução e do desligamento do acesso.
+  - `tests/infrastructure/restore-drill-phase-a.test.ts` (13 testes).
+- [REPO, 19/12/2026] **Arquivo alterado:** `docs/specs/AA-SPEC-GAP-REGISTER.md`, linha `GAP-F6-13`. A lacuna **continua aberta**.
+- **Testes realmente executados:**
+  - [EXEC] O SQL rodou num PostgreSQL 16 local descartável, sem as duas linhas de `MAINTAIN`:
+    - o usuário foi criado com `rolsuper = false` e `rolbypassrls = false`;
+    - `tabelas_com_leitura_de_conteudo = 0`;
+    - a sessão abre em somente leitura;
+    - ler uma tabela deu "permission denied".
+    - O banco de teste foi apagado.
+  - [EXEC] No mesmo Postgres 16, o `pg_dump --schema-only` **falha sem permissão nas tabelas**, porque precisa travá-las. Por isso entrou a `MAINTAIN`, do PostgreSQL 17, que **não foi testada** [UNKNOWN]. O teste com um PostgreSQL 17 baixado foi bloqueado nesta sessão e não foi contornado.
+  - [EXEC] Teste novo: 13/13. Prova negativa: trocar `MAINTAIN` por `SELECT` reprovou o teste; o arquivo foi restaurado e conferido com `cmp`.
+  - [EXEC] Outras verificações: `verify-supply-chain-workflows` OK (29 workflows), `verify-canonical-infrastructure` OK, YAML válido, `bash -n` nos 12 trechos de comando OK, `npm run typecheck` OK, `npm run lint` OK, `npm test` 333 arquivos / 2412 testes OK.
+  - O workflow **nunca rodou**: só pode ser acionado depois do merge.
+- **Custo:** R$ 0,00.
+- **Nada alterado em produção:** nenhum usuário criado no banco, nenhum segredo criado no GitHub, nenhum merge, nenhuma migração aplicada.
+- **Próximos passos (cada um com o sim da Fundadora):**
+  - mesclar a PR #964;
+  - criar o usuário e o segredo (Passos 1–4 do guia);
+  - rodar o ensaio e desligar o acesso no mesmo dia;
+  - aplicar a migração da #588 com backup antes.
