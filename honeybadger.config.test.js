@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  HONEYBADGER_BREADCRUMBS,
+  HONEYBADGER_FILTERS,
+} from './honeybadger.privacy.js'
+
 const mocks = vi.hoisted(() => ({
   beforeNotify: vi.fn(),
   configure: vi.fn(),
@@ -45,6 +50,8 @@ describe('Honeybadger runtime configuration', () => {
       environment: 'preview',
       projectRoot: 'webpack://_N_E/./',
       revision: 'browser-revision',
+      filters: HONEYBADGER_FILTERS,
+      breadcrumbsEnabled: HONEYBADGER_BREADCRUMBS,
     })
     expect(mocks.configure).toHaveBeenCalledOnce()
     expect(mocks.configure).toHaveBeenCalledWith(config)

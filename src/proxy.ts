@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 
 import {
+  isSafeRequestId,
+  REQUEST_ID_HEADER,
+} from "@/lib/observability/request-id";
+import {
   createContentSecurityPolicy,
   getContentSecurityPolicyHeaderName,
 } from "@/lib/security/csp";
@@ -9,6 +13,15 @@ import { isPrivateRoutePath } from "@/lib/security/private-routes";
 import { updateSession } from "@/lib/supabase/proxy";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * Returns the id that ties this request to its log lines (GAP-F6-12): the
+ * caller's `x-request-id` when it is safe to reuse, otherwise a new UUID.
+ */
+function resolveRequestId(request: NextRequest): string {
+  const incoming = request.headers.get(REQUEST_ID_HEADER);
+  return isSafeRequestId(incoming) ? incoming : randomUUID();
+}
 
 function isCrossOriginMutation(request: NextRequest): boolean {
   if (SAFE_METHODS.has((request.method ?? "GET").toUpperCase())) return false;
@@ -55,10 +68,15 @@ function resolvePathname(request: NextRequest): string {
 }
 
 export async function proxy(request: NextRequest) {
+  const requestId = resolveRequestId(request);
+
   if (isCrossOriginMutation(request)) {
     return NextResponse.json(
       { error: "cross_origin_request_blocked" },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
+      {
+        status: 403,
+        headers: { "Cache-Control": "no-store", [REQUEST_ID_HEADER]: requestId },
+      },
     );
   }
 
@@ -74,6 +92,7 @@ export async function proxy(request: NextRequest) {
   const cspHeaderName = getContentSecurityPolicyHeaderName({ isDevelopment });
 
   requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set(REQUEST_ID_HEADER, requestId);
   requestHeaders.set(cspHeaderName, contentSecurityPolicy);
 
   // Liveness must not depend on an external Auth session refresh.
@@ -87,6 +106,7 @@ export async function proxy(request: NextRequest) {
           requireSession: isPrivateRoutePath(pathname),
         });
   response.headers.set(cspHeaderName, contentSecurityPolicy);
+  response.headers.set(REQUEST_ID_HEADER, requestId);
 
   return response;
 }

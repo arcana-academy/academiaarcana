@@ -1567,3 +1567,47 @@
   - `sqlfluff lint --dialect postgres` local: sem apontamentos.
   - O SQL rodou de novo num PostgreSQL 16 descartável (sem `MAINTAIN`), com o mesmo resultado: usuário sem poderes especiais, 0 tabelas legíveis, sessão somente leitura, leitura negada.
   - Teste do arquivo: 13/13.
+- [EXEC, 19/12/2026] **CI do commit `385938ae`:** as 18 verificações automáticas passaram. Entre os status, "DeepSource: SQL" passou; só "DeepSource: JavaScript" falhou, como em todos os commits (já explicado na PR). A PR continua em rascunho.
+
+## 19/12/2026 — Etapa 5, lote L4: identificador de requisição, filtros do Honeybadger e retenção de logs (GAP-F6-12, rascunho)
+
+- **Autorização:** a Fundadora escolheu "L4 em rascunho (Recomendado)" em 19/12/2026. Isso vale só para código e documentos na branch `claude/gifted-lovelace-1ejjko` / PR #964. Sem merge, sem produção e sem mudanças nos painéis de Render, Supabase, Honeybadger e GitHub.
+- **`main` na verificação:** `be8eae27` [REPO, 19/12/2026], já incorporado na branch.
+- **Arquivos novos:**
+  - `src/lib/observability/request-id.ts`;
+  - `src/instrumentation.ts` e `src/instrumentation.test.ts`;
+  - `honeybadger.privacy.js` e `honeybadger.privacy.test.ts`;
+  - `docs/operacao/retencao-de-logs.md` (rascunho).
+- **Arquivos alterados:**
+  - `src/proxy.ts`, `src/proxy.test.ts` e `src/lib/proxy.security.test.ts`;
+  - `honeybadger.server.config.js`, `honeybadger.edge.config.js` e `honeybadger.browser.config.js`;
+  - `honeybadger.config.test.ts` e `honeybadger.config.test.js`;
+  - `docs/specs/AA-SPEC-GAP-REGISTER.md`, linha `GAP-F6-12`. A lacuna **continua aberta**.
+- **O que mudou:**
+  - Toda resposta traz `x-request-id`, inclusive o bloqueio 403. Um id recebido só é reaproveitado se for seguro (8 a 128 caracteres de `A-Za-z0-9._-`). Se não for, o site cria um UUID.
+  - Quando uma requisição do servidor falha, o log ganha uma linha `request_error` com o id, o `digest`, o método, o caminho sem a parte depois de `?` e a rota. A linha não leva mensagem de erro, cabeçalhos nem corpo.
+  - Os filtros do Honeybadger trocam por `[FILTERED]` senha, token, segredo, autorização, cookie, chave de API, OTP, e-mail, CPF, telefone e data de nascimento. O rastro de cliques e do console foi desligado.
+- **Decisões:**
+  - O rastreamento distribuído completo continua adiado (decisão da Fundadora de 18/12).
+  - O envio de erros ao Honeybadger **não** foi ligado: isso manda dados a terceiros e precisa de decisão de LGPD.
+- **Achado [REPO, inferido do pacote instalado, não conferido em produção]:** `@honeybadger-io/nextjs` 6.x não carrega mais os arquivos `honeybadger.*.config.js` sozinho, e o projeto não registra o Honeybadger em `instrumentation.ts` nem em `instrumentation-client.ts`. Sem chave configurada, `Honeybadger.notify` não envia nada. Na prática, hoje nenhum erro sai do site para o Honeybadger.
+- **Retenção [WEB, 19/12/2026, não conferida nos painéis]:**
+  - Render Hobby: 7 dias;
+  - Supabase Free: 1 dia;
+  - Honeybadger Developer: 15 dias (plano da conta [UNKNOWN]);
+  - GitHub Actions em repositório público: 90 dias.
+- **Testes realmente executados:**
+  - [EXEC] `npm run typecheck` OK; `npm run lint` OK.
+  - [EXEC] `npm test`: 2428 testes OK.
+  - [EXEC] `npm run build` OK, com ambiente sem credenciais e os valores públicos sintéticos da CI. O preflight da #536 recusou o ambiente com credenciais deste contêiner, como esperado.
+  - [EXEC] `next start` local, encerrado depois:
+    - `x-request-id` presente em `/api/health`, em `/` e no 403 de origem cruzada;
+    - um id seguro foi reaproveitado;
+    - um id com marcação foi trocado por UUID.
+  - Não rodados aqui: `npm run test:a11y` e `npm run test:e2e`, porque o lote não muda a interface. Ficam a cargo da CI.
+- **Custo:** R$ 0,00.
+- **Pendências e próximo passo (cada um com o sim da Fundadora):**
+  - revisar a tabela de retenção (Fundadora e jurídico);
+  - conferir os prazos nos painéis;
+  - decidir se o envio ao Honeybadger será ligado, com avaliação de LGPD;
+  - mesclar a PR #964.
