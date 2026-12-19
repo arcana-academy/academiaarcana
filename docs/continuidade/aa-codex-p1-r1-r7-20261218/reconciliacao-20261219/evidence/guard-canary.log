@@ -1,0 +1,5 @@
+PASS fetch
+PASS https.request
+PASS net.connect
+PASS dns.promises.lookup
+guard_canary=PASS

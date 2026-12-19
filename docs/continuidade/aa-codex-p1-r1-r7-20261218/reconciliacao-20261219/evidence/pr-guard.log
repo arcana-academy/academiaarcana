@@ -1,0 +1,17 @@
+  256 deterministic cases: accepted=42 protected=214
+✔ integrated code: a confirmed matching page settles exactly once (1.036411ms)
+✔ integrated code: conflict is not incorrectly reported as success (0.165739ms)
+✔ integrated code: foreign conflict does not authorize current page (0.678647ms)
+✔ integrated code: a rejected network promise is never retried automatically (0.222434ms)
+✔ integrated code: revalidation exception does not cause another write (0.163331ms)
+✔ integrated code: response correlation rejects mixed foreign IDs and statuses (0.157939ms)
+✔ integrated code: invalid revisions are never treated as proof of persistence (0.463026ms)
+✔ integrated code: randomized deterministic 256-response matrix follows contract (2.53509ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 146.642976

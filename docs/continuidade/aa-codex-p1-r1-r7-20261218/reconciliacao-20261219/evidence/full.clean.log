@@ -1,0 +1,867 @@
+
+> academiaarcana@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /home/user/academiaarcana/.worktrees/r1-r7-v2
+
+stderr | src/components/workspace/WorkspaceShell.test.tsx > WorkspaceShell > guards external links with an identical path and query
+An update to WorkspaceShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/components/workspace/WorkspaceShell.test.tsx (37 tests) 2876ms
+   ✓ WorkspaceShell (37)
+     ✓ consumes a matching saved snapshot before a subsequent remote remount 402ms
+ ✓ src/components/workspace/PageEditor.test.tsx (42 tests) 2104ms
+ ✓ src/infrastructure/supabase/workspace-repositories.test.ts (48 tests) 33ms
+ ✓ tests/infrastructure/delivery-contract.test.ts (26 tests) 20ms
+ ✓ src/components/auth/AuthForm.test.tsx (39 tests) 1086ms
+ ✓ src/application/learning/workspace/service.test.ts (38 tests) 23ms
+ ✓ src/app/workspace/actions.test.ts (33 tests) 26ms
+stderr | src/app/api/agent/mestre-arcano/route.test.ts > source comparison idempotency > replays a model error instead of billing again
+Mestre Arcano agent execution failed: provider failed
+
+stderr | src/app/api/agent/mestre-arcano/route.test.ts > source comparison idempotency > fails closed if storage is unavailable or finalization fails
+Mestre Arcano comparison idempotency failed: Error: Falha ao reservar comparação.
+    at beginComparison (/home/user/academiaarcana/.worktrees/r1-r7-v2/src/infrastructure/supabase/intelligence/mestre-comparison-idempotency.ts:113:11)
+    at async executeIdempotentComparison (/home/user/academiaarcana/.worktrees/r1-r7-v2/src/app/api/agent/mestre-arcano/route.ts:690:25)
+    at async Module.POST (/home/user/academiaarcana/.worktrees/r1-r7-v2/src/app/api/agent/mestre-arcano/route.ts:826:11)
+    at async /home/user/academiaarcana/.worktrees/r1-r7-v2/src/app/api/agent/mestre-arcano/route.test.ts:573:13
+    at async file:///home/user/academiaarcana/.worktrees/r1-r7-v2/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+stderr | src/app/api/agent/mestre-arcano/route.test.ts > source comparison idempotency > fails closed if storage is unavailable or finalization fails
+Mestre Arcano comparison idempotency failed: Error: Falha ao salvar comparação.
+    at persistComparisonResponse (/home/user/academiaarcana/.worktrees/r1-r7-v2/src/infrastructure/supabase/intelligence/mestre-comparison-idempotency.ts:164:37)
+
+ ✓ src/app/api/agent/mestre-arcano/route.test.ts (35 tests) 125ms
+ ✓ src/components/sanctuary/MestreArcanoPanel.test.tsx (19 tests) 3043ms
+   ✓ MestreArcanoPanel (19)
+     ✓ tenta uma vez após rejeição da API antiga (sucesso: true) 1035ms
+     ✓ tenta uma vez após rejeição da API antiga (sucesso: false) 1037ms
+ ✓ tests/infrastructure/render-image-target-536.test.ts (41 tests) 29ms
+ ✓ src/core/architecture/import-boundaries.test.ts (14 tests) 38ms
+ ✓ src/components/planning/StudyTaskBoard.test.tsx (21 tests) 859ms
+stderr | src/components/layout/ProtectedSignOutForm.test.tsx > ProtectedSignOutForm > invalidates local acknowledgement if editing resumes during the review
+An update to ProtectedSignOutForm inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/components/layout/ProtectedSignOutForm.test.tsx (21 tests) 1063ms
+ ✓ tests/infrastructure/render-image-convergence-536.test.ts (16 tests) 16ms
+ ✓ src/app/pratica/page.test.tsx (20 tests) 35ms
+ ✓ docs/superpowers/specs/security-design-contracts.test.ts (13 tests) 7ms
+ ✓ src/application/sanctuary/get-sanctuary.test.ts (13 tests) 20ms
+ ✓ src/components/workspace/PageEditor.cas.test.tsx (9 tests) 645ms
+ ✓ src/infrastructure/integrations/outlook-calendar-session.test.ts (19 tests) 41ms
+ ✓ src/application/accessibility-preferences/AccessibilityPreferencesProvider.test.tsx (10 tests) 7ms
+ ✓ src/infrastructure/openai/mestre-arcano.test.ts (9 tests) 45ms
+ ✓ src/app/estatisticas/page.test.tsx (10 tests) 53ms
+ ✓ src/components/workspace/WorkspaceJourneyFlow.test.tsx (2 tests) 498ms
+   ✓ Workspace journey with synthetic persisted-action fixtures (2)
+     ✓ creates and renames the full hierarchy, edits/saves a page and opens real study modules 396ms
+1 failed
+Error: expected URL to match /santuario/
+Received: /login
+ ✓ scripts/security/test-local-authenticated-nextjs-e2e.test.mjs (36 tests) 87ms
+ ✓ src/infrastructure/integrations/status.test.ts (4 tests) 10ms
+ ✓ src/lib/auth/actions.test.ts (25 tests) 20ms
+ ✓ src/app/api/integrations/oauth-redirects.test.ts (25 tests) 32ms
+ ✓ src/components/teaching/TeacherClassTabsDemo.test.tsx (11 tests) 543ms
+ ✓ src/infrastructure/supabase/classrooms/classroom-repository.test.ts (18 tests) 17ms
+ ✓ src/domains/sanctuary/__tests__/continue-learning-policy.test.ts (12 tests) 13ms
+ ✓ src/app/grimorios/page.test.tsx (11 tests) 27ms
+ ✓ src/domains/adaptive/p1.test.ts (21 tests) 15ms
+ ✓ src/app/pratica/learning-journey-actions.test.ts (9 tests) 12ms
+ ✓ src/app/api/integrations/outlook/redirects.test.ts (12 tests) 24ms
+ ✓ src/app/api/integrations/todoist/tasks/route.test.ts (13 tests) 18ms
+ ✓ src/infrastructure/supabase/social/social-repository.test.ts (8 tests) 11ms
+ ✓ src/infrastructure/integrations/microsoft-sharepoint-content.test.ts (7 tests) 15ms
+ ✓ src/application/learning/workspace/state.test.ts (20 tests) 7ms
+ ✓ src/infrastructure/integrations/outlook-calendar-refresh-resilience.test.ts (9 tests) 24ms
+stderr | src/app/turmas/page.test.tsx > Turmas > lista as turmas e oferece criar e entrar com rótulos acessíveis
+<VerifiedSignOutBoundary> is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server.
+
+stderr | src/app/turmas/page.test.tsx > Turmas > lista as turmas e oferece criar e entrar com rótulos acessíveis
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+stderr | src/app/turmas/page.test.tsx > Turmas > mostra só avisos conhecidos, como alerta quando é erro
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/turmas/page.test.tsx > Turmas > mostra só avisos conhecidos, como alerta quando é erro
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/turmas/page.test.tsx > Turmas > não finge lista vazia quando a leitura falha
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/turmas/page.test.tsx > Turmas > professor vê o código e alunos sem nome nem e-mail, com remover e readmitir
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/turmas/page.test.tsx > Turmas > aluno não vê código nem colegas e pode sair
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/turmas/page.test.tsx > Turmas > oferece navegação para alunos além do primeiro lote
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/turmas/page.test.tsx > Turmas > não renderiza landmark de paginação vazio quando há apenas uma página
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/turmas/page.test.tsx > Turmas > não oferece próxima página quando o lote está cheio mas é o último
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/turmas/page.test.tsx > Turmas > falha ao ler a turma mostra aviso e oferece tentar de novo, sem detalhes internos
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/app/turmas/page.test.tsx (10 tests) 768ms
+ ✓ src/application/education/pedagogical-kpis.test.ts (10 tests) 9ms
+ ✓ src/application/teaching/list-classrooms-draft.test.ts (8 tests) 9ms
+ ✓ src/components/planning/StudyTaskBoard.provider-guards.test.tsx (8 tests) 614ms
+   ✓ provider sends: synchronous duplicate guards (8)
+     ✓ allows Todoist retries after connection errors and network failures 302ms
+ ✓ src/components/workspace/AccessibleBlockContractsC99.test.tsx (6 tests) 322ms
+ ✓ src/app/workspace/page.test.tsx (10 tests) 209ms
+ ✓ src/infrastructure/openai/mestre-arcano-tools.test.ts (7 tests) 11ms
+ ✓ src/design-system/themes/presets.test.ts (9 tests) 44ms
+ ✓ src/components/planning/StudyTaskBoard.reopen.test.tsx (7 tests) 402ms
+ ✓ src/domains/gamification/progression.test.ts (31 tests) 11ms
+ ✓ tests/infrastructure/verify-canonical-infrastructure.test.ts (7 tests) 1400ms
+   ✓ canonical infrastructure executable guard (7)
+     ✓ permits only untracked host-generated artifacts, without relaxing other providers 983ms
+ ✓ src/infrastructure/integrations/trello.test.ts (9 tests) 17ms
+ ✓ src/components/workspace/workspace-draft-store.test.ts (14 tests) 7ms
+ ✓ tests/infrastructure/render-image-deploy-target.test.ts (26 tests) 15ms
+ ✓ src/components/sanctuary/Sanctuary.test.tsx (9 tests) 437ms
+ ✓ src/lib/seo/site-metadata.test.ts (17 tests) 13ms
+ ✓ src/infrastructure/integrations/todoist.test.ts (9 tests) 18ms
+ ✓ scripts/verify-public-runtime-config.test.mjs (26 tests) 11ms
+ ✓ src/app/api/integrations/notion/pages/route.test.ts (9 tests) 23ms
+ ✓ src/app/api/integrations/microsoft-sharepoint/cp10-route-isolation.test.ts (9 tests) 18ms
+ ✓ src/app/api/integrations/asana/_lib.test.ts (10 tests) 8ms
+ ✓ src/app/api/integrations/asana/status/route.test.ts (11 tests) 16ms
+stderr | src/app/santuario/page.test.tsx > SanctuaryPage > requires authentication before rendering the sanctuary
+<VerifiedSignOutBoundary> is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server.
+
+stderr | src/app/santuario/page.test.tsx > SanctuaryPage > requires authentication before rendering the sanctuary
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+stderr | src/app/santuario/page.test.tsx > SanctuaryPage > passes the authenticated subject to the application layer
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/santuario/page.test.tsx > SanctuaryPage > renders the shared navigation with the sanctuary as the active section
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/app/santuario/page.test.tsx (3 tests) 261ms
+ ✓ src/application/flonts/FlontsProvider.test.tsx (11 tests) 38ms
+ ✓ src/infrastructure/integrations/outlook-calendar.test.ts (6 tests) 12ms
+ ✓ src/app/turmas/actions.test.ts (14 tests) 13ms
+ ✓ src/infrastructure/supabase/session.test.ts (7 tests) 12ms
+ ✓ src/app/api/integrations/notion/status/route.test.ts (8 tests) 13ms
+ ✓ scripts/security/local-supabase-https-proxy.test.mjs (21 tests) 40ms
+ ✓ src/components/education/GuidedRecallSession.test.tsx (6 tests) 281ms
+ ✓ src/infrastructure/supabase/planning/study-task-repository.test.ts (8 tests) 11ms
+ ✓ src/components/foco/FocusSession.test.tsx (6 tests) 286ms
+ ✓ src/app/pratica/objective-evidence.test.tsx (5 tests) 21ms
+ ✓ src/app/api/feedback/route.test.ts (9 tests) 23ms
+ ✓ src/infrastructure/supabase/planning/focus-session-repository.test.ts (7 tests) 8ms
+ ✓ src/infrastructure/integrations/oauth-callback-transaction.test.ts (7 tests) 10ms
+ ✓ src/proxy.test.ts (13 tests) 11ms
+ ✓ src/components/workspace/WorkspaceTree.test.tsx (5 tests) 200ms
+ ✓ src/app/integracoes/page.test.tsx (1 test) 13ms
+ ✓ src/infrastructure/integrations/asana.test.ts (9 tests) 15ms
+ ✓ src/lib/http/same-origin-redirect.test.ts (41 tests) 47ms
+ ✓ src/app/cronograma/outlook-actions.test.ts (10 tests) 10ms
+stderr | src/app/cronograma/page.test.tsx > CronogramaPage Outlook state > offers an accessible retry when native tasks cannot be loaded
+<VerifiedSignOutBoundary> is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server.
+
+stderr | src/app/cronograma/page.test.tsx > CronogramaPage Outlook state > offers an accessible retry when native tasks cannot be loaded
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+ ✓ src/app/cronograma/page.test.tsx (8 tests) 247ms
+ ✓ src/components/planning/StudyTaskBoard.pending.test.tsx (5 tests) 301ms
+ ✓ src/design-system/themes/theme-context.test.tsx (4 tests) 79ms
+ ✓ src/components/workspace/Workspace.test.tsx (2 tests) 239ms
+ ✓ src/components/workspace/PagePaperStyleView.test.tsx (5 tests) 238ms
+ ✓ src/core/architecture/data-ownership.test.ts (7 tests) 8ms
+ ✓ src/core/architecture/domain-policy.test.ts (10 tests) 9ms
+ ✓ src/components/workspace/PageEditor.correlated-save.test.tsx (3 tests) 306ms
+ ✓ src/components/workspace/PageEditor.autosave.test.tsx (5 tests) 291ms
+ ✓ src/app/experiencia/ArcanaExperience.test.tsx (8 tests) 510ms
+ ✓ src/app/api/integrations/asana/tasks/route.test.ts (11 tests) 24ms
+ ✓ src/app/estatisticas/StatisticsView.a11y.test.tsx (5 tests) 315ms
+ ✓ src/infrastructure/sanctuary/__tests__/supabase-sanctuary-repository.test.ts (4 tests) 8ms
+ ✓ src/infrastructure/integrations/chatgpt-app-bridges.test.ts (11 tests) 8ms
+ ✓ src/infrastructure/integrations/microsoft-sharepoint.test.ts (8 tests) 16ms
+ ✓ src/components/sanctuary/SanctuarySchedule.test.tsx (5 tests) 142ms
+ ✓ honeybadger.config.test.ts (6 tests) 23ms
+ ✓ src/app/api/ia-aberta/route.test.ts (8 tests) 17ms
+ ✓ src/components/sanctuary/SanctuaryMissions.test.tsx (5 tests) 156ms
+ ✓ src/components/academy/AcademyJourney.test.tsx (6 tests) 28ms
+ ✓ src/components/workspace/AccessiblePageTextExport.test.tsx (4 tests) 229ms
+ ✓ src/app/cronograma/actions.test.ts (6 tests) 8ms
+ ✓ src/app/api/integrations/trello/_lib.test.ts (10 tests) 10ms
+ ✓ src/app/ordenar-estudo/page.test.tsx (6 tests) 17ms
+ ✓ src/application/accessibility-preferences/hooks/hooks.test.tsx (5 tests) 79ms
+ ✓ src/components/layout/AuthenticatedShell.test.tsx (4 tests) 410ms
+ ✓ src/components/search/RelewiseSearch.test.tsx (6 tests) 232ms
+ ✓ src/app/perfil/page.test.tsx (7 tests) 35ms
+ ✓ src/infrastructure/integrations/asana-refresh-token-preservation.test.ts (4 tests) 12ms
+ ✓ src/app/comparar-conceitos/page.test.tsx (5 tests) 17ms
+ ✓ src/app/sessao-revisao/page.test.tsx (5 tests) 14ms
+ ✓ src/app/auth/callback/route.test.ts (15 tests) 12ms
+ ✓ src/app/conquistas/page.test.tsx (5 tests) 29ms
+ ✓ src/infrastructure/integrations/microsoft-sharepoint-cp11-ownership.test.ts (3 tests) 13ms
+ ✓ src/domains/sanctuary/priorityPolicy.test.ts (7 tests) 5ms
+ ✓ src/components/workspace/AccessiblePageStructuredExport.test.tsx (4 tests) 176ms
+ ✓ src/domains/sanctuary/contracts.test.ts (7 tests) 5ms
+ ✓ src/app/lacunas-estudo/page.test.tsx (5 tests) 19ms
+stderr | src/components/workspace/C99MediaContracts.test.tsx > C99 — inclusive multimedia/free-type reading contracts > audio is selectable, accessible text is editable, and save stays explicit
+An update to PageEditor inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PageEditor inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PageEditor inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PageEditor inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PageEditor inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/components/workspace/C99MediaContracts.test.tsx (2 tests) 187ms
+stderr | src/app/missoes/page.test.tsx > MissoesPage > renders persisted daily missions
+<VerifiedSignOutBoundary> is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server.
+
+stderr | src/app/missoes/page.test.tsx > MissoesPage > renders persisted daily missions
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+stderr | src/app/missoes/page.test.tsx > MissoesPage > distinguishes a failed mission read from a genuinely empty day and provides a retry
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/missoes/page.test.tsx > MissoesPage > offers one clear route to plan a study when no mission exists
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/app/missoes/page.test.tsx (3 tests) 595ms
+   ✓ MissoesPage (3)
+     ✓ renders persisted daily missions 375ms
+stderr | src/app/amigos/page.test.tsx > AmigosPage > provides an accessible retry instead of pretending the social network is empty on read outage
+<VerifiedSignOutBoundary> is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server.
+
+stderr | src/app/amigos/page.test.tsx > AmigosPage > provides an accessible retry instead of pretending the social network is empty on read outage
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+stderr | src/app/amigos/page.test.tsx > AmigosPage > preserves true empty state when the read succeeds
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/amigos/page.test.tsx > AmigosPage > renders relationship counts without identities or actions that require them
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/app/amigos/page.test.tsx (4 tests) 443ms
+ ✓ src/components/personalization/PersonalizationPanel.motion.test.tsx (5 tests) 198ms
+ ✓ src/infrastructure/supabase/intelligence/mestre-arcano-document-source-repository.test.ts (4 tests) 7ms
+ ✓ tests/infrastructure/blueprint-trigger.test.ts (7 tests) 8ms
+ ✓ src/infrastructure/probe-build-runtime-boundary-536.test.ts (9 tests) 380ms
+ ✓ src/infrastructure/integrations/notion.test.ts (9 tests) 18ms
+ ✓ src/lib/proxy.security.test.ts (6 tests) 10ms
+ ✓ src/design-system/assets/asset-governance.test.ts (4 tests) 7ms
+ ✓ src/core/architecture/foundation-structure.test.ts (5 tests) 10ms
+ ✓ honeybadger.config.test.js (5 tests) 12ms
+ ✓ src/components/sanctuary/SanctuaryContinueLearning.test.tsx (5 tests) 141ms
+ ✓ src/components/sanctuary/SanctuaryProgress.test.tsx (5 tests) 175ms
+ ✓ src/components/navigation/AuthenticatedNavigation.test.tsx (8 tests) 500ms
+ ✓ src/infrastructure/integrations/oauth-transaction-state.property.test.ts (5 tests) 36ms
+ ✓ src/infrastructure/integrations/github/public-github.test.ts (7 tests) 11ms
+ ✓ src/app/api/integrations/trello/boards/route.test.ts (10 tests) 12ms
+ ✓ src/app/api/integrations/microsoft-sharepoint/ownership.test.ts (4 tests) 11ms
+ ✓ src/components/sanctuary/SanctuaryHeader.test.tsx (9 tests) 157ms
+ ✓ tests/infrastructure/route-redirect-origin-contract.test.ts (66 tests) 12ms
+ ✓ scripts/security/test-local-ai-rate-limit.test.mjs (13 tests) 47ms
+ ✓ src/application/education/review-queue.test.ts (5 tests) 13ms
+ ✓ src/lib/accessibility-preferences/MotionEnvironment.test.ts (7 tests) 6ms
+ ✓ src/app/revisoes/page.test.tsx (3 tests) 18ms
+ ✓ src/components/workspace/AccessiblePageReadingPreview.test.tsx (3 tests) 193ms
+ ✓ src/domains/sanctuary/__tests__/continue-learning-depth-priority.test.ts (7 tests) 12ms
+stderr | src/app/streak/page.test.tsx > StreakPage > renders the persisted streak state
+<VerifiedSignOutBoundary> is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server.
+
+stderr | src/app/streak/page.test.tsx > StreakPage > renders the persisted streak state
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+stderr | src/app/streak/page.test.tsx > StreakPage > renders an explicit empty state when no profile exists
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/streak/page.test.tsx > StreakPage > provides an accessible retry when the persisted streak read fails
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/app/streak/page.test.tsx (5 tests) 432ms
+ ✓ src/design-system/tokens/visual-consumers.test.ts (6 tests) 30ms
+ ✓ src/lib/security/private-routes.test.ts (9 tests) 6ms
+ ✓ src/app/api/search/relewise/route.test.ts (4 tests) 10ms
+ ✓ src/app/api/integrations/status/route.test.ts (4 tests) 8ms
+ ✓ src/infrastructure/web-research/search.test.ts (5 tests) 9ms
+ ✓ src/app/santuario/error.test.tsx (8 tests) 201ms
+ ✓ src/domains/learning/objective-evidence.test.ts (5 tests) 5ms
+ ✓ src/components/legal/LegalDocumentView.test.tsx (10 tests) 287ms
+ ✓ tests/infrastructure/oauth-callback-subject-binding.test.ts (12 tests) 7ms
+ ✓ tests/infrastructure/canonical-provider-policy.test.ts (6 tests) 8ms
+ ✓ src/components/education/GuidedPageReading.test.tsx (4 tests) 164ms
+ ✓ src/infrastructure/parallel/parallel-search.test.ts (4 tests) 9ms
+ ✓ src/application/security/api-rate-limit.test.ts (9 tests) 8ms
+ ✓ src/core/architecture/architecture.test.ts (3 tests) 6ms
+ ✓ src/app/pratica/page.a11y.test.tsx (2 tests) 18ms
+ ✓ src/infrastructure/integrations/airtable.test.ts (8 tests) 13ms
+ ✓ src/infrastructure/integrations/open-source-ai-request.test.ts (13 tests) 16ms
+ ✓ src/components/education/BlockSequencePractice.test.tsx (4 tests) 213ms
+ ✓ src/lib/seo/route-titles.test.ts (3 tests) 8ms
+ ✓ src/domains/adaptive/contracts.test.ts (9 tests) 5ms
+ ✓ src/app/roteiro-estudo/page.test.tsx (3 tests) 16ms
+ ✓ src/design-system/tokens/contrast.test.ts (41 tests) 12ms
+ ✓ src/core/architecture/domain-communication.test.ts (5 tests) 5ms
+ ✓ src/infrastructure/supabase/workspace/workspace-creation-repository.test.ts (4 tests) 7ms
+ ✓ src/app/design-system/pilots/mvp/MvpPilot.test.tsx (4 tests) 419ms
+ ✓ src/infrastructure/integrations/todoist-refresh-errors.test.ts (8 tests) 12ms
+ ✓ src/app/api/integrations/asana/projects/route.test.ts (5 tests) 11ms
+ ✓ src/application/planning/focus-sessions.test.ts (8 tests) 8ms
+ ✓ src/domains/learning/workspace.test.ts (5 tests) 6ms
+ ✓ src/infrastructure/integrations/open-source-ai-gateway.test.ts (8 tests) 17ms
+ ✓ src/components/workspace/PageFrameStyleView.test.tsx (3 tests) 174ms
+ ✓ src/app/amigos/actions.test.ts (5 tests) 7ms
+ ✓ src/components/teaching/TeacherAssessmentsDemo.test.tsx (3 tests) 216ms
+ ✓ src/infrastructure/supabase/workspace/page-repository.cas-response.test.ts (8 tests) 8ms
+ ✓ src/app/design-system/visual-preview-auth.test.tsx (6 tests) 7ms
+ ✓ src/components/education/OwnedClozePractice.test.tsx (3 tests) 209ms
+ ✓ src/components/layout/Sidebar.test.tsx (3 tests) 245ms
+ ✓ src/app/api/integrations/github/verify/route.test.ts (4 tests) 12ms
+ ✓ src/application/education/p1.test.ts (1 test) 5ms
+ ✓ src/components/accessibility/ReadingToolbar.test.tsx (1 test) 215ms
+ ✓ src/components/workspace/workspace-draft-store.stale-outcomes.test.ts (6 tests) 6ms
+ ✓ src/components/teaching/TeacherActivitiesDemo.test.tsx (3 tests) 199ms
+ ✓ src/application/planning/study-tasks.test.ts (6 tests) 10ms
+ ✓ src/components/education/StudyItineraryPlanner.test.tsx (3 tests) 291ms
+ ✓ src/components/teaching/TeacherMaterialsDemo.test.tsx (3 tests) 176ms
+ ✓ src/app/design-system/pilots/mvp/mvp-model.test.ts (8 tests) 7ms
+ ✓ src/application/education/block-sequencing.test.ts (6 tests) 6ms
+stderr | src/app/configuracoes/page.test.tsx > ConfiguracoesPage > routes accessibility and appearance actions to the existing personalization controls
+<VerifiedSignOutBoundary> is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server.
+
+stderr | src/app/configuracoes/page.test.tsx > ConfiguracoesPage > routes accessibility and appearance actions to the existing personalization controls
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+stderr | src/app/configuracoes/page.test.tsx > ConfiguracoesPage > renders accessibility, appearance and security sections
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/configuracoes/page.test.tsx > ConfiguracoesPage > offers the real, session-gated password change instead of an illustrative notice
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/configuracoes/page.test.tsx > ConfiguracoesPage > keeps every integration inside the Integrações anchor and links the integrations hub
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/app/configuracoes/page.test.tsx (4 tests) 519ms
+ ✓ src/lib/accessibility-preferences/LocalAccessibilityPreferences.test.ts (5 tests) 5ms
+ ✓ src/components/teaching/TeacherForumDemo.test.tsx (3 tests) 185ms
+ ✓ src/components/teaching/TeacherReportsDemo.test.tsx (3 tests) 212ms
+ ✓ src/components/teaching/TeacherClassSettingsDemo.test.tsx (3 tests) 173ms
+ ✓ src/app/feedback/page.test.tsx (3 tests) 305ms
+ ✓ src/app/api/integrations/outlook/status/route.test.ts (4 tests) 11ms
+ ✓ src/components/education/ActiveConceptComparison.test.tsx (3 tests) 142ms
+ ✓ src/application/sanctuary/get-sanctuary-progress-regression.test.ts (2 tests) 8ms
+ ✓ src/app/academia/page.test.tsx (1 test) 15ms
+ ✓ tests/infrastructure/runtime-secret-boundary.test.ts (3 tests) 7ms
+ ✓ src/components/planning/StudyTaskBoard.a11y.test.tsx (2 tests) 218ms
+ ✓ src/infrastructure/supabase/security/api-rate-limit-repository.test.ts (5 tests) 8ms
+ ✓ src/infrastructure/integrations/trello-refresh-errors.test.ts (7 tests) 11ms
+ ✓ src/components/integrations/AsanaConnectionPanel.test.tsx (2 tests) 166ms
+ ✓ src/infrastructure/supabase/repository-error-propagation.test.ts (3 tests) 6ms
+ ✓ src/infrastructure/integrations/datacamp.test.ts (5 tests) 10ms
+ ✓ src/app/experiencia/demo-model.test.ts (5 tests) 6ms
+ ✓ src/lib/security/csp.test.ts (6 tests) 5ms
+ ✓ src/domains/learning/evidence.test.ts (4 tests) 10ms
+ ✓ src/components/accessibility/AccessibilityPanel.test.tsx (2 tests) 214ms
+ ✓ src/infrastructure/integrations/asana-transient-refresh.test.ts (10 tests) 13ms
+ ✓ src/app/estatisticas/review-handoff.test.ts (6 tests) 3ms
+ ✓ src/lib/accessibility-preferences/AuthenticatedAccessibilityPreferences.test.ts (4 tests) 5ms
+ ✓ src/components/layout/SidebarActiveLinkIntoView.test.tsx (2 tests) 29ms
+ ✓ src/app/api/ready/route.test.ts (3 tests) 10ms
+ ✓ src/core/accessibility-preferences/index.test.ts (3 tests) 5ms
+ ✓ src/application/education/concept-comparison.test.ts (3 tests) 5ms
+ ✓ tests/infrastructure/quality-gate-trigger.test.ts (2 tests) 5ms
+stderr | src/app/global-error.test.tsx > global error boundary > reports each new root error to Honeybadger once
+In HTML, <html> cannot be a child of <div>.
+This will cause a hydration error.
+
+ ✓ src/app/global-error.test.tsx (3 tests) 123ms
+ ✓ src/application/gamification/complete-study-task.test.ts (3 tests) 5ms
+ ✓ src/lib/http/api-rate-limit-response.test.ts (5 tests) 9ms
+ ✓ src/application/identity/IdentityResolver.test.ts (4 tests) 5ms
+ ✓ src/lib/learning/revalidate-learning-views.test.ts (11 tests) 7ms
+ ✓ src/core/accessibility-preferences/contracts.test.ts (6 tests) 4ms
+ ✓ src/app/api/integrations/trello/refresh-failure-routes.test.ts (12 tests) 15ms
+ ✓ src/components/education/SavedBlockStudyChecklist.test.tsx (2 tests) 168ms
+ ✓ src/components/teaching/TeacherLessonsDemo.test.tsx (3 tests) 164ms
+ ✓ src/infrastructure/integrations/oauth-transaction-state.test.ts (5 tests) 5ms
+ ✓ src/app/workspace/error.test.tsx (4 tests) 138ms
+ ✓ src/components/education/TemporaryStudyGlossary.test.tsx (2 tests) 138ms
+ ✓ src/app/error.test.tsx (3 tests) 140ms
+ ✓ src/infrastructure/supabase/gamification/study-task-reward-repository.test.ts (3 tests) 6ms
+ ✓ src/application/accessibility-preferences/AccessibilityPreferencesContext.test.tsx (3 tests) 68ms
+ ✓ src/core/config/env.test.ts (6 tests) 5ms
+ ✓ src/app/santuario/loading.test.tsx (4 tests) 123ms
+ ✓ src/infrastructure/integrations/dropbox.test.ts (6 tests) 11ms
+ ✓ src/components/workspace/WorkspaceJourneyGuide.test.tsx (6 tests) 10ms
+ ✓ src/lib/education/evidence-state-copy.test.ts (4 tests) 4ms
+ ✓ src/app/layout.test.tsx (1 test) 4ms
+ ✓ src/application/education/study-itinerary.test.ts (2 tests) 6ms
+ ✓ src/components/integrations/NotionConnectionPanel.test.tsx (1 test) 180ms
+ ✓ src/application/learning/workspace/settle-page-save.test.ts (3 tests) 6ms
+ ✓ src/application/education/cloze-practice.test.ts (4 tests) 7ms
+ ✓ src/infrastructure/runtime-secrets.test.ts (4 tests) 5ms
+ ✓ src/infrastructure/integrations/trello-http-errors.test.ts (6 tests) 11ms
+ ✓ src/components/education/StudyStrategies.test.tsx (2 tests) 168ms
+ ✓ src/design-system/tokens/css-foundation.test.ts (2 tests) 5ms
+ ✓ src/components/teaching/TeacherClassOverviewDemo.test.tsx (2 tests) 120ms
+ ✓ src/app/page.test.tsx (3 tests) 46ms
+ ✓ src/components/ui/progress.test.tsx (6 tests) 127ms
+ ✓ src/infrastructure/integrations/tarot-bridge.test.ts (2 tests) 5ms
+ ✓ src/lib/identity/resolve-subject-id-server.test.ts (3 tests) 6ms
+ ✓ src/design-system/assets/flonts-visual-lock.test.ts (2 tests) 4ms
+ ✓ src/core/authorization/contracts.test.ts (4 tests) 4ms
+ ✓ src/components/ui/button.test.tsx (2 tests) 32ms
+ ✓ src/components/teaching/TeacherClassesDemo.test.tsx (2 tests) 171ms
+ ✓ src/components/ui/input.test.tsx (1 test) 26ms
+ ✓ src/core/accessibility-preferences/PreferencesMerge.test.ts (4 tests) 4ms
+ ✓ src/core/accessibility-preferences/MotionEnvironment.test.ts (2 tests) 4ms
+ ✓ src/core/accessibility-preferences/MotionPreferenceResolver.test.ts (3 tests) 4ms
+ ✓ src/components/ui/card.test.tsx (1 test) 22ms
+ ✓ src/components/workspace/workspace-save-response.test.ts (3 tests) 4ms
+ ✓ src/components/workspace/workspace-draft-store.conflict.test.ts (2 tests) 4ms
+ ✓ src/lib/identity/resolve-subject-id.test.ts (4 tests) 5ms
+ ✓ src/application/providers/ApplicationProviders.test.tsx (3 tests) 5ms
+ ✓ src/infrastructure/integrations/true-sky.test.ts (3 tests) 4ms
+ ✓ src/components/personalization/PersonalizationPanel.test.tsx (2 tests) 180ms
+ ✓ src/app/robots.test.ts (2 tests) 7ms
+ ✓ src/components/workspace/WorkspaceTitleEditor.test.tsx (2 tests) 189ms
+ ✓ src/infrastructure/integrations/contracts.test.ts (2 tests) 4ms
+ ✓ src/domains/flonts/contracts.test.ts (5 tests) 5ms
+ ✓ src/lib/auth/require-authenticated-user.test.ts (3 tests) 6ms
+ ✓ src/infrastructure/integrations/academic-writing-toolkit.test.ts (3 tests) 8ms
+ ✓ src/app/api/health/route.test.ts (3 tests) 9ms
+ ✓ src/components/layout/VerifiedSignOutBoundary.test.tsx (2 tests) 4ms
+ ✓ src/infrastructure/exa/search.test.ts (2 tests) 8ms
+ ✓ src/infrastructure/integrations/dropbox-status.test.ts (1 test) 5ms
+ ✓ src/components/workspace/page-templates.test.ts (2 tests) 5ms
+ ✓ playwright.local-auth.config.test.ts (4 tests) 362ms
+   ✓ isolated authenticated Playwright configuration (4)
+     ✓ requires the explicit local opt-in rather than undefined 355ms
+ ✓ src/app/c105-approved-illustrations.test.ts (2 tests) 5ms
+ ✓ src/application/identity/contracts.test.ts (3 tests) 5ms
+ ✓ src/infrastructure/integrations/nvidia-physical-ai.test.ts (2 tests) 4ms
+ ✓ src/app/api/integrations/trello/cards/route.validation.test.ts (5 tests) 20ms
+ ✓ src/components/layout/MobileNavigation.test.tsx (1 test) 204ms
+ ✓ src/design-system/assets/flonts-single-source.test.ts (1 test) 13ms
+ ✓ src/components/generated/AcademiaArcanaLanding.test.tsx (1 test) 162ms
+ ✓ src/infrastructure/integrations/public-status.test.ts (1 test) 5ms
+ ✓ src/infrastructure/integrations/open-source-ai.test.ts (3 tests) 4ms
+stderr | src/app/configuracoes/page.c106.test.tsx > C106 settings visual contract > uses real existing theme/accessibility destinations rather than inert theme toggles
+<VerifiedSignOutBoundary> is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server.
+
+stderr | src/app/configuracoes/page.c106.test.tsx > C106 settings visual contract > uses real existing theme/accessibility destinations rather than inert theme toggles
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+ ✓ src/app/configuracoes/page.c106.test.tsx (1 test) 305ms
+   ✓ C106 settings visual contract (1)
+     ✓ uses real existing theme/accessibility destinations rather than inert theme toggles 303ms
+ ✓ src/design-system/proofs/proof-registry.test.ts (3 tests) 8ms
+ ✓ src/infrastructure/integrations/provider-deadlines.test.ts (2 tests) 7ms
+ ✓ src/domains/education/objective.test.ts (3 tests) 4ms
+ ✓ src/infrastructure/integrations/adobe.test.ts (2 tests) 5ms
+ ✓ src/infrastructure/openai/mestre-arcano-boundary.test.ts (2 tests) 3ms
+ ✓ src/infrastructure/integrations/chatgpt-plugin-catalog.test.ts (3 tests) 12ms
+ ✓ src/components/flonts/FlontsPortrait.test.tsx (2 tests) 113ms
+ ✓ next.config.test.ts (1 test) 7ms
+ ✓ src/components/layout/FeaturePage.test.tsx (1 test) 145ms
+ ✓ src/app/foco/actions.architecture.test.ts (3 tests) 4ms
+ ✓ src/lib/auth/get-authenticated-user-claims.test.ts (2 tests) 5ms
+ ✓ src/components/layout/SanctuaryMobileDock.test.tsx (1 test) 137ms
+ ✓ src/domains/education/p1.test.ts (2 tests) 4ms
+ ✓ src/application/intelligence/execute-mestre-arcano.test.ts (2 tests) 5ms
+ ✓ src/domains/data/contracts.test.ts (3 tests) 4ms
+stderr | src/app/foco/page.test.tsx > FocoPage > renders the focus foundation and its real navigation
+<VerifiedSignOutBoundary> is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server.
+
+stderr | src/app/foco/page.test.tsx > FocoPage > renders the focus foundation and its real navigation
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+ ✓ src/app/foco/page.test.tsx (1 test) 262ms
+ ✓ src/components/workspace/WorkspaceHeader.test.tsx (2 tests) 145ms
+ ✓ src/app/feedback/page.test.ts (1 test) 3ms
+ ✓ src/domains/intelligence/contracts.test.ts (6 tests) 6ms
+ ✓ src/core/context/contracts.test.ts (2 tests) 4ms
+ ✓ src/infrastructure/supabase/browser.test.ts (2 tests) 4ms
+ ✓ src/design-system/event-themes/catalog.test.ts (2 tests) 5ms
+ ✓ src/lib/security/external-url.test.ts (9 tests) 5ms
+ ✓ src/design-system/portal-previews/catalog.test.ts (1 test) 4ms
+ ✓ src/core/config/deployment-platform.test.ts (1 test) 6ms
+ ✓ src/design-system/themes/featured-themes.test.ts (1 test) 4ms
+ ✓ src/core/identity/contracts.test.ts (2 tests) 4ms
+ ✓ src/components/layout/Sidebar.responsive.test.ts (1 test) 4ms
+ ✓ src/domains/sanctuary/availabilityPolicies.test.ts (3 tests) 4ms
+ ✓ src/infrastructure/supabase/index.test.ts (1 test) 3ms
+ ✓ src/components/ui/icon-button.test.tsx (1 test) 114ms
+ ✓ src/domains/sanctuary/policies.test.ts (1 test) 3ms
+ ✓ src/lib/relewise/server.test.ts (1 test) 4ms
+ ✓ src/domains/gamification/contracts.test.ts (1 test) 3ms
+ ✓ src/domains/education/contracts.test.ts (1 test) 3ms
+ ✓ src/domains/learning/contracts.test.ts (1 test) 3ms
+ ✓ src/domains/planning/contracts.test.ts (1 test) 3ms
+ ✓ src/domains/social/contracts.test.ts (1 test) 4ms
+ ✓ src/domains/trust/contracts.test.ts (1 test) 3ms
+
+ Test Files  333 passed (333)
+      Tests  2394 passed (2394)
+   Start at  19:52:53
+   Duration  272.61s (environment 64%, tests 16%, setup 12%, import 4%, transform 2%, worker 1%)
+
+Environment  jsdom was created 333 times · 146.83s total, 64% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
