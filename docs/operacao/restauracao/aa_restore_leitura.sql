@@ -38,12 +38,11 @@
 -- antes de rodar. Depois de rodar, apague a senha do editor e NÃO salve
 -- este trecho como "snippet" no painel.
 -- ---------------------------------------------------------------------
-create role aa_restore_leitura
-  with login
-       nosuperuser nocreatedb nocreaterole noinherit noreplication nobypassrls
-       connection limit 2
-       valid until '2027-01-31'
-       password 'TROQUE_PELA_SENHA_GERADA';
+create role aa_restore_leitura with login password 'TROQUE_PELA_SENHA_GERADA';
+alter role aa_restore_leitura with nosuperuser nocreatedb nocreaterole;
+alter role aa_restore_leitura with noinherit noreplication nobypassrls;
+alter role aa_restore_leitura with connection limit 2;
+alter role aa_restore_leitura valid until '2027-01-31';
 
 -- Toda sessão desse usuário começa somente leitura e com limite de tempo.
 alter role aa_restore_leitura set default_transaction_read_only = on;
@@ -64,18 +63,25 @@ grant maintain on all tables in schema private to aa_restore_leitura;
 -- CONFERÊNCIA — deve mostrar: rolcanlogin = true, rolsuper = false,
 -- rolbypassrls = false e a data de validade.
 -- ---------------------------------------------------------------------
-select rolname, rolcanlogin, rolsuper, rolbypassrls, rolconnlimit, rolvaliduntil
+select
+    rolname,
+    rolcanlogin,
+    rolsuper,
+    rolbypassrls,
+    rolconnlimit,
+    rolvaliduntil
 from pg_roles
 where rolname = 'aa_restore_leitura';
 
 -- Deve responder 0 (o usuário não consegue ler o conteúdo de nenhuma tabela
 -- de `public` nem de `private`).
 select count(*) as tabelas_com_leitura_de_conteudo
-from pg_class c
-join pg_namespace n on n.oid = c.relnamespace
-where n.nspname in ('public', 'private')
-  and c.relkind in ('r', 'p', 'v', 'm', 'f')
-  and has_table_privilege('aa_restore_leitura', c.oid, 'select');
+from pg_class
+inner join pg_namespace on pg_class.relnamespace = pg_namespace.oid
+where
+    pg_namespace.nspname in ('public', 'private')
+    and pg_class.relkind in ('r', 'p', 'v', 'm', 'f')
+    and has_table_privilege('aa_restore_leitura', pg_class.oid, 'select');
 
 
 -- ---------------------------------------------------------------------

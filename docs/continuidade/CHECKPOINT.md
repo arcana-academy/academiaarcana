@@ -1562,3 +1562,8 @@
   - criar o usuário e o segredo (Passos 1–4 do guia);
   - rodar o ensaio e desligar o acesso no mesmo dia;
   - aplicar a migração da #588 com backup antes.
+- [EXEC, 19/12/2026] **Correção de estilo depois do commit `b714256e`:** a análise "DeepSource: SQL" falhou por apontamentos de estilo no `aa_restore_leitura.sql`: recuo, uma coluna por linha, apelidos de tabela. Nenhum apontamento era de segurança.
+  - O arquivo foi reescrito: a criação do usuário foi dividida em `create role` + `alter role`, e as consultas foram refeitas sem apelidos.
+  - `sqlfluff lint --dialect postgres` local: sem apontamentos.
+  - O SQL rodou de novo num PostgreSQL 16 descartável (sem `MAINTAIN`), com o mesmo resultado: usuário sem poderes especiais, 0 tabelas legíveis, sessão somente leitura, leitura negada.
+  - Teste do arquivo: 13/13.
