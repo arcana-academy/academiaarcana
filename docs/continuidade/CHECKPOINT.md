@@ -1615,3 +1615,30 @@
   - "DeepSource: JavaScript" acusou "Parsing error: 'import' and 'export' may appear only with 'sourceType: module'" no arquivo `honeybadger.privacy.js`, mesmo com `module_system = "es-modules"` no `.deepsource.toml`.
   - O arquivo foi renomeado para `honeybadger.privacy.mjs`, extensão que só pode ser módulo, e as referências foram atualizadas.
   - O conteúdo não mudou.
+- [EXEC, 19/12/2026] **CI de `bed1180b`:**
+  - O check suite terminou sem falhas de terceiros. Passaram o Quality Gate, o teste isolado de login e RLS com duas contas, CodeQL, Secret scan, Dependency Review e Database Tests.
+  - DeepSource: SQL e Secrets passaram; nota A em tudo.
+  - "DeepSource: JavaScript" continua falhando. A falha geral é antiga e já foi explicada na PR.
+  - **A troca para `.mjs` não resolveu o aviso de parsing:** ele continua em `honeybadger.privacy.mjs:10`. Os outros `honeybadger.*.config.js`, que também usam `import`, não foram acusados.
+  - Causa [UNKNOWN]. Não altera o funcionamento: typecheck, lint e os 15 testes do Honeybadger passaram.
+  - Decisão: deixar como está, sem mais commits só para calar o aviso. As alternativas (excluir o arquivo da análise ou repetir as listas nos três arquivos de configuração) ficam com a Fundadora.
+  - ECC Tools: "PR Config Audit" de novo com o falso positivo conhecido em `restore-drill-schema.yml`.
+
+## 19/12/2026 — Etapa 5, lote L3 (vigia): conferência de custo, só leitura, nada criado
+
+- **Main lido antes de gravar:** `be8eae27` [REPO, 19/12/2026]. A branch `claude/gifted-lovelace-1ejjko` / PR #964 (draft) contém todos os registros anteriores.
+- **Autorização:** a Fundadora pediu "Continuar". Só houve consulta a documentação pública. Não foi criado workflow, issue, rótulo nem alteração em painel.
+- **GitHub Actions [WEB, 19/12/2026]:**
+  - Executores padrão hospedados pelo GitHub são gratuitos e ilimitados em repositório público. Executores "larger" são cobrados; a vigia usaria `ubuntu-latest`, que é padrão.
+  - **Ponto de atenção [REPO, 19/12/2026]:** a API do GitHub hoje informa o repositório `arcana-academy/academiaarcana` como `visibility: public`. O plano da Etapa 5 já dizia "público". Se ele virar privado, a vigia passa a consumir a cota de US$ 12/mês do plano Free e o custo precisa ser refeito.
+  - Workflows agendados em repositório público são desligados depois de 60 dias sem atividade no repositório. Religar pela aba Actions é gratuito.
+  - Workflows agendados só rodam a partir do branch padrão (`main`). A vigia em rascunho na PR não roda até o merge.
+- **Render, plano gratuito [WEB, 19/12/2026, não conferido no painel]:**
+  - O serviço gratuito dorme depois de 15 minutos sem tráfego e leva cerca de 1 minuto para acordar (na Etapa 4 medimos 35,8 s).
+  - São 750 horas de instância grátis por mês, **somadas entre todos os serviços gratuitos do workspace**. Ao esgotar, os serviços gratuitos ficam **suspensos até o dia 1º do mês seguinte**. Não há cobrança automática, mas o site sai do ar.
+  - Estimativa: uma vigia a cada 30 min deixa o serviço acordado cerca de metade do tempo, perto de 360 a 400 h/mês, mais o tráfego real. Com um único serviço gratuito no workspace, cabe nas 750 h. Com outros serviços gratuitos no mesmo workspace, pode estourar.
+  - Alternativa mais econômica: vigia a cada 60 min, cerca de 1/4 do tempo acordado (perto de 190 h/mês).
+  - A vigia precisa de tempo limite de pelo menos 90 s, para não confundir "acordando" com "fora do ar".
+- **Conclusão:** custo financeiro R$ 0,00 no GitHub (repositório público) e no Render (o plano gratuito não cobra; o risco é suspensão). **Falta uma conferência que só a Fundadora pode fazer no painel do Render:** quantos serviços gratuitos existem no workspace e quantas horas já foram usadas no mês. Até lá, L3 continua parada.
+- **Testes:** nenhum, porque não houve código (`git diff --check` sobre o CHECKPOINT).
+- **Próximo passo (com o sim da Fundadora):** confirmar o painel do Render e escolher o intervalo (30 ou 60 min). Depois disso, preparar `uptime-check.yml` em rascunho na PR #964, sem rodar até o merge.
