@@ -1576,7 +1576,7 @@
 - **Arquivos novos:**
   - `src/lib/observability/request-id.ts`;
   - `src/instrumentation.ts` e `src/instrumentation.test.ts`;
-  - `honeybadger.privacy.js` e `honeybadger.privacy.test.ts`;
+  - `honeybadger.privacy.mjs` e `honeybadger.privacy.test.ts`;
   - `docs/operacao/retencao-de-logs.md` (rascunho).
 - **Arquivos alterados:**
   - `src/proxy.ts`, `src/proxy.test.ts` e `src/lib/proxy.security.test.ts`;
@@ -1611,3 +1611,7 @@
   - conferir os prazos nos painéis;
   - decidir se o envio ao Honeybadger será ligado, com avaliação de LGPD;
   - mesclar a PR #964.
+- [EXEC, 19/12/2026] **Ajuste depois do commit `31099d6f`:**
+  - "DeepSource: JavaScript" acusou "Parsing error: 'import' and 'export' may appear only with 'sourceType: module'" no arquivo `honeybadger.privacy.js`, mesmo com `module_system = "es-modules"` no `.deepsource.toml`.
+  - O arquivo foi renomeado para `honeybadger.privacy.mjs`, extensão que só pode ser módulo, e as referências foram atualizadas.
+  - O conteúdo não mudou.

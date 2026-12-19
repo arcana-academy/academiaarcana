@@ -1,6 +1,6 @@
 import Honeybadger from '@honeybadger-io/js'
 
-import { HONEYBADGER_BREADCRUMBS, HONEYBADGER_FILTERS } from './honeybadger.privacy.js'
+import { HONEYBADGER_BREADCRUMBS, HONEYBADGER_FILTERS } from './honeybadger.privacy.mjs'
 
 const projectRoot = process.cwd()
 const assetsUrl = process.env.NEXT_PUBLIC_HONEYBADGER_ASSETS_URL

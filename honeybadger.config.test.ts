@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // @ts-expect-error The privacy settings are intentionally authored as JavaScript.
-import { HONEYBADGER_BREADCRUMBS, HONEYBADGER_FILTERS } from "./honeybadger.privacy.js";
+import { HONEYBADGER_BREADCRUMBS, HONEYBADGER_FILTERS } from "./honeybadger.privacy.mjs";
 
 const mocks = vi.hoisted(() => {
   const beforeNotify = vi.fn();
