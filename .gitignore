@@ -1,0 +1,40 @@
+# Dependências
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Compilação
+dist/
+build/
+*.tsbuildinfo
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Certificados e chaves privadas
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs
+*.log
+npm-debug.log*
+
+# Testes
+coverage/
+playwright-report/
+test-results/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Ferramentas
+.vercel/
+.turbo/
