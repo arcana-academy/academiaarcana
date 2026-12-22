@@ -271,3 +271,60 @@ body {
     transition: none;
   }
 }
+/* Biblioteca de Grimórios */
+
+.grimorios-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.grimorios-header .portal-page-header {
+  margin-bottom: 0;
+}
+
+.grimorios-header p {
+  line-height: 1.6;
+}
+
+.grimorios-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 20px;
+}
+
+.grimorio-card {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.grimorio-card p {
+  white-space: pre-wrap;
+}
+
+.auth-form textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #947c9e;
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .grimorios-header {
+    flex-direction: column;
+  }
+
+  .grimorios-header .auth-button {
+    width: 100%;
+  }
+}

@@ -9,6 +9,10 @@ const navigation = [
     label: "Início",
   },
   {
+    href: "/grimorios",
+    label: "Grimórios",
+  },
+  {
     href: "/perfil",
     label: "Meu perfil",
   },
