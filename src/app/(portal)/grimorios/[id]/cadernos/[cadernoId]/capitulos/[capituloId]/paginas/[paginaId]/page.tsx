@@ -2,7 +2,7 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../../../lib/supabase/server";
-import { salvarPagina } from "../../../../../../../workspace-actions";
+import EditorPaginaForm from "../../../../../../../editor-pagina-form";
 
 type Props = {
   params: Promise<{
@@ -115,36 +115,16 @@ export default async function EditorPagina({
           </p>
         )}
 
-        <form action={salvarPagina} className="auth-form">
-          <input type="hidden" name="grimoire_id" value={id} />
-          <input type="hidden" name="notebook_id" value={cadernoId} />
-          <input type="hidden" name="chapter_id" value={capituloId} />
-          <input type="hidden" name="page_id" value={paginaId} />
+        <EditorPaginaForm
+          key={`${pagina.id}:${pagina.updated_at}`}
+          grimoireId={id}
+          notebookId={cadernoId}
+          chapterId={capituloId}
+          pageId={paginaId}
+          initialTitle={pagina.title}
+          initialContent={pagina.content}
+        />
 
-          <label htmlFor="title">Título da página</label>
-
-          <input
-            id="title"
-            name="title"
-            defaultValue={pagina.title}
-            minLength={1}
-            maxLength={160}
-            required
-          />
-
-          <label htmlFor="content">Conteúdo</label>
-
-          <textarea
-            id="content"
-            name="content"
-            defaultValue={pagina.content}
-            rows={18}
-            maxLength={1000000}
-            placeholder="Escreva suas anotações aqui..."
-          />
-
-          <button type="submit">Salvar página</button>
-        </form>
       </section>
     </div>
   );

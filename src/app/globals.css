@@ -367,3 +367,50 @@ body {
   color: var(--foreground);
   font-weight: bold;
 }
+
+/* Editor de páginas — Etapa 16.3 */
+.arcana-editor-form { gap: 14px; }
+.arcana-editor-topline,
+.arcana-editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.arcana-editor-status { color: #e8c986; font-size: .9rem; }
+.arcana-editor-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.arcana-editor-toolbar button {
+  width: auto;
+  padding: 9px 12px;
+  background: #382b46;
+  border: 1px solid #947c9e;
+  color: #f3e9d7;
+  font-weight: normal;
+}
+.arcana-editor-toolbar button:hover { background: #4c395f; }
+.arcana-editor-form textarea {
+  min-height: 360px;
+  line-height: 1.75;
+  tab-size: 2;
+}
+.arcana-editor-form button:disabled { opacity: .65; cursor: wait; }
+.arcana-editor-footer span { color: #cfc0d6; font-size: .9rem; }
+.arcana-editor-preview {
+  padding: 18px;
+  border: 1px solid #685373;
+  border-radius: 10px;
+  background: #1e1528;
+  overflow-wrap: anywhere;
+}
+.arcana-editor-preview h2,
+.arcana-editor-preview h3 { color: #d4af67; }
+.arcana-editor-preview p { white-space: pre-wrap; margin: .45em 0; }
+.arcana-editor-preview li { margin-bottom: .3em; }
+@media (max-width: 768px) {
+  .arcana-editor-footer button { width: 100%; }
+}
