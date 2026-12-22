@@ -100,6 +100,13 @@ export default async function GrimorioPage({
             >
               <h2>{caderno.title}</h2>
 
+              <Link
+                href={`/grimorios/${id}/cadernos/${caderno.id}`}
+                className="auth-button"
+              >
+                Abrir caderno
+              </Link>
+
               {caderno.description && (
                 <p>{caderno.description}</p>
               )}
