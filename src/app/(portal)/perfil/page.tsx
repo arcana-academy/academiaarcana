@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "../../lib/supabase/server";
+import { createClient } from "../../../lib/supabase/server";
 import { salvarPerfil } from "./actions";
 
 type Props = {
@@ -33,7 +33,7 @@ export default async function PerfilPage({
       .maybeSingle();
 
   return (
-    <main className="auth-page">
+    <div className="portal-content">
       <section className="auth-card">
         <h1>Meu perfil</h1>
 
@@ -90,6 +90,7 @@ export default async function PerfilPage({
           Voltar à Academia
         </Link>
       </section>
-    </main>
+    </div>
   );
 }
+

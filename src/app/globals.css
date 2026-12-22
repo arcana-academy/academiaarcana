@@ -114,3 +114,160 @@ body {
   outline: 3px solid #e7c987;
   outline-offset: 4px;
 }
+/* Portal interno da Academia Arcana */
+
+.portal-shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+
+.portal-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px 20px;
+  background: #281d35;
+  border-right: 1px solid #685373;
+  overflow-y: auto;
+}
+
+.portal-brand {
+  display: block;
+  color: var(--accent);
+  font-size: 1.65rem;
+  font-weight: bold;
+  line-height: 1.2;
+  text-decoration: none;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #685373;
+}
+
+.portal-navigation {
+  display: grid;
+  gap: 8px;
+}
+
+.portal-nav-link {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 8px;
+  color: var(--foreground);
+  text-decoration: none;
+  transition: background 150ms ease;
+}
+
+.portal-nav-link:hover {
+  background: #382b46;
+}
+
+.portal-nav-link.active {
+  background: #403044;
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.portal-sidebar-footer {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid #685373;
+}
+
+.portal-account-email {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.portal-signout {
+  width: 100%;
+  padding: 12px;
+  color: var(--background);
+  background: var(--accent);
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.portal-main {
+  min-width: 0;
+  padding: 40px;
+}
+
+.portal-dashboard,
+.portal-content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.portal-page-header {
+  margin-bottom: 32px;
+}
+
+.portal-page-header h1 {
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
+.portal-panel {
+  padding: 24px;
+  background: #281d35;
+  border: 1px solid #685373;
+  border-radius: 14px;
+}
+
+.portal-panel h2 {
+  margin-top: 0;
+  color: var(--accent);
+}
+
+.portal-panel p {
+  line-height: 1.6;
+}
+
+.portal-content .auth-card {
+  max-width: 600px;
+}
+
+@media (max-width: 768px) {
+  .portal-shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .portal-sidebar {
+    position: static;
+    height: auto;
+    padding: 20px;
+    border-right: 0;
+    border-bottom: 1px solid #685373;
+  }
+
+  .portal-navigation {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .portal-sidebar-footer {
+    margin-top: 0;
+    padding-top: 12px;
+  }
+
+  .portal-main {
+    padding: 24px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-nav-link {
+    transition: none;
+  }
+}
