@@ -10,7 +10,11 @@ type Props = {
     cadernoId: string;
     capituloId: string;
   }>;
-  searchParams: Promise<{ estado?: string | string[] }>;
+  searchParams: Promise<{
+    estado?: string | string[];
+    busca?: string | string[];
+    ordem?: string | string[];
+  }>;
 };
 
 const uuidPattern =
@@ -21,7 +25,14 @@ export default async function CapituloPage({
   searchParams,
 }: Props) {
   const { id, cadernoId, capituloId } = await params;
-  const { estado } = await searchParams;
+  const { estado, busca: buscaParam, ordem: ordemParam } = await searchParams;
+  const busca = typeof buscaParam === "string"
+    ? buscaParam.trim().slice(0, 80)
+    : "";
+  const ordem = typeof ordemParam === "string" &&
+    ["recentes", "antigas", "alfabetica", "atualizadas"].includes(ordemParam)
+    ? ordemParam
+    : "recentes";
 
   if (![id, cadernoId, capituloId].every(
     (value) => uuidPattern.test(value)
@@ -54,12 +65,24 @@ export default async function CapituloPage({
 
   if (!capitulo) notFound();
 
-  const { data: paginas, error } = await supabase
+  let consultaPaginas = supabase
     .from("pages")
-    .select("id, title, updated_at")
+    .select("id, title, updated_at, created_at", { count: "exact" })
     .eq("chapter_id", capituloId)
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+    .eq("user_id", user.id);
+
+  if (busca) {
+    const termoSeguro = busca.replace(/[\\%_]/g, "\\$&");
+    consultaPaginas = consultaPaginas.ilike("title", `%${termoSeguro}%`);
+  }
+
+  const colunaOrdem = ordem === "alfabetica" ? "title"
+    : ordem === "atualizadas" ? "updated_at"
+    : "created_at";
+  const { data: paginas, error, count } = await consultaPaginas
+    .order(colunaOrdem, { ascending: ordem === "antigas" || ordem === "alfabetica" })
+    .order("id", { ascending: false })
+    .limit(100);
 
   const base =
     `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capituloId}`;
@@ -174,6 +197,36 @@ export default async function CapituloPage({
       <section id="lista-paginas" className="arcana-collection">
         <h2>Páginas do capítulo</h2>
 
+        <form method="get" action={base} className="arcana-page-filter-form" role="search">
+          <div className="arcana-filter-field">
+            <label htmlFor="buscar-pagina-capitulo">Buscar por título</label>
+            <input id="buscar-pagina-capitulo" type="search" name="busca"
+              defaultValue={busca} placeholder="Pesquisar páginas" maxLength={80} />
+          </div>
+          <div className="arcana-filter-field">
+            <label htmlFor="ordenar-pagina-capitulo">Ordenar páginas</label>
+            <select id="ordenar-pagina-capitulo" name="ordem" defaultValue={ordem}>
+              <option value="recentes">Criação: mais recentes</option>
+              <option value="antigas">Criação: mais antigas</option>
+              <option value="alfabetica">Título: A–Z</option>
+              <option value="atualizadas">Última edição</option>
+            </select>
+          </div>
+          <button type="submit">Aplicar filtros</button>
+          {(busca || ordem !== "recentes") && (
+            <Link href={`${base}#lista-paginas`} className="arcana-filter-reset">
+              Limpar
+            </Link>
+          )}
+        </form>
+
+        {!error && (
+          <p role="status" className="arcana-page-count">
+            Exibindo {paginas?.length ?? 0}{count !== null ? ` de ${count}` : ""} páginas.
+            {count !== null && count > 100 && " Mostrando as primeiras 100; refine a busca para localizar outras."}
+          </p>
+        )}
+
         {error ? (
           <p role="alert" className="auth-error">
             Não foi possível carregar as páginas.
@@ -201,7 +254,7 @@ export default async function CapituloPage({
         ) : (
           <div className="portal-panel">
             <p>
-              Nenhuma página ainda. Crie a primeira acima.
+              {busca ? "Nenhuma página corresponde à busca." : "Nenhuma página ainda. Crie a primeira acima."}
             </p>
           </div>
         )}

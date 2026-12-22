@@ -57,7 +57,7 @@ export default async function EditorPagina({
 
   const { data: pagina, error } = await supabase
     .from("pages")
-    .select("id, title, content, updated_at")
+    .select("id, title, content, created_at, updated_at")
     .eq("id", paginaId)
     .eq("chapter_id", capituloId)
     .eq("user_id", user.id)
@@ -71,6 +71,21 @@ export default async function EditorPagina({
 
   const base =
     `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capituloId}`;
+
+  const [respostaAnterior, respostaProxima] = await Promise.all([
+    supabase.from("pages").select("id, title")
+      .eq("chapter_id", capituloId).eq("user_id", user.id)
+      .or(`created_at.lt.${pagina.created_at},and(created_at.eq.${pagina.created_at},id.lt.${paginaId})`)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false }).limit(1),
+    supabase.from("pages").select("id, title")
+      .eq("chapter_id", capituloId).eq("user_id", user.id)
+      .or(`created_at.gt.${pagina.created_at},and(created_at.eq.${pagina.created_at},id.gt.${paginaId})`)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true }).limit(1),
+  ]);
+  const anterior = respostaAnterior.error ? null : (respostaAnterior.data?.[0] ?? null);
+  const proxima = respostaProxima.error ? null : (respostaProxima.data?.[0] ?? null);
 
   return (
     <div className="portal-dashboard arcana-library arcana-page-editor">
@@ -92,6 +107,23 @@ export default async function EditorPagina({
       <p>
         <Link href={base} className="arcana-back-link">Voltar ao capítulo</Link>
       </p>
+
+      <nav className="arcana-page-sequence" aria-label="Navegação entre páginas na ordem de criação">
+        {anterior ? (
+          <a href={`${base}/paginas/${anterior.id}`} className="arcana-page-sequence-link">
+            <span>← Página anterior</span><strong>{anterior.title}</strong>
+          </a>
+        ) : (
+          <span className="arcana-page-sequence-empty">Primeira página do capítulo</span>
+        )}
+        {proxima ? (
+          <a href={`${base}/paginas/${proxima.id}`} className="arcana-page-sequence-link">
+            <span>Próxima página →</span><strong>{proxima.title}</strong>
+          </a>
+        ) : (
+          <span className="arcana-page-sequence-empty">Última página do capítulo</span>
+        )}
+      </nav>
 
       <section className="portal-panel">
         <h1>Editor de página</h1>
