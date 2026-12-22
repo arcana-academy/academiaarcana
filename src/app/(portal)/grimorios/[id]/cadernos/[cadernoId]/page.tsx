@@ -2,7 +2,7 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../lib/supabase/server";
-import { criarCapitulo } from "../../../workspace-actions";
+import { criarCapitulo, renomearCaderno } from "../../../workspace-actions";
 
 type Props = {
   params: Promise<{ id: string; cadernoId: string }>;
@@ -81,6 +81,48 @@ export default async function CadernoPage({
           <p>{caderno.description}</p>
         )}
       </header>
+
+      <section className="portal-panel">
+        <h2>Renomear caderno</h2>
+
+        {estado === "caderno-renomeado" && (
+          <p role="status" className="auth-success">
+            Caderno renomeado com sucesso.
+          </p>
+        )}
+
+        {estado === "caderno-invalido" && (
+          <p role="alert" className="auth-error">
+            Use um nome de 2 a 120 caracteres.
+          </p>
+        )}
+
+        {estado === "caderno-erro" && (
+          <p role="alert" className="auth-error">
+            Não foi possível renomear o caderno.
+          </p>
+        )}
+
+        <form action={renomearCaderno} className="auth-form">
+          <input type="hidden" name="grimoire_id" value={id} />
+          <input type="hidden" name="notebook_id" value={cadernoId} />
+
+          <label htmlFor="rename-notebook-title">
+            Nome do caderno
+          </label>
+
+          <input
+            id="rename-notebook-title"
+            name="title"
+            defaultValue={caderno.title}
+            minLength={2}
+            maxLength={120}
+            required
+          />
+
+          <button type="submit">Salvar nome do caderno</button>
+        </form>
+      </section>
 
       <section className="portal-panel">
         <h2>Novo capítulo</h2>

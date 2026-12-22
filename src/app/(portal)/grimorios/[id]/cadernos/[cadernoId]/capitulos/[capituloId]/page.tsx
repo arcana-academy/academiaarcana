@@ -2,7 +2,7 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../lib/supabase/server";
-import { criarPagina } from "../../../../../workspace-actions";
+import { criarPagina, renomearCapitulo } from "../../../../../workspace-actions";
 
 type Props = {
   params: Promise<{
@@ -87,6 +87,49 @@ export default async function CapituloPage({
         <h1>{capitulo.title}</h1>
         <p>Caderno: {caderno.title}</p>
       </header>
+
+      <section className="portal-panel">
+        <h2>Renomear capítulo</h2>
+
+        {estado === "capitulo-renomeado" && (
+          <p role="status" className="auth-success">
+            Capítulo renomeado com sucesso.
+          </p>
+        )}
+
+        {estado === "capitulo-invalido" && (
+          <p role="alert" className="auth-error">
+            Use um nome de 2 a 120 caracteres.
+          </p>
+        )}
+
+        {estado === "capitulo-erro" && (
+          <p role="alert" className="auth-error">
+            Não foi possível renomear o capítulo.
+          </p>
+        )}
+
+        <form action={renomearCapitulo} className="auth-form">
+          <input type="hidden" name="grimoire_id" value={id} />
+          <input type="hidden" name="notebook_id" value={cadernoId} />
+          <input type="hidden" name="chapter_id" value={capituloId} />
+
+          <label htmlFor="rename-chapter-title">
+            Nome do capítulo
+          </label>
+
+          <input
+            id="rename-chapter-title"
+            name="title"
+            defaultValue={capitulo.title}
+            minLength={2}
+            maxLength={120}
+            required
+          />
+
+          <button type="submit">Salvar nome do capítulo</button>
+        </form>
+      </section>
 
       <section className="portal-panel">
         <h2>Nova página</h2>

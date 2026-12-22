@@ -227,3 +227,118 @@ export async function salvarPagina(formData: FormData) {
 
   redirect(`${pageUrl}?estado=salvo`);
 }
+
+export async function renomearCaderno(formData: FormData) {
+  const grimoireId = formData.get("grimoire_id");
+  const notebookId = formData.get("notebook_id");
+  const titleValue = formData.get("title");
+
+  if (
+    typeof grimoireId !== "string" ||
+    typeof notebookId !== "string" ||
+    !uuidPattern.test(grimoireId) ||
+    !uuidPattern.test(notebookId)
+  ) {
+    redirect("/grimorios");
+  }
+
+  const base = `/grimorios/${grimoireId}/cadernos/${notebookId}`;
+
+  if (
+    typeof titleValue !== "string" ||
+    titleValue.trim().length < 2 ||
+    titleValue.trim().length > 120
+  ) {
+    redirect(`${base}?estado=caderno-invalido`);
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: authError } =
+    await supabase.auth.getUser();
+
+  if (authError || !user) redirect("/login");
+
+  const { data: updated, error } = await supabase
+    .from("notebooks")
+    .update({ title: titleValue.trim() })
+    .eq("id", notebookId)
+    .eq("grimoire_id", grimoireId)
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !updated) {
+    redirect(`${base}?estado=caderno-erro`);
+  }
+
+  revalidatePath(`/grimorios/${grimoireId}`);
+  revalidatePath(base);
+
+  redirect(`${base}?estado=caderno-renomeado`);
+}
+
+export async function renomearCapitulo(formData: FormData) {
+  const grimoireId = formData.get("grimoire_id");
+  const notebookId = formData.get("notebook_id");
+  const chapterId = formData.get("chapter_id");
+  const titleValue = formData.get("title");
+
+  if (
+    typeof grimoireId !== "string" ||
+    typeof notebookId !== "string" ||
+    typeof chapterId !== "string" ||
+    ![grimoireId, notebookId, chapterId].every(
+      (id) => uuidPattern.test(id)
+    )
+  ) {
+    redirect("/grimorios");
+  }
+
+  const base =
+    `/grimorios/${grimoireId}/cadernos/${notebookId}/capitulos/${chapterId}`;
+
+  if (
+    typeof titleValue !== "string" ||
+    titleValue.trim().length < 2 ||
+    titleValue.trim().length > 120
+  ) {
+    redirect(`${base}?estado=capitulo-invalido`);
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: authError } =
+    await supabase.auth.getUser();
+
+  if (authError || !user) redirect("/login");
+
+  const { data: notebook, error: notebookError } =
+    await supabase
+      .from("notebooks")
+      .select("id")
+      .eq("id", notebookId)
+      .eq("grimoire_id", grimoireId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+  if (notebookError || !notebook) {
+    redirect("/grimorios");
+  }
+
+  const { data: updated, error } = await supabase
+    .from("chapters")
+    .update({ title: titleValue.trim() })
+    .eq("id", chapterId)
+    .eq("notebook_id", notebookId)
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !updated) {
+    redirect(`${base}?estado=capitulo-erro`);
+  }
+
+  revalidatePath(`/grimorios/${grimoireId}/cadernos/${notebookId}`);
+  revalidatePath(base);
+
+  redirect(`${base}?estado=capitulo-renomeado`);
+}
