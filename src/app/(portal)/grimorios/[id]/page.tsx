@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ArcanaBreadcrumbs from "../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/server";
 
@@ -58,6 +59,12 @@ export default async function GrimorioPage({
 
   return (
     <div className="portal-dashboard">
+      <ArcanaBreadcrumbs
+        items={[
+          { label: "Grimórios", href: "/grimorios" },
+          { label: grimorio.title },
+        ]}
+      />
       <p>
         <Link href="/grimorios">
           Voltar aos grimórios

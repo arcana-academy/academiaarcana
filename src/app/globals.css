@@ -328,3 +328,42 @@ body {
     width: 100%;
   }
 }
+
+/* Navegação hierárquica da Academia Arcana */
+
+.arcana-breadcrumbs {
+  margin: 0 0 24px;
+}
+
+.arcana-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.arcana-breadcrumbs li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.arcana-breadcrumbs li + li::before {
+  content: "›";
+  color: #b7a5c4;
+  margin-right: 8px;
+}
+
+.arcana-breadcrumbs a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.arcana-breadcrumbs [aria-current="page"] {
+  color: var(--foreground);
+  font-weight: bold;
+}

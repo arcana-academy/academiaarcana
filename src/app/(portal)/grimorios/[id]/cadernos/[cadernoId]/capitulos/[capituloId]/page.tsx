@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ArcanaBreadcrumbs from "../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../lib/supabase/server";
 import { criarPagina } from "../../../../../workspace-actions";
@@ -65,6 +66,17 @@ export default async function CapituloPage({
 
   return (
     <div className="portal-dashboard">
+      <ArcanaBreadcrumbs
+        items={[
+          { label: "Grimórios", href: "/grimorios" },
+          { label: "Grimório", href: `/grimorios/${id}` },
+          {
+            label: caderno.title,
+            href: `/grimorios/${id}/cadernos/${cadernoId}`,
+          },
+          { label: capitulo.title },
+        ]}
+      />
       <p>
         <Link href={`/grimorios/${id}/cadernos/${cadernoId}`}>
           Voltar ao caderno

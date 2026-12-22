@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ArcanaBreadcrumbs from "../../../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../../../lib/supabase/server";
 import { salvarPagina } from "../../../../../../../workspace-actions";
@@ -36,7 +37,7 @@ export default async function EditorPagina({
 
   const { data: caderno } = await supabase
     .from("notebooks")
-    .select("id")
+    .select("id, title")
     .eq("id", cadernoId)
     .eq("grimoire_id", id)
     .eq("user_id", user.id)
@@ -73,6 +74,21 @@ export default async function EditorPagina({
 
   return (
     <div className="portal-dashboard">
+      <ArcanaBreadcrumbs
+        items={[
+          { label: "Grimórios", href: "/grimorios" },
+          { label: "Grimório", href: `/grimorios/${id}` },
+          {
+            label: caderno.title,
+            href: `/grimorios/${id}/cadernos/${cadernoId}`,
+          },
+          {
+            label: capitulo.title,
+            href: base,
+          },
+          { label: pagina.title },
+        ]}
+      />
       <p>
         <Link href={base}>Voltar ao capítulo</Link>
       </p>
