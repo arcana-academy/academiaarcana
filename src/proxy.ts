@@ -40,6 +40,8 @@ export const config = {
   matcher: [
     "/login",
     "/cadastro",
+    "/recuperar-senha",
+    "/redefinir-senha",
     "/academia/:path*",
     "/auth/:path*",
   ],
