@@ -76,6 +76,12 @@ export default async function GrimoriosPage({
               {grimorio.description && (
                 <p>{grimorio.description}</p>
               )}
+              <Link
+                href={`/grimorios/${grimorio.id}`}
+                className="auth-button"
+              >
+                Abrir grimório
+              </Link>
             </article>
           ))}
 
