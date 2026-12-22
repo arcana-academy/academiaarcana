@@ -43,6 +43,7 @@ export const config = {
     "/recuperar-senha",
     "/redefinir-senha",
     "/academia/:path*",
+    "/perfil/:path*",
     "/auth/:path*",
   ],
 };
