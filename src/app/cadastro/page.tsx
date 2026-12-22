@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { cadastrar } from "../auth/actions";
+
+type Props = {
+  searchParams: Promise<{
+    estado?: string | string[];
+  }>;
+};
+
+export default async function CadastroPage({ searchParams }: Props) {
+  const { estado } = await searchParams;
+
+  return (
+    <main className="auth-page">
+      <section className="auth-card">
+        <h1>Criar conta</h1>
+
+        {estado === "verifique-email" && (
+          <p className="auth-success" role="status">
+            Verifique sua caixa de entrada para confirmar o cadastro.
+          </p>
+        )}
+
+        {(estado === "erro" || estado === "invalido") && (
+          <p className="auth-error" role="alert">
+            Não foi possível concluir o cadastro. Verifique seus dados.
+          </p>
+        )}
+
+        {estado === "configuracao" && (
+          <p className="auth-error" role="alert">
+            A confirmação de e-mail precisa ser habilitada.
+          </p>
+        )}
+
+        <form action={cadastrar} className="auth-form">
+          <label htmlFor="email">E-mail</label>
+
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+          />
+
+          <label htmlFor="password">Senha</label>
+
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={12}
+            maxLength={128}
+            required
+          />
+
+          <small>Utilize pelo menos 12 caracteres.</small>
+
+          <button type="submit">Criar conta</button>
+        </form>
+
+        <p>
+          Já possui uma conta?{" "}
+          <Link href="/login">Entrar</Link>
+        </p>
+      </section>
+    </main>
+  );
+}
