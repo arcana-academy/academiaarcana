@@ -58,7 +58,7 @@ export default async function GrimorioPage({
       .order("created_at", { ascending: false });
 
   return (
-    <div className="portal-dashboard">
+    <div className="portal-dashboard arcana-library">
       <ArcanaBreadcrumbs
         items={[
           { label: "Grimórios", href: "/grimorios" },

@@ -32,7 +32,7 @@ export default async function GrimoriosPage({
     .order("id", { ascending: false });
 
   return (
-    <div className="portal-dashboard">
+    <div className="portal-dashboard arcana-library">
 
       <header className="grimorios-header">
 

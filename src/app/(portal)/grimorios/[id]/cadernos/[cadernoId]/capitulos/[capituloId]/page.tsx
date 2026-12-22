@@ -65,7 +65,7 @@ export default async function CapituloPage({
     `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capituloId}`;
 
   return (
-    <div className="portal-dashboard">
+    <div className="portal-dashboard arcana-library arcana-workspace">
       <ArcanaBreadcrumbs
         items={[
           { label: "Grimórios", href: "/grimorios" },

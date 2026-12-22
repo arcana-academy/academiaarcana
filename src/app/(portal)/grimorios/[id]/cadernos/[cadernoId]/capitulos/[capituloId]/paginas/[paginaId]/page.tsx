@@ -73,7 +73,7 @@ export default async function EditorPagina({
     `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capituloId}`;
 
   return (
-    <div className="portal-dashboard">
+    <div className="portal-dashboard arcana-library arcana-page-editor">
       <ArcanaBreadcrumbs
         items={[
           { label: "Grimórios", href: "/grimorios" },

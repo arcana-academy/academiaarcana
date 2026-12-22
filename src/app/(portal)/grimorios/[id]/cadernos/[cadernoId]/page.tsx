@@ -60,7 +60,7 @@ export default async function CadernoPage({
       .order("created_at", { ascending: false });
 
   return (
-    <div className="portal-dashboard">
+    <div className="portal-dashboard arcana-library arcana-workspace">
       <ArcanaBreadcrumbs
         items={[
           { label: "Grimórios", href: "/grimorios" },
