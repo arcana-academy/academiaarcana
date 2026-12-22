@@ -69,8 +69,9 @@ export default async function GrimoriosPage({
           {grimorios.map((grimorio) => (
             <article
               key={grimorio.id}
-              className="portal-panel grimorio-card"
+              className="portal-panel grimorio-card arcana-item-card"
             >
+              <span className="arcana-card-kind">Grimório</span>
               <h2>{grimorio.title}</h2>
 
               {grimorio.description && (
@@ -79,6 +80,7 @@ export default async function GrimoriosPage({
               <Link
                 href={`/grimorios/${grimorio.id}`}
                 className="auth-button"
+                aria-label={`Abrir grimório: ${grimorio.title}`}
               >
                 Abrir grimório
               </Link>

@@ -623,3 +623,132 @@ body {
     transform: none;
   }
 }
+
+/* AA-ET16.4.2 — atalhos, cartoes acessiveis e experiencia mobile */
+.arcana-library .arcana-back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(226, 196, 131, .4);
+  border-radius: 10px;
+  color: var(--arcana-gold);
+  background: rgba(46, 31, 60, .68);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.arcana-library .arcana-back-link::before { content: "←"; }
+.arcana-library .arcana-back-link:hover { background: #3c2b4a; }
+
+.arcana-library .arcana-item-card { gap: 10px; }
+.arcana-library .arcana-card-kind {
+  display: inline-block;
+  width: fit-content;
+  color: #e2c483;
+  font: 700 .75rem/1.4 system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+.arcana-library .arcana-item-card .auth-button {
+  align-self: stretch;
+  margin-top: auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arcana-library .arcana-item-card p { margin-bottom: 12px; }
+
+.arcana-quick-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+}
+
+.arcana-quick-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid rgba(226, 196, 131, .48);
+  border-radius: 10px;
+  color: #f3e9d7;
+  background: #352441;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.arcana-quick-nav a:hover { background: #483158; }
+
+.arcana-workspace .arcana-form-panel { min-width: 0; }
+.arcana-workspace .arcana-collection {
+  grid-column: 1 / -1;
+  min-width: 0;
+  scroll-margin-top: 20px;
+}
+.arcana-workspace .arcana-form-panel[id] { scroll-margin-top: 20px; }
+.arcana-workspace .arcana-collection > h2 { margin-bottom: 16px; }
+.arcana-workspace .arcana-form-panel .auth-form button[type="submit"] {
+  min-height: 44px;
+}
+
+@media (max-width: 768px) {
+  .portal-navigation {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 8px;
+    gap: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .portal-navigation .portal-nav-link {
+    flex: 0 0 auto;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .arcana-library .arcana-breadcrumbs {
+    max-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    overscroll-behavior-x: contain;
+  }
+  .arcana-library .arcana-breadcrumbs ol {
+    flex-wrap: nowrap;
+    width: max-content;
+    max-width: none;
+  }
+  .arcana-library .arcana-breadcrumbs li {
+    max-width: 200px;
+  }
+}
+
+@media (max-width: 600px) {
+  .arcana-quick-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .arcana-quick-nav a {
+    padding-inline: 9px;
+    text-align: center;
+  }
+  .arcana-workspace .arcana-form-panel .auth-form button[type="submit"] {
+    width: 100%;
+  }
+  .arcana-library .arcana-collection .grimorios-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .arcana-page-editor .arcana-editor-toolbar button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .arcana-page-editor .arcana-editor-form textarea { min-height: 300px; }
+}

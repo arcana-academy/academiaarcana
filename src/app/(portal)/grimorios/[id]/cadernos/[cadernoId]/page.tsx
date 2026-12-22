@@ -69,7 +69,7 @@ export default async function CadernoPage({
         ]}
       />
       <p>
-        <Link href={`/grimorios/${id}`}>
+        <Link href={`/grimorios/${id}`} className="arcana-back-link">
           Voltar ao grimório
         </Link>
       </p>
@@ -82,7 +82,12 @@ export default async function CadernoPage({
         )}
       </header>
 
-      <section className="portal-panel">
+      <nav className="arcana-quick-nav" aria-label="Atalhos do caderno">
+        <a href="#lista-capitulos">Ver capítulos</a>
+        <a href="#novo-capitulo">+ Criar capítulo</a>
+      </nav>
+
+      <section className="portal-panel arcana-form-panel">
         <h2>Renomear caderno</h2>
 
         {estado === "caderno-renomeado" && (
@@ -124,7 +129,7 @@ export default async function CadernoPage({
         </form>
       </section>
 
-      <section className="portal-panel">
+      <section id="novo-capitulo" className="portal-panel arcana-form-panel">
         <h2>Novo capítulo</h2>
 
         {estado === "capitulo-criado" && (
@@ -177,7 +182,7 @@ export default async function CadernoPage({
         </form>
       </section>
 
-      <section>
+      <section id="lista-capitulos" className="arcana-collection">
         <h2>Capítulos do caderno</h2>
 
         {capitulosError ? (
@@ -189,13 +194,15 @@ export default async function CadernoPage({
             {capitulos.map((capitulo) => (
               <article
                 key={capitulo.id}
-                className="portal-panel grimorio-card"
+                className="portal-panel grimorio-card arcana-item-card"
               >
+                <span className="arcana-card-kind">Capítulo</span>
                 <h3>{capitulo.title}</h3>
 
                 <Link
                   href={`/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capitulo.id}`}
                   className="auth-button"
+                  aria-label={`Abrir capítulo: ${capitulo.title}`}
                 >
                   Abrir capítulo
                 </Link>

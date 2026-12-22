@@ -66,7 +66,7 @@ export default async function GrimorioPage({
         ]}
       />
       <p>
-        <Link href="/grimorios">
+        <Link href="/grimorios" className="arcana-back-link">
           Voltar aos grimórios
         </Link>
       </p>
@@ -103,20 +103,22 @@ export default async function GrimorioPage({
           {cadernos.map((caderno) => (
             <article
               key={caderno.id}
-              className="portal-panel grimorio-card"
+              className="portal-panel grimorio-card arcana-item-card"
             >
+              <span className="arcana-card-kind">Caderno</span>
               <h2>{caderno.title}</h2>
-
-              <Link
-                href={`/grimorios/${id}/cadernos/${caderno.id}`}
-                className="auth-button"
-              >
-                Abrir caderno
-              </Link>
 
               {caderno.description && (
                 <p>{caderno.description}</p>
               )}
+
+              <Link
+                href={`/grimorios/${id}/cadernos/${caderno.id}`}
+                className="auth-button"
+                aria-label={`Abrir caderno: ${caderno.title}`}
+              >
+                Abrir caderno
+              </Link>
             </article>
           ))}
         </div>

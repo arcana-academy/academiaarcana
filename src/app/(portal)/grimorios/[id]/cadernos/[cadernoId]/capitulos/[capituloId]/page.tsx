@@ -78,7 +78,7 @@ export default async function CapituloPage({
         ]}
       />
       <p>
-        <Link href={`/grimorios/${id}/cadernos/${cadernoId}`}>
+        <Link href={`/grimorios/${id}/cadernos/${cadernoId}`} className="arcana-back-link">
           Voltar ao caderno
         </Link>
       </p>
@@ -88,7 +88,12 @@ export default async function CapituloPage({
         <p>Caderno: {caderno.title}</p>
       </header>
 
-      <section className="portal-panel">
+      <nav className="arcana-quick-nav" aria-label="Atalhos do capítulo">
+        <a href="#lista-paginas">Ver páginas</a>
+        <a href="#nova-pagina">+ Criar página</a>
+      </nav>
+
+      <section className="portal-panel arcana-form-panel">
         <h2>Renomear capítulo</h2>
 
         {estado === "capitulo-renomeado" && (
@@ -131,7 +136,7 @@ export default async function CapituloPage({
         </form>
       </section>
 
-      <section className="portal-panel">
+      <section id="nova-pagina" className="portal-panel arcana-form-panel">
         <h2>Nova página</h2>
 
         {estado === "invalido" && (
@@ -166,7 +171,7 @@ export default async function CapituloPage({
         </form>
       </section>
 
-      <section>
+      <section id="lista-paginas" className="arcana-collection">
         <h2>Páginas do capítulo</h2>
 
         {error ? (
@@ -178,13 +183,15 @@ export default async function CapituloPage({
             {paginas.map((pagina) => (
               <article
                 key={pagina.id}
-                className="portal-panel grimorio-card"
+                className="portal-panel grimorio-card arcana-item-card"
               >
+                <span className="arcana-card-kind">Página</span>
                 <h3>{pagina.title}</h3>
 
                 <Link
                   href={`${base}/paginas/${pagina.id}`}
                   className="auth-button"
+                  aria-label={`Abrir página: ${pagina.title}`}
                 >
                   Abrir página
                 </Link>

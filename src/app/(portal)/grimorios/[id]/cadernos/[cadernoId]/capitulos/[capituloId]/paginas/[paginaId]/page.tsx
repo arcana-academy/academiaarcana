@@ -90,7 +90,7 @@ export default async function EditorPagina({
         ]}
       />
       <p>
-        <Link href={base}>Voltar ao capítulo</Link>
+        <Link href={base} className="arcana-back-link">Voltar ao capítulo</Link>
       </p>
 
       <section className="portal-panel">
