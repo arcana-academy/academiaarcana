@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
+import { listarPaginasRecentes } from "./paginas-recentes";
 
 export default async function AcademiaPage() {
   const supabase = await createClient();
@@ -21,8 +22,10 @@ export default async function AcademiaPage() {
       .eq("user_id", user.id)
       .maybeSingle();
 
+  const recentes = await listarPaginasRecentes(supabase, user.id);
+
   return (
-    <div className="portal-dashboard">
+    <div className="portal-dashboard arcana-library">
       <header className="portal-page-header">
         <h1>
           {profile?.display_name
@@ -36,6 +39,51 @@ export default async function AcademiaPage() {
           Não foi possível carregar seu perfil.
         </p>
       )}
+
+      <section
+        className="arcana-collection"
+        aria-labelledby="continuar-titulo"
+      >
+        <h2 id="continuar-titulo">Continuar de onde parou</h2>
+
+        {!recentes ? (
+          <p role="alert" className="auth-error">
+            Não foi possível carregar suas páginas recentes.
+          </p>
+        ) : recentes.length ? (
+          <div className="grimorios-grid">
+            {recentes.map((pagina) => (
+              <article
+                key={pagina.id}
+                className="portal-panel grimorio-card arcana-item-card"
+              >
+                <span className="arcana-card-kind">Página</span>
+                <h3>{pagina.titulo}</h3>
+                <p>{pagina.local}</p>
+
+                <Link
+                  href={pagina.href}
+                  className="auth-button"
+                  aria-label={`Continuar página: ${pagina.titulo}`}
+                >
+                  Continuar
+                </Link>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="portal-panel">
+            <p>
+              Você ainda não tem páginas. Abra um grimório, escolha um
+              caderno e um capítulo e crie a primeira.
+            </p>
+
+            <Link href="/grimorios" className="auth-button">
+              Ir para os grimórios
+            </Link>
+          </div>
+        )}
+      </section>
 
       <section className="portal-panel">
         <h2>Meu perfil</h2>

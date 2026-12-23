@@ -662,6 +662,7 @@ body {
 }
 
 .arcana-library .arcana-item-card p { margin-bottom: 12px; }
+.portal-dashboard .arcana-collection { margin-bottom: 32px; }
 
 .arcana-quick-nav {
   display: flex;
