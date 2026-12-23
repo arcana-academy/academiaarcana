@@ -68,7 +68,7 @@ export async function moverPagina(formData: FormData) {
     redirect(`${formulario}?estado=erro`);
   }
 
-  // O capítulo de origem no filtro impede mover duas vezes
+  // O capítulo de origem no filtro impede mover de novo
   // a partir de uma tela desatualizada.
   const { data: movida, error } = await supabase
     .from("pages")
@@ -79,8 +79,21 @@ export async function moverPagina(formData: FormData) {
     .select("id")
     .maybeSingle();
 
-  if (error || !movida) {
+  if (error) {
     redirect(`${formulario}?estado=erro`);
+  }
+
+  if (!movida) {
+    // Envio repetido: a página já pode estar no destino.
+    const { data: jaMovida } = await supabase
+      .from("pages")
+      .select("id")
+      .eq("id", pageId)
+      .eq("chapter_id", capitulo.id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!jaMovida) redirect(`${formulario}?estado=erro`);
   }
 
   const novaBase =
@@ -133,8 +146,21 @@ export async function moverCapitulo(formData: FormData) {
     .select("id")
     .maybeSingle();
 
-  if (error || !movido) {
+  if (error) {
     redirect(`${formulario}?estado=erro`);
+  }
+
+  if (!movido) {
+    // Envio repetido: o capítulo já pode estar no destino.
+    const { data: jaMovido } = await supabase
+      .from("chapters")
+      .select("id")
+      .eq("id", chapterId)
+      .eq("notebook_id", caderno.id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!jaMovido) redirect(`${formulario}?estado=erro`);
   }
 
   const novaBase =

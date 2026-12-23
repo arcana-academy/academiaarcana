@@ -1,14 +1,8 @@
 type Item = { id: string; title: string; created_at: string };
 
-const formatoData = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "America/Sao_Paulo",
-});
-
 /**
- * Rótulo de cada item por id. Nomes repetidos recebem a data
- * de criação, para que a pessoa saiba qual está escolhendo.
+ * Rótulo de cada item por id. Nomes repetidos recebem a posição
+ * na lista exibida na tela, que vai do mais novo para o mais antigo.
  */
 export function rotularItens(itens: readonly Item[]): Map<string, string> {
   const repeticoes = new Map<string, number>();
@@ -17,11 +11,17 @@ export function rotularItens(itens: readonly Item[]): Map<string, string> {
     repeticoes.set(title, (repeticoes.get(title) ?? 0) + 1);
   }
 
+  const naOrdemDaTela = [...itens].sort(
+    (a, b) =>
+      Date.parse(b.created_at) - Date.parse(a.created_at) ||
+      (a.id < b.id ? 1 : -1)
+  );
+
   return new Map(
-    itens.map(({ id, title, created_at }) => [
+    naOrdemDaTela.map(({ id, title }, indice) => [
       id,
       (repeticoes.get(title) ?? 0) > 1
-        ? `${title} (criado em ${formatoData.format(new Date(created_at))})`
+        ? `${title} (${indice + 1}º da lista)`
         : title,
     ])
   );

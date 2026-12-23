@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BotaoEnvio from "./botao-envio";
 
 export type GrupoDestino = {
   id: string;
@@ -67,7 +68,7 @@ export default function MoverForm({
             </select>
           </div>
 
-          <button type="submit">{botao}</button>
+          <BotaoEnvio enviando="Movendo...">{botao}</BotaoEnvio>
         </form>
       ) : (
         <p>{semDestino}</p>
