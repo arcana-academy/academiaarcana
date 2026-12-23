@@ -2,6 +2,7 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/server";
+import { editarGrimorio } from "../actions";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -76,7 +77,7 @@ export default async function GrimorioPage({
           <h1>{grimorio.title}</h1>
 
           {grimorio.description && (
-            <p>{grimorio.description}</p>
+            <p className="arcana-descricao">{grimorio.description}</p>
           )}
         </div>
 
@@ -109,7 +110,7 @@ export default async function GrimorioPage({
               <h2>{caderno.title}</h2>
 
               {caderno.description && (
-                <p>{caderno.description}</p>
+                <p className="arcana-descricao">{caderno.description}</p>
               )}
 
               <Link
@@ -131,6 +132,67 @@ export default async function GrimorioPage({
           </p>
         </section>
       )}
+
+      <section
+        id="editar-grimorio"
+        className="portal-panel arcana-form-panel"
+      >
+        <h2>Editar grimório</h2>
+
+        {estado === "grimorio-editado" && (
+          <p role="status" className="auth-success">
+            Alterações do grimório salvas.
+          </p>
+        )}
+
+        {estado === "grimorio-invalido" && (
+          <p role="alert" className="auth-error">
+            Use um nome de 2 a 120 caracteres e uma
+            descrição de até 2000 caracteres.
+          </p>
+        )}
+
+        {estado === "grimorio-erro" && (
+          <p role="alert" className="auth-error">
+            Não foi possível salvar as alterações do grimório.
+          </p>
+        )}
+
+        <form action={editarGrimorio} className="auth-form">
+          <input type="hidden" name="grimoire_id" value={id} />
+
+          <label htmlFor="editar-grimorio-nome">
+            Nome do grimório
+          </label>
+
+          <input
+            id="editar-grimorio-nome"
+            name="title"
+            key={`nome-${grimorio.title}`}
+            defaultValue={grimorio.title}
+            minLength={2}
+            maxLength={120}
+            pattern=".*\S.*\S.*"
+            title="Use pelo menos 2 caracteres"
+            required
+          />
+
+          <label htmlFor="editar-grimorio-descricao">
+            Descrição (opcional)
+          </label>
+
+          <textarea
+            id="editar-grimorio-descricao"
+            name="description"
+            key={`descricao-${grimorio.description}`}
+            defaultValue={grimorio.description}
+            rows={4}
+            maxLength={2000}
+          />
+
+          <button type="submit">Salvar alterações</button>
+        </form>
+      </section>
     </div>
   );
 }

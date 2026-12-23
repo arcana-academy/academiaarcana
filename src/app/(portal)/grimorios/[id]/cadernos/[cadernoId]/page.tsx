@@ -2,7 +2,7 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../lib/supabase/server";
-import { criarCapitulo, renomearCaderno } from "../../../workspace-actions";
+import { criarCapitulo, editarCaderno } from "../../../workspace-actions";
 import {
   extrairTexto,
   extrairTrecho,
@@ -176,7 +176,7 @@ export default async function CadernoPage({
         <h1>{caderno.title}</h1>
 
         {caderno.description && (
-          <p>{caderno.description}</p>
+          <p className="arcana-descricao">{caderno.description}</p>
         )}
       </header>
 
@@ -184,6 +184,7 @@ export default async function CadernoPage({
         <a href="#lista-capitulos">Ver capítulos</a>
         <a href="#novo-capitulo">+ Criar capítulo</a>
         <a href="#buscar-paginas">Buscar páginas</a>
+        <a href="#editar-caderno">Editar caderno</a>
       </nav>
 
       <section id="buscar-paginas" className="portal-panel arcana-search-panel">
@@ -241,45 +242,65 @@ export default async function CadernoPage({
         )}
       </section>
 
-      <section className="portal-panel arcana-form-panel">
-        <h2>Renomear caderno</h2>
+      <section
+        id="editar-caderno"
+        className="portal-panel arcana-form-panel"
+      >
+        <h2>Editar caderno</h2>
 
-        {estado === "caderno-renomeado" && (
+        {estado === "caderno-editado" && (
           <p role="status" className="auth-success">
-            Caderno renomeado com sucesso.
+            Alterações do caderno salvas.
           </p>
         )}
 
         {estado === "caderno-invalido" && (
           <p role="alert" className="auth-error">
-            Use um nome de 2 a 120 caracteres.
+            Use um nome de 2 a 120 caracteres e uma
+            descrição de até 2000 caracteres.
           </p>
         )}
 
         {estado === "caderno-erro" && (
           <p role="alert" className="auth-error">
-            Não foi possível renomear o caderno.
+            Não foi possível salvar as alterações do caderno.
           </p>
         )}
 
-        <form action={renomearCaderno} className="auth-form">
+        <form action={editarCaderno} className="auth-form">
           <input type="hidden" name="grimoire_id" value={id} />
           <input type="hidden" name="notebook_id" value={cadernoId} />
 
-          <label htmlFor="rename-notebook-title">
+          <label htmlFor="editar-caderno-nome">
             Nome do caderno
           </label>
 
           <input
-            id="rename-notebook-title"
+            id="editar-caderno-nome"
             name="title"
+            key={`nome-${caderno.title}`}
             defaultValue={caderno.title}
             minLength={2}
             maxLength={120}
+            pattern=".*\S.*\S.*"
+            title="Use pelo menos 2 caracteres"
             required
           />
 
-          <button type="submit">Salvar nome do caderno</button>
+          <label htmlFor="editar-caderno-descricao">
+            Descrição (opcional)
+          </label>
+
+          <textarea
+            id="editar-caderno-descricao"
+            name="description"
+            key={`descricao-${caderno.description}`}
+            defaultValue={caderno.description}
+            rows={4}
+            maxLength={2000}
+          />
+
+          <button type="submit">Salvar alterações</button>
         </form>
       </section>
 
