@@ -803,6 +803,14 @@ body {
   border: 1px solid #987fac;
   text-decoration: none;
 }
+.arcana-link-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: #e2c483;
+  font-weight: 700;
+}
 .arcana-page-count { color: #d2c2d8; margin: 10px 0 20px; }
 .arcana-search-results { margin-top: 20px; }
 .arcana-search-results h3 { color: #e2c483; margin-bottom: 10px; }

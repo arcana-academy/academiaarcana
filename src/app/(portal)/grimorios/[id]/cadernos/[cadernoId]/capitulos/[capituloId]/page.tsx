@@ -114,6 +114,7 @@ export default async function CapituloPage({
       <nav className="arcana-quick-nav" aria-label="Atalhos do capítulo">
         <a href="#lista-paginas">Ver páginas</a>
         <a href="#nova-pagina">+ Criar página</a>
+        <Link href={`${base}/mover`}>Mover capítulo</Link>
       </nav>
 
       <section className="portal-panel arcana-form-panel">
@@ -197,6 +198,12 @@ export default async function CapituloPage({
       <section id="lista-paginas" className="arcana-collection">
         <h2>Páginas do capítulo</h2>
 
+        {estado === "pagina-movida" && (
+          <p role="status" className="auth-success">
+            Página movida para este capítulo.
+          </p>
+        )}
+
         <form method="get" action={base} className="arcana-page-filter-form" role="search">
           <div className="arcana-filter-field">
             <label htmlFor="buscar-pagina-capitulo">Buscar por título</label>
@@ -247,6 +254,14 @@ export default async function CapituloPage({
                   aria-label={`Abrir página: ${pagina.title}`}
                 >
                   Abrir página
+                </Link>
+
+                <Link
+                  href={`${base}/paginas/${pagina.id}/mover`}
+                  className="arcana-link-secundario"
+                  aria-label={`Mover página: ${pagina.title}`}
+                >
+                  Mover
                 </Link>
               </article>
             ))}
