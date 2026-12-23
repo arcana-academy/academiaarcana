@@ -817,6 +817,15 @@ body {
 }
 .arcana-search-result-list a { color: #e2c483; overflow-wrap: anywhere; }
 .arcana-search-result-list span { color: #d2c2d8; font-size: .9rem; }
+.arcana-library .arcana-search-excerpt {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  color: #f3e9d7;
+  font-size: .95rem;
+  overflow-wrap: anywhere;
+}
+.arcana-search-excerpt mark { color: #1e1528; background: #e2c483; border-radius: 3px; }
 .arcana-page-sequence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .arcana-page-sequence-link,
 .arcana-page-sequence-empty {
@@ -835,4 +844,1328 @@ body {
   .arcana-page-filter-form { display: grid; grid-template-columns: minmax(0, 1fr); }
   .arcana-page-filter-form button, .arcana-page-filter-form .arcana-filter-reset { width: 100%; }
   .arcana-page-sequence { grid-template-columns: minmax(0, 1fr); }
+}
+/* AA-ET17.2 - Formatacao ampliada */
+
+.arcana-editor-contadores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 20px;
+  color: #cfc0d6;
+  font-size: .85rem;
+}
+
+.arcana-editor-preview mark {
+  background: #e2c483;
+  color: #30203d;
+  border-radius: 3px;
+  padding: 1px 3px;
+}
+
+.arcana-editor-toolbar button:focus-visible {
+  outline: 2px solid #e2c483;
+  outline-offset: 3px;
+}
+
+.arcana-editor-toolbar button {
+  min-height: 44px;
+}
+
+.arcana-editor-preview u {
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .arcana-editor-contadores {
+    justify-content: space-between;
+  }
+}
+
+
+/* AA-ET17.3 - Blocos de estudo */
+
+.arcana-editor-preview h4 {
+  color: #e2c483;
+  margin: 1em 0 .5em;
+}
+
+.arcana-editor-preview ol,
+.arcana-editor-preview ul {
+  padding-inline-start: 28px;
+  line-height: 1.7;
+}
+
+.arcana-editor-preview blockquote {
+  margin: 16px 0;
+  padding: 12px 18px;
+  border-inline-start: 3px solid #e2c483;
+  background: #30203d;
+  color: #f3e9d7;
+  font-style: italic;
+  border-radius: 0 8px 8px 0;
+}
+
+.arcana-editor-preview hr {
+  border: 0;
+  border-top: 1px solid #947c9e;
+  margin: 24px 0;
+}
+
+.arcana-editor-preview pre {
+  padding: 16px;
+  border: 1px solid #685373;
+  border-radius: 8px;
+  background: #17101f;
+  color: #f3e9d7;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.arcana-editor-preview code {
+  font-family: Consolas, monospace;
+  font-size: .9rem;
+}
+
+
+/* AA-ET17.4 - Checklists interativos */
+
+.arcana-editor-preview .arcana-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  margin: 6px 0;
+  background: #30203d;
+  border: 1px solid #685373;
+  border-radius: 8px;
+  color: #f3e9d7;
+  cursor: pointer;
+}
+
+.arcana-editor-preview .arcana-checklist-item:hover {
+  border-color: #e2c483;
+}
+
+.arcana-editor-preview .arcana-checklist-item input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: #e2c483;
+  cursor: pointer;
+}
+
+.arcana-editor-preview .arcana-checklist-item span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.arcana-editor-preview .arcana-checklist-item.concluida span {
+  text-decoration: line-through;
+  color: #cfc0d6;
+}
+
+.arcana-editor-preview .arcana-checklist-item:focus-within {
+  outline: 2px solid #e2c483;
+  outline-offset: 2px;
+}
+
+
+/* AA-ET17.5 - Historico de edicao */
+
+.arcana-editor-toolbar button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.arcana-editor-toolbar button:not(:disabled):active {
+  background: #594169;
+  border-color: #e2c483;
+}
+
+.arcana-editor-form textarea[readonly] {
+  opacity: .8;
+  cursor: wait;
+}
+
+
+/* AA-ET17.6F - Editor Visual Arcano */
+
+.arcana-editor-visual {
+  background: #1e1528;
+  border: 1px solid #685373;
+  border-radius: 14px;
+  padding: clamp(10px, 3vw, 24px);
+  overflow: hidden;
+}
+
+.arcana-editor-visual-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #e2c483;
+  padding: 0 0 16px;
+}
+
+.arcana-editor-visual-cabecalho span {
+  color: #cfc0d6;
+  font-size: .8rem;
+}
+
+.arcana-editor-documento {
+  min-height: 480px;
+  padding: clamp(20px, 5vw, 48px);
+  background: #f3e9d7;
+  color: #493d35;
+  border-radius: 6px;
+  line-height: 1.85;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  outline: none;
+}
+
+.arcana-editor-documento:focus-visible {
+  outline: 2px solid #e2c483;
+  outline-offset: 3px;
+}
+
+.arcana-editor-documento h2,
+.arcana-editor-documento h3,
+.arcana-editor-documento h4 {
+  color: #49304f;
+  line-height: 1.35;
+  margin: 1.2em 0 .5em;
+}
+
+.arcana-editor-documento h2 {
+  font-size: 1.8rem;
+}
+
+.arcana-editor-documento h3 {
+  font-size: 1.4rem;
+}
+
+.arcana-editor-documento h4 {
+  font-size: 1.15rem;
+}
+
+.arcana-editor-documento p {
+  margin: .6em 0;
+}
+
+.arcana-editor-documento ul {
+  list-style: disc;
+  padding-inline-start: 24px;
+}
+
+.arcana-editor-documento ol {
+  list-style: decimal;
+  padding-inline-start: 24px;
+}
+
+.arcana-editor-documento mark {
+  background: #e2c483;
+  color: #30203d;
+  border-radius: 3px;
+}
+
+.arcana-editor-documento blockquote {
+  border-inline-start: 3px solid #947c9e;
+  padding-inline-start: 16px;
+  margin: 18px 0;
+  color: #604c66;
+  font-style: italic;
+}
+
+.arcana-editor-documento pre {
+  background: #30203d;
+  color: #f3e9d7;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.arcana-editor-documento hr {
+  border: 0;
+  border-top: 1px solid #b8a184;
+  margin: 24px 0;
+}
+
+.arcana-editor-documento ul[data-type="taskList"] {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.arcana-editor-documento li[data-type="taskItem"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.arcana-editor-documento li[data-type="taskItem"] > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.arcana-editor-documento li[data-type="taskItem"] p {
+  margin: 0;
+}
+
+.arcana-editor-documento input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  padding: 0;
+  accent-color: #80663d;
+  cursor: pointer;
+}
+
+.arcana-editor-documento li[data-checked="true"] > div {
+  text-decoration: line-through;
+  opacity: .7;
+}
+
+.arcana-editor-carregando {
+  color: #e2c483;
+  padding: 24px;
+}
+
+@media (max-width: 600px) {
+  .arcana-editor-documento {
+    min-height: 360px;
+    padding: 20px 16px;
+  }
+
+  .arcana-editor-documento h2 {
+    font-size: 1.5rem;
+  }
+}
+
+
+/* AA-ET17.6G - Barra de ferramentas visual */
+
+.arcana-visual-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: #30203d;
+  border: 1px solid #685373;
+  border-radius: 8px;
+}
+
+.arcana-visual-toolbar button,
+.arcana-visual-toolbar select {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  border: 1px solid #685373;
+  border-radius: 6px;
+  background: #382b46;
+  color: #f3e9d7;
+  font: inherit;
+  font-size: .85rem;
+}
+
+.arcana-visual-toolbar button {
+  cursor: pointer;
+}
+
+.arcana-visual-toolbar button:hover:not(:disabled),
+.arcana-visual-toolbar select:hover:not(:disabled) {
+  background: #4c395f;
+  border-color: #e2c483;
+}
+
+.arcana-visual-toolbar button.is-active {
+  background: #e2c483;
+  border-color: #e2c483;
+  color: #30203d;
+  font-weight: 700;
+}
+
+.arcana-visual-toolbar button:disabled,
+.arcana-visual-toolbar select:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.arcana-visual-toolbar button:focus-visible,
+.arcana-visual-toolbar select:focus-visible {
+  outline: 2px solid #e2c483;
+  outline-offset: 2px;
+}
+
+.arcana-visual-toolbar button[aria-label="Negrito"] {
+  font-weight: 800;
+}
+
+.arcana-visual-toolbar button[aria-label="Italico"] {
+  font-style: italic;
+}
+
+.arcana-visual-toolbar button[aria-label="Sublinhado"] {
+  text-decoration: underline;
+}
+
+.arcana-visual-toolbar button[aria-label="Tachado"] {
+  text-decoration: line-through;
+}
+
+.arcana-visual-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding-top: 14px;
+  color: #cfc0d6;
+  font-size: .8rem;
+}
+
+@media (max-width: 600px) {
+  .arcana-visual-toolbar {
+    padding: 8px;
+  }
+
+  .arcana-visual-toolbar select {
+    flex: 1 1 100%;
+  }
+
+  .arcana-visual-toolbar button {
+    flex: 1 1 auto;
+  }
+
+  .arcana-visual-status {
+    font-size: .75rem;
+    gap: 6px 12px;
+  }
+}
+
+
+/* AA-ET17.6H.2B - Integracao visual */
+
+.arcana-editor-modos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  background: #291b36;
+  border: 1px solid #685373;
+  border-radius: 8px;
+}
+
+.arcana-editor-modos button {
+  min-height: 44px;
+  padding: 10px 16px;
+  background: #382b46;
+  color: #e2c483;
+  border: 1px solid #947c9e;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.arcana-editor-modos button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.arcana-editor-modos span {
+  color: #cfc0d6;
+  font-size: .85rem;
+}
+
+.arcana-editor-alerta {
+  padding: 16px;
+  border: 1px solid #d9aa67;
+  background: #392b32;
+  color: #f3e9d7;
+  border-radius: 8px;
+  line-height: 1.6;
+}
+
+.arcana-editor-alerta strong {
+  color: #e2c483;
+}
+
+.arcana-editor-visual {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.arcana-editor-documento {
+  box-sizing: border-box;
+  min-height: 550px;
+}
+
+.arcana-editor-documento[contenteditable="false"] {
+  opacity: .8;
+}
+
+@media (max-width: 600px) {
+  .arcana-editor-modos button {
+    width: 100%;
+  }
+
+  .arcana-editor-documento {
+    min-height: 380px;
+  }
+}
+
+
+/* AA-ET17.7.1 - Barra compacta do Editor Arcano */
+
+.arcana-visual-toolbar.arcana-toolbar-compacta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px;
+  background: #30203d;
+  border: 1px solid #685373;
+  border-radius: 8px;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 3px;
+  padding: 0 6px;
+  border-right: 1px solid #685373;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo:first-child {
+  padding-left: 0;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #f3e9d7;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo button:hover:not(:disabled) {
+  background: #4c395f;
+  border-color: #947c9e;
+  color: #e2c483;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo button.is-active {
+  background: #e2c483;
+  color: #291b36;
+  border-color: #e2c483;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo button:disabled {
+  opacity: .3;
+  cursor: not-allowed;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo button:focus-visible,
+.arcana-toolbar-compacta .arcana-toolbar-grupo select:focus-visible {
+  outline: 2px solid #e2c483;
+  outline-offset: 2px;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo button svg {
+  display: block;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.arcana-toolbar-compacta .arcana-toolbar-grupo select {
+  width: 132px;
+  min-width: 0;
+  min-height: 36px;
+  height: 36px;
+  padding: 4px 8px;
+  border: 1px solid #685373;
+  border-radius: 5px;
+  background: #382b46;
+  color: #f3e9d7;
+  font-size: .85rem;
+}
+
+@media (max-width: 768px) {
+  .arcana-visual-toolbar.arcana-toolbar-compacta {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .arcana-toolbar-compacta .arcana-toolbar-grupo {
+    padding: 0 4px;
+    gap: 2px;
+  }
+
+  .arcana-toolbar-compacta .arcana-toolbar-grupo button {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .arcana-toolbar-compacta .arcana-toolbar-grupo select {
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcana-toolbar-compacta .arcana-toolbar-grupo button {
+    transition: none;
+  }
+}
+
+
+/* AA-ET17.7.2G - Documento Arcano V2 */
+
+.arcana-formato-v2 {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid #8c744b;
+  border-radius: 6px;
+  background: #30243b;
+  color: #e2c483;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.arcana-editor-modos button[hidden] {
+  display: none;
+}
+
+.arcana-editor-alerta strong {
+  color: #e2c483;
+}
+
+.arcana-editor-alerta p {
+  line-height: 1.6;
+}
+
+.arcana-editor-footer button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+
+/* AA-ET17.7.2H.3 - Exportacao de seguranca */
+
+.arcana-editor-footer {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.arcana-editor-footer .arcana-editor-backup {
+  background: transparent;
+  border: 1px solid #8c744b;
+  color: #e2c483;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.arcana-editor-footer .arcana-editor-backup:hover:not(:disabled) {
+  background: #493452;
+  border-color: #e2c483;
+}
+
+.arcana-editor-backup:focus-visible {
+  outline: 2px solid #e2c483;
+  outline-offset: 3px;
+}
+
+.arcana-editor-backup:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+
+/* AA-ET17.9 - Paleta institucional */
+
+.arcana-color-controls {
+  position: relative;
+}
+
+.arcana-color-symbol {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  gap: 3px;
+}
+
+.arcana-color-indicator {
+  display: block;
+  width: 17px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.arcana-color-palette {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  width: 232px;
+  max-width: calc(100vw - 32px);
+  padding: 12px;
+  background: #21172c;
+  border: 1px solid #685373;
+  border-radius: 10px;
+  color: #f3e9d7;
+  box-shadow: 0 10px 30px #0005;
+}
+
+.arcana-color-palette-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.arcana-color-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.arcana-color-grid button {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arcana-color-swatch {
+  width: 25px;
+  height: 25px;
+  border-radius: 5px;
+  border: 1px solid #ffffff30;
+}
+
+.arcana-color-grid button[aria-pressed="true"] {
+  outline: 2px solid #d8b875;
+  outline-offset: -2px;
+}
+
+.arcana-color-palette .arcana-color-reset {
+  width: 100%;
+  min-height: 36px;
+  height: auto;
+  margin-top: 12px;
+  padding: 8px;
+  font-size: 12px;
+  border: 1px solid #685373;
+  border-radius: 6px;
+}
+
+.arcana-editor-documento mark[data-color] {
+  color: inherit;
+}
+
+@media (max-width: 768px) {
+  .arcana-color-controls {
+    position: static;
+  }
+
+  .arcana-toolbar-compacta {
+    position: relative;
+  }
+
+  .arcana-color-palette {
+    left: 8px;
+    top: 100%;
+    width: min(232px, calc(100% - 16px));
+  }
+
+  .arcana-color-grid button {
+    min-height: 44px;
+  }
+}
+
+
+/* AA-ET17.10 - Tipografia */
+
+.arcana-typography-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.arcana-toolbar-compacta .arcana-font-select {
+  width: 148px;
+  max-width: 100%;
+  height: 36px;
+  padding: 4px 8px;
+  color: #f3e9d7;
+  background: #30203d;
+  border: 1px solid #685373;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.arcana-toolbar-compacta .arcana-size-select {
+  width: 94px;
+  max-width: 100%;
+  height: 36px;
+  padding: 4px 8px;
+  color: #f3e9d7;
+  background: #30203d;
+  border: 1px solid #685373;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.arcana-typography-controls select:focus-visible {
+  outline: 2px solid #d8b875;
+  outline-offset: 2px;
+}
+
+.arcana-typography-controls select:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.arcana-editor-documento {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .arcana-toolbar-compacta .arcana-font-select,
+  .arcana-toolbar-compacta .arcana-size-select {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .arcana-toolbar-compacta .arcana-font-select {
+    width: 138px;
+  }
+
+  .arcana-toolbar-compacta .arcana-size-select {
+    width: 90px;
+  }
+}
+
+
+/* AA-ET17.11 - Tabelas */
+
+.arcana-table-controls {
+  position: relative;
+}
+
+.arcana-table-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 45;
+  width: min(340px, calc(100vw - 48px));
+  max-height: 65vh;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid #8c7398;
+  border-radius: 10px;
+  background: #30203d;
+  color: #f3e9d7;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
+}
+
+.arcana-table-panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #e1c18b;
+  margin-bottom: 10px;
+}
+
+.arcana-table-controls .arcana-table-insert {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 42px;
+  justify-content: center;
+  padding: 10px;
+  background: #e1c18b;
+  color: #30203d;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.arcana-table-command-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.arcana-table-controls .arcana-table-command-grid button {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 8px;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  font-size: 12px;
+  border: 1px solid #685373;
+  border-radius: 6px;
+  background: #42314f;
+  color: #f3e9d7;
+}
+
+.arcana-table-command-grid button span {
+  flex-shrink: 0;
+  font-size: 17px;
+  color: #e1c18b;
+}
+
+.arcana-table-controls .arcana-table-command-grid button:hover:not(:disabled) {
+  background: #59436a;
+  border-color: #e1c18b;
+}
+
+.arcana-table-controls .arcana-table-command-grid button:disabled,
+.arcana-table-controls .arcana-table-insert:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.arcana-table-help {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #d2c3dc;
+}
+
+.arcana-editor-documento .tableWrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 20px 0;
+  padding-bottom: 6px;
+  overscroll-behavior-x: contain;
+}
+
+.arcana-editor-documento table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin: 0;
+}
+
+.arcana-editor-documento table td,
+.arcana-editor-documento table th {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 80px;
+  padding: 10px 12px;
+  border: 1px solid #aa9275;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.arcana-editor-documento table td {
+  background: #f8efdf;
+}
+
+.arcana-editor-documento table th {
+  background: #dfccad;
+  color: #49304f;
+  font-weight: 600;
+  text-align: left;
+}
+
+.arcana-editor-documento table td > *,
+.arcana-editor-documento table th > * {
+  margin: 0;
+}
+
+.arcana-editor-documento table td > * + *,
+.arcana-editor-documento table th > * + * {
+  margin-top: 6px;
+}
+
+.arcana-editor-documento .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(121, 83, 161, .20);
+  pointer-events: none;
+}
+
+.arcana-editor-documento .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 4px;
+  background: #7953a1;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.arcana-editor-documento.resize-cursor {
+  cursor: col-resize;
+}
+
+@media (max-width: 768px) {
+  .arcana-toolbar-compacta {
+    position: relative;
+  }
+
+  .arcana-table-controls {
+    position: static;
+  }
+
+  .arcana-table-panel {
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+
+  .arcana-editor-documento table td,
+  .arcana-editor-documento table th {
+    padding: 8px;
+  }
+
+  .arcana-table-controls .arcana-table-command-grid button {
+    min-height: 44px;
+  }
+}
+
+/* AA-ET17.12D.5C - Controles locais de imagens */
+
+.arcana-editor-image-controls {
+  background: #241a30;
+  border-bottom: 1px solid #685373;
+  color: #e4d7eb;
+}
+
+.arcana-editor-image-controls small {
+  color: #c9b3d8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.arcana-image-insert-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  transition: box-shadow 150ms ease;
+}
+
+.arcana-image-insert-button:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px #e0bd80;
+}
+
+.arcana-image-insert-button:focus-visible {
+  outline: 2px solid #e0bd80;
+  outline-offset: 3px;
+}
+
+.arcana-image-insert-button:disabled {
+  cursor: not-allowed;
+}
+
+.arcana-image-counter {
+  color: #d7c1e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.arcana-image-message {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: #35283f;
+  color: #eadbf2;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.arcana-image-message.is-error {
+  background: #472b3c;
+  color: #ffd2d2;
+  border: 1px solid #93606b;
+}
+
+.arcana-image-node {
+  max-width: 100%;
+}
+
+.arcana-image-node.is-selected {
+  outline: 2px solid #936db1;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.arcana-image-preview {
+  object-fit: contain;
+}
+
+.arcana-image-caption {
+  color: #685343;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.arcana-image-local-status {
+  color: #756050;
+}
+
+.arcana-image-invalid {
+  padding: 12px;
+  border: 1px dashed #a56a70;
+  border-radius: 6px;
+  color: #813e46;
+}
+
+.arcana-image-placeholder-content {
+  color: #685343;
+  background: #e9ddc9;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .arcana-image-insert-button {
+    min-height: 44px;
+  }
+
+  .arcana-editor-image-controls {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcana-image-insert-button {
+    transition: none;
+  }
+}
+
+
+/* AA-ET17.12D.6B - Propriedades das imagens */
+
+.arcana-image-properties {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  color-scheme: dark;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.arcana-image-properties legend {
+  padding: 0 8px;
+  color: #e5c695;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.arcana-image-properties label {
+  min-width: 0;
+  color: #e5c695;
+  font-weight: 500;
+}
+
+.arcana-image-properties input[type="range"] {
+  display: block;
+  min-width: 0;
+  min-height: 28px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  accent-color: #d5b782;
+  cursor: pointer;
+}
+
+.arcana-image-properties input[type="text"],
+.arcana-image-properties textarea {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #8d739e;
+  border-radius: 6px;
+  background: #302239;
+  color: #f3e9d7;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.arcana-image-properties textarea {
+  min-height: 72px;
+}
+
+.arcana-image-properties small {
+  display: block;
+  color: #c7b5d1;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.arcana-image-properties button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #8d739e;
+  border-radius: 6px;
+  background: #33243e;
+  color: #e5c695;
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.arcana-image-properties button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px #d5b782;
+  font-weight: 600;
+}
+
+.arcana-image-properties
+  > div:not([role="group"])
+  > button:last-child {
+  border-color: #a86b79;
+  color: #efb4bb;
+}
+
+@media (hover: hover) {
+  .arcana-image-properties
+    button:not(:disabled):hover {
+    box-shadow: inset 0 0 0 1px #d5b782;
+    filter: brightness(1.12);
+  }
+}
+
+.arcana-image-properties button:focus-visible,
+.arcana-image-properties input:focus-visible,
+.arcana-image-properties textarea:focus-visible {
+  outline: 2px solid #e5c695;
+  outline-offset: 3px;
+}
+
+.arcana-image-properties:disabled {
+  opacity: 0.65;
+}
+
+.arcana-image-properties:disabled button,
+.arcana-image-properties:disabled input,
+.arcana-image-properties:disabled textarea {
+  cursor: not-allowed;
+}
+
+.arcana-image-properties [role="group"] {
+  min-width: 0;
+}
+
+.arcana-image-properties [role="group"] > button {
+  flex: 1 1 90px;
+}
+
+.arcana-image-node,
+.arcana-image-figure {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.arcana-image-preview {
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.arcana-image-caption {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 600px) {
+  .arcana-image-properties {
+    font-size: 0.8125rem;
+  }
+
+  .arcana-image-properties button {
+    min-height: 44px;
+  }
+
+  .arcana-image-properties input[type="range"] {
+    min-height: 44px;
+  }
+
+  .arcana-image-properties
+    > div:not([role="group"])
+    > button {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcana-image-properties,
+  .arcana-image-properties * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -155,6 +155,7 @@ export default async function EditorPagina({
           pageId={paginaId}
           initialTitle={pagina.title}
           initialContent={pagina.content}
+          initialUpdatedAt={pagina.updated_at}
         />
 
       </section>

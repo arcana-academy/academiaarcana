@@ -3,6 +3,12 @@ import ArcanaBreadcrumbs from "../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../lib/supabase/server";
 import { criarCapitulo, renomearCaderno } from "../../../workspace-actions";
+import {
+  extrairTexto,
+  extrairTrecho,
+  partesDaBusca,
+  type TrechoBusca,
+} from "../../../busca-conteudo";
 
 type Props = {
   params: Promise<{ id: string; cadernoId: string }>;
@@ -11,6 +17,18 @@ type Props = {
     busca?: string | string[];
   }>;
 };
+
+type ResultadoBusca = {
+  id: string;
+  title: string;
+  chapter_id: string;
+  trecho: TrechoBusca | null;
+};
+
+const LIMITE_TITULO = 100;
+const LIMITE_CONTEUDO = 30;
+const LOTE_CONTEUDO = 50;
+const MAXIMO_LOTES = 4;
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,7 +83,8 @@ export default async function CadernoPage({
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
 
-  let resultadosBusca: { id: string; title: string; chapter_id: string }[] = [];
+  let resultadosBusca: ResultadoBusca[] = [];
+  let buscaLimitada = false;
   let erroBusca = false;
   const capitulosPorId = new Map(
     (capitulos ?? []).map((capitulo) => [capitulo.id, capitulo.title])
@@ -73,17 +92,69 @@ export default async function CadernoPage({
 
   if (busca && !capitulosError && capitulos?.length) {
     const termoSeguro = busca.replace(/[\\%_]/g, "\\$&");
-    const { data, error } = await supabase
+    const idsCapitulos = capitulos.map((capitulo) => capitulo.id);
+    const porTitulo = await supabase
       .from("pages")
       .select("id, title, chapter_id")
       .eq("user_id", user.id)
-      .in("chapter_id", capitulos.map((capitulo) => capitulo.id))
+      .in("chapter_id", idsCapitulos)
       .ilike("title", `%${termoSeguro}%`)
       .order("updated_at", { ascending: false })
       .order("id", { ascending: false })
-      .limit(100);
-    resultadosBusca = data ?? [];
-    erroBusca = Boolean(error);
+      .limit(LIMITE_TITULO);
+
+    erroBusca = Boolean(porTitulo.error);
+    buscaLimitada = porTitulo.data?.length === LIMITE_TITULO;
+
+    const encontrados = new Map<string, ResultadoBusca>();
+    for (const pagina of porTitulo.data ?? []) {
+      encontrados.set(pagina.id, { ...pagina, trecho: null });
+    }
+
+    // O banco indica as páginas candidatas; a confirmação usa só o texto visível,
+    // porque o Documento V2 também guarda nomes de formatação no conteúdo.
+    const partes = partesDaBusca(busca);
+    let confirmadas = 0;
+
+    for (let lote = 0; partes.length && !erroBusca; lote++) {
+      if (lote === MAXIMO_LOTES || confirmadas >= LIMITE_CONTEUDO) {
+        buscaLimitada = true;
+        break;
+      }
+
+      let consulta = supabase
+        .from("pages")
+        .select("id, title, chapter_id, content")
+        .eq("user_id", user.id)
+        .in("chapter_id", idsCapitulos);
+
+      for (const parte of partes) {
+        const parteSegura = parte.replace(/[%_]/g, "\\$&");
+        consulta = consulta.ilike("content", `%${parteSegura}%`);
+      }
+
+      const { data, error } = await consulta
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(lote * LOTE_CONTEUDO, (lote + 1) * LOTE_CONTEUDO - 1);
+
+      if (error) {
+        erroBusca = true;
+        break;
+      }
+
+      for (const { content, ...pagina } of data) {
+        const trecho = extrairTrecho(extrairTexto(content), busca);
+        if (!trecho) continue;
+
+        confirmadas++;
+        encontrados.set(pagina.id, { ...pagina, trecho });
+      }
+
+      if (data.length < LOTE_CONTEUDO) break;
+    }
+
+    resultadosBusca = [...encontrados.values()];
   }
 
   return (
@@ -117,11 +188,11 @@ export default async function CadernoPage({
 
       <section id="buscar-paginas" className="portal-panel arcana-search-panel">
         <h2>Buscar páginas neste caderno</h2>
-        <p>Pesquise pelo título de uma página, em qualquer capítulo deste caderno.</p>
+        <p>Pesquise pelo título ou pelo texto de uma página, em qualquer capítulo deste caderno.</p>
         <form method="get" action={`/grimorios/${id}/cadernos/${cadernoId}`}
           className="arcana-page-filter-form" role="search">
           <div className="arcana-filter-field">
-            <label htmlFor="busca-no-caderno">Título da página</label>
+            <label htmlFor="busca-no-caderno">Título ou conteúdo</label>
             <input id="busca-no-caderno" type="search" name="busca"
               defaultValue={busca} maxLength={80} placeholder="Ex.: Anotações" required />
           </div>
@@ -141,7 +212,10 @@ export default async function CadernoPage({
               <p className="auth-error">Não foi possível buscar as páginas.</p>
             ) : resultadosBusca.length ? (
               <>
-                <p>{resultadosBusca.length} resultado(s) exibido(s), até o máximo de 100.</p>
+                <p>
+                  {resultadosBusca.length} resultado(s) exibido(s).
+                  {buscaLimitada && " Pode haver outros; refine a busca para localizá-los."}
+                </p>
                 <ul className="arcana-search-result-list">
                   {resultadosBusca.map((resultado) => (
                     <li key={resultado.id}>
@@ -149,12 +223,19 @@ export default async function CadernoPage({
                         {resultado.title}
                       </Link>
                       <span>Capítulo: {capitulosPorId.get(resultado.chapter_id) ?? "Sem título"}</span>
+                      {resultado.trecho && (
+                        <p className="arcana-search-excerpt">
+                          {resultado.trecho.antes}
+                          <mark>{resultado.trecho.termo}</mark>
+                          {resultado.trecho.depois}
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>
               </>
             ) : (
-              <p>Nenhuma página encontrada com este título.</p>
+              <p>Nenhuma página encontrada com este título ou conteúdo.</p>
             )}
           </div>
         )}

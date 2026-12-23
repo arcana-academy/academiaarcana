@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
+import { validarConteudoSalvamento } from "../../../lib/editor/save-validation";
+import { verificarPersistenciaImagens } from "../../../lib/editor/image-persistence-guard";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -146,86 +148,165 @@ export async function criarPagina(formData: FormData) {
 }
 
 export async function salvarPagina(formData: FormData) {
-  const grimoireId = formData.get("grimoire_id");
-  const notebookId = formData.get("notebook_id");
-  const chapterId = formData.get("chapter_id");
-  const pageId = formData.get("page_id");
-  const titleValue = formData.get("title");
-  const contentValue = formData.get("content");
+  try {
+    const grimoireId = formData.get("grimoire_id");
+    const notebookId = formData.get("notebook_id");
+    const chapterId = formData.get("chapter_id");
+    const pageId = formData.get("page_id");
+    const titleValue = formData.get("title");
+    const contentValue = formData.get("content");
+    const versaoEsperada = formData.get("expected_updated_at");
 
-  if (
-    typeof grimoireId !== "string" ||
-    typeof notebookId !== "string" ||
-    typeof chapterId !== "string" ||
-    typeof pageId !== "string" ||
-    ![grimoireId, notebookId, chapterId, pageId].every(
-      (id) => uuidPattern.test(id)
-    )
-  ) {
-    redirect("/grimorios");
+    if (
+      typeof grimoireId !== "string" ||
+      typeof notebookId !== "string" ||
+      typeof chapterId !== "string" ||
+      typeof pageId !== "string" ||
+      ![grimoireId, notebookId, chapterId, pageId].every(
+        (id) => uuidPattern.test(id)
+      )
+    ) {
+      return { ok: false, estado: "invalido" } as const;
+    }
+
+    if (
+      typeof titleValue !== "string" ||
+      typeof contentValue !== "string" ||
+      typeof versaoEsperada !== "string" ||
+      versaoEsperada.length > 64 ||
+      !Number.isFinite(Date.parse(versaoEsperada)) ||
+      titleValue.trim().length < 1 ||
+      titleValue.trim().length > 160 ||
+      contentValue.length > 1000000
+    ) {
+      return { ok: false, estado: "invalido" } as const;
+    }
+
+    const supabase = await createClient();
+
+    const { data: { user } } =
+      await supabase.auth.getUser();
+
+    if (!user) {
+      return { ok: false, estado: "sessao" } as const;
+    }
+
+    const { data: notebook, error: erroCaderno } =
+      await supabase
+        .from("notebooks")
+        .select("id")
+        .eq("id", notebookId)
+        .eq("grimoire_id", grimoireId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (erroCaderno || !notebook) {
+      return { ok: false, estado: "erro" } as const;
+    }
+
+    const { data: chapter, error: erroCapitulo } =
+      await supabase
+        .from("chapters")
+        .select("id")
+        .eq("id", chapterId)
+        .eq("notebook_id", notebookId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (erroCapitulo || !chapter) {
+      return { ok: false, estado: "erro" } as const;
+    }
+
+    const validacaoConteudo =
+      validarConteudoSalvamento(contentValue);
+
+    if (validacaoConteudo.valido === false) {
+      return { ok: false, estado: "invalido" } as const;
+    }
+
+    // AA-ET17.12D.3C.2
+    // Impede referencias sem armazenamento autorizado.
+    const persistenciaImagens =
+      verificarPersistenciaImagens(contentValue);
+
+    if (persistenciaImagens.permitido === false) {
+      return {
+        ok: false,
+        estado: persistenciaImagens.motivo === "imagens-pendentes"
+          ? "imagens-pendentes"
+          : "invalido",
+      } as const;
+    }
+
+    const { data: paginaAtual, error: erroLeitura } =
+      await supabase
+        .from("pages")
+        .select("id, content, updated_at")
+        .eq("id", pageId)
+        .eq("chapter_id", chapterId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (erroLeitura || !paginaAtual) {
+      return { ok: false, estado: "erro" } as const;
+    }
+
+    if (paginaAtual.updated_at !== versaoEsperada) {
+      return { ok: false, estado: "conflito" } as const;
+    }
+
+    const validacaoAnterior =
+      validarConteudoSalvamento(paginaAtual.content);
+
+    if (validacaoAnterior.valido === false) {
+      return { ok: false, estado: "protegido" } as const;
+    }
+
+    if (
+      validacaoAnterior.formato === "v2" &&
+      validacaoConteudo.formato !== "v2"
+    ) {
+      return { ok: false, estado: "protegido" } as const;
+    }
+
+    const novaVersao = new Date(
+      Math.max(
+        Date.now(),
+        Date.parse(paginaAtual.updated_at) + 1
+      )
+    ).toISOString();
+
+    const { data: updated, error } = await supabase
+      .from("pages")
+      .update({
+        title: titleValue.trim(),
+        content: contentValue,
+        updated_at: novaVersao,
+      })
+      .eq("id", pageId)
+      .eq("chapter_id", chapterId)
+      .eq("user_id", user.id)
+      .eq("updated_at", versaoEsperada)
+      .select("id, title, updated_at")
+      .maybeSingle();
+
+    if (error) {
+      return { ok: false, estado: "erro" } as const;
+    }
+
+    if (!updated) {
+      return { ok: false, estado: "conflito" } as const;
+    }
+
+    return {
+      ok: true,
+      estado: "salvo",
+      titulo: updated.title as string,
+      versao: updated.updated_at as string,
+    } as const;
+  } catch {
+    return { ok: false, estado: "erro" } as const;
   }
-
-  const base =
-    `/grimorios/${grimoireId}/cadernos/${notebookId}/capitulos/${chapterId}`;
-
-  const pageUrl = `${base}/paginas/${pageId}`;
-
-  if (
-    typeof titleValue !== "string" ||
-    typeof contentValue !== "string" ||
-    titleValue.trim().length < 1 ||
-    titleValue.trim().length > 160 ||
-    contentValue.length > 1000000
-  ) {
-    redirect(`${pageUrl}?estado=invalido`);
-  }
-
-  const supabase = await createClient();
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const { data: notebook } = await supabase
-    .from("notebooks")
-    .select("id")
-    .eq("id", notebookId)
-    .eq("grimoire_id", grimoireId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (!notebook) redirect("/grimorios");
-
-  const { data: chapter } = await supabase
-    .from("chapters")
-    .select("id")
-    .eq("id", chapterId)
-    .eq("notebook_id", notebookId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (!chapter) redirect("/grimorios");
-
-  const { data: updated, error } = await supabase
-    .from("pages")
-    .update({
-      title: titleValue.trim(),
-      content: contentValue,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", pageId)
-    .eq("chapter_id", chapterId)
-    .eq("user_id", user.id)
-    .select("id")
-    .single();
-
-  if (error || !updated) {
-    redirect(`${pageUrl}?estado=erro`);
-  }
-
-  revalidatePath(base);
-  revalidatePath(pageUrl);
-
-  redirect(`${pageUrl}?estado=salvo`);
 }
 
 export async function renomearCaderno(formData: FormData) {
