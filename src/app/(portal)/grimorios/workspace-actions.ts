@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
+import { limparDescricao } from "../../../lib/descricao";
 import { validarConteudoSalvamento } from "../../../lib/editor/save-validation";
 import { verificarPersistenciaImagens } from "../../../lib/editor/image-persistence-guard";
 import { listarImagensConteudo } from "../../../lib/editor/image-storage";
@@ -341,10 +342,11 @@ export async function salvarPagina(formData: FormData) {
   }
 }
 
-export async function renomearCaderno(formData: FormData) {
+export async function editarCaderno(formData: FormData) {
   const grimoireId = formData.get("grimoire_id");
   const notebookId = formData.get("notebook_id");
   const titleValue = formData.get("title");
+  const descriptionValue = formData.get("description");
 
   if (
     typeof grimoireId !== "string" ||
@@ -359,10 +361,20 @@ export async function renomearCaderno(formData: FormData) {
 
   if (
     typeof titleValue !== "string" ||
-    titleValue.trim().length < 2 ||
-    titleValue.trim().length > 120
+    typeof descriptionValue !== "string"
   ) {
-    redirect(`${base}?estado=caderno-invalido`);
+    redirect(`${base}?estado=caderno-invalido#editar-caderno`);
+  }
+
+  const title = titleValue.trim();
+  const description = limparDescricao(descriptionValue);
+
+  if (
+    title.length < 2 ||
+    title.length > 120 ||
+    description.length > 2000
+  ) {
+    redirect(`${base}?estado=caderno-invalido#editar-caderno`);
   }
 
   const supabase = await createClient();
@@ -373,7 +385,7 @@ export async function renomearCaderno(formData: FormData) {
 
   const { data: updated, error } = await supabase
     .from("notebooks")
-    .update({ title: titleValue.trim() })
+    .update({ title, description })
     .eq("id", notebookId)
     .eq("grimoire_id", grimoireId)
     .eq("user_id", user.id)
@@ -381,13 +393,13 @@ export async function renomearCaderno(formData: FormData) {
     .maybeSingle();
 
   if (error || !updated) {
-    redirect(`${base}?estado=caderno-erro`);
+    redirect(`${base}?estado=caderno-erro#editar-caderno`);
   }
 
   revalidatePath(`/grimorios/${grimoireId}`);
   revalidatePath(base);
 
-  redirect(`${base}?estado=caderno-renomeado`);
+  redirect(`${base}?estado=caderno-editado#editar-caderno`);
 }
 
 export async function renomearCapitulo(formData: FormData) {

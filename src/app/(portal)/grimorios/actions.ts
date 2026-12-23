@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "../../../lib/supabase/server";
+import { limparDescricao } from "../../../lib/descricao";
 
 export async function criarGrimorio(formData: FormData) {
   const titleValue = formData.get("title");
@@ -16,7 +17,7 @@ export async function criarGrimorio(formData: FormData) {
   }
 
   const title = titleValue.trim();
-  const description = descriptionValue.trim();
+  const description = limparDescricao(descriptionValue);
 
   if (
     title.length < 2 ||
@@ -79,7 +80,7 @@ export async function criarCaderno(formData: FormData) {
   }
 
   const title = titleValue.trim();
-  const description = descriptionValue.trim();
+  const description = limparDescricao(descriptionValue);
 
   if (
     title.length < 2 ||
@@ -128,4 +129,68 @@ export async function criarCaderno(formData: FormData) {
   revalidatePath(`/grimorios/${grimoireId}`);
 
   redirect(`/grimorios/${grimoireId}?estado=caderno-criado`);
+}
+
+export async function editarGrimorio(formData: FormData) {
+  const grimoireId = formData.get("grimoire_id");
+  const titleValue = formData.get("title");
+  const descriptionValue = formData.get("description");
+
+  const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (
+    typeof grimoireId !== "string" ||
+    !uuidPattern.test(grimoireId)
+  ) {
+    redirect("/grimorios");
+  }
+
+  const base = `/grimorios/${grimoireId}`;
+
+  if (
+    typeof titleValue !== "string" ||
+    typeof descriptionValue !== "string"
+  ) {
+    redirect(`${base}?estado=grimorio-invalido#editar-grimorio`);
+  }
+
+  const title = titleValue.trim();
+  const description = limparDescricao(descriptionValue);
+
+  if (
+    title.length < 2 ||
+    title.length > 120 ||
+    description.length > 2000
+  ) {
+    redirect(`${base}?estado=grimorio-invalido#editar-grimorio`);
+  }
+
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    redirect("/login");
+  }
+
+  const { data: updated, error } = await supabase
+    .from("grimoires")
+    .update({ title, description })
+    .eq("id", grimoireId)
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !updated) {
+    redirect(`${base}?estado=grimorio-erro#editar-grimorio`);
+  }
+
+  revalidatePath("/grimorios");
+  revalidatePath(base);
+
+  redirect(`${base}?estado=grimorio-editado#editar-grimorio`);
 }

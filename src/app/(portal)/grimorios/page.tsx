@@ -75,7 +75,7 @@ export default async function GrimoriosPage({
               <h2>{grimorio.title}</h2>
 
               {grimorio.description && (
-                <p>{grimorio.description}</p>
+                <p className="arcana-descricao">{grimorio.description}</p>
               )}
               <Link
                 href={`/grimorios/${grimorio.id}`}
