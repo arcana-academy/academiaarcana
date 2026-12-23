@@ -1,7 +1,39 @@
 "use client";
 
+import {
+  lerBackupDocumento,
+  LIMITE_BACKUP,
+} from "../../../lib/editor/document-recovery";
+
+import {
+  criarBackupDocumento,
+  nomeArquivoBackup,
+} from "../../../lib/editor/document-backup";
+
+import {
+  podeEditarVisualmente,
+  prepararConteudoVisual,
+  podeEditarTextualmente,
+  documentoEstruturadoInvalido,
+} from "../../../lib/editor/editor-document";
+
+
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { salvarPagina } from "./workspace-actions";
+import { enviarPagina } from "./enviar-pagina";
+import { verificarPersistenciaImagens } from "../../../lib/editor/image-persistence-guard";
+import ArcanaEditor from "../../../components/editor/arcana-editor";
+import {
+  ProvedorImagensArcana,
+  useArmazenamentoImagens,
+  useRegistroImagensArcana,
+} from "../../../components/editor/image-context";
+import { listarImagensConteudo } from "../../../lib/editor/image-storage";
+import { enviarImagem } from "../../../lib/editor/image-upload";
+import type { JSONContent } from "@tiptap/core";
+import {
+  validarDocumento,
+  verificarCompatibilidadeLegada,
+} from "../../../lib/editor/validation";
 
 type Props = {
   grimoireId: string;
@@ -10,13 +42,15 @@ type Props = {
   pageId: string;
   initialTitle: string;
   initialContent: string;
+  initialUpdatedAt: string;
+  imagensArmazenadas: string[];
 };
 
-type Formato = "titulo" | "negrito" | "italico" | "lista";
+type Formato = "titulo" | "negrito" | "italico" | "lista" | "sublinhado" | "tachado" | "destaque" | "subtitulo" | "numerada" | "citacao" | "separador" | "codigo" | "checklist";
 
 function formatarTrechos(texto: string): ReactNode[] {
   return texto
-    .split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g)
+    .split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*|__[^_\n]+__|~~[^~\n]+~~|==[^=\n]+==)/g)
     .map((trecho, indice) => {
       if (trecho.startsWith("**") && trecho.endsWith("**")) {
         return <strong key={indice}>{trecho.slice(2, -2)}</strong>;
@@ -24,20 +58,55 @@ function formatarTrechos(texto: string): ReactNode[] {
       if (trecho.startsWith("*") && trecho.endsWith("*")) {
         return <em key={indice}>{trecho.slice(1, -1)}</em>;
       }
+      if (trecho.startsWith("__") && trecho.endsWith("__")) {
+        return <u key={indice}>{trecho.slice(2, -2)}</u>;
+      }
+      if (trecho.startsWith("~~") && trecho.endsWith("~~")) {
+        return <s key={indice}>{trecho.slice(2, -2)}</s>;
+      }
+      if (trecho.startsWith("==") && trecho.endsWith("==")) {
+        return <mark key={indice}>{trecho.slice(2, -2)}</mark>;
+      }
       return trecho;
     });
 }
 
-function Previa({ conteudo }: { conteudo: string }) {
+function Previa({
+  conteudo,
+  aoAlternarTarefa,
+  bloqueado,
+}: {
+  conteudo: string;
+  aoAlternarTarefa: (indice: number) => void;
+  bloqueado: boolean;
+}) {
   const linhas = conteudo.replace(/\r\n/g, "\n").split("\n");
   const blocos: ReactNode[] = [];
 
   for (let i = 0; i < linhas.length; i++) {
     const linha = linhas[i];
-    if (linha.startsWith("- ")) {
+    if (/^- \[[ xX]\] /.test(linha)) {
+      const concluida = /^- \[[xX]\] /.test(linha);
+      const indiceLinha = i;
+
+      blocos.push(
+        <label
+          key={i}
+          className={`arcana-checklist-item ${concluida ? "concluida" : ""}`}
+        >
+          <input
+            type="checkbox"
+            checked={concluida}
+            disabled={bloqueado}
+            onChange={() => aoAlternarTarefa(indiceLinha)}
+          />
+          <span>{formatarTrechos(linha.slice(6))}</span>
+        </label>
+      );
+    } else if (linha.startsWith("- ")) {
       const itens: string[] = [];
       const chave = i;
-      while (i < linhas.length && linhas[i].startsWith("- ")) {
+      while (i < linhas.length && linhas[i].startsWith("- ") && !/^- \[[ xX]\] /.test(linhas[i])) {
         itens.push(linhas[i].slice(2));
         i++;
       }
@@ -49,6 +118,47 @@ function Previa({ conteudo }: { conteudo: string }) {
         </ul>
       );
       i--;
+    } else if (/^\d+\. /.test(linha)) {
+      const itens: string[] = [];
+      const chave = i;
+      const inicio = Number(linha.match(/^\d+/)?.[0] ?? 1);
+
+      while (i < linhas.length && /^\d+\. /.test(linhas[i])) {
+        itens.push(linhas[i].replace(/^\d+\. /, ""));
+        i++;
+      }
+
+      blocos.push(
+        <ol key={chave} start={inicio}>
+          {itens.map((item, indice) => (
+            <li key={indice}>{formatarTrechos(item)}</li>
+          ))}
+        </ol>
+      );
+      i--;
+    } else if (linha.startsWith("> ")) {
+      blocos.push(
+        <blockquote key={i}>
+          {formatarTrechos(linha.slice(2))}
+        </blockquote>
+      );
+    } else if (linha.trim() === "---") {
+      blocos.push(<hr key={i} />);
+    } else if (linha.trim() === "```") {
+      const chave = i;
+      const trecho: string[] = [];
+      i++;
+
+      while (i < linhas.length && linhas[i].trim() !== "```") {
+        trecho.push(linhas[i]);
+        i++;
+      }
+
+      blocos.push(
+        <pre key={chave}><code>{trecho.join("\n")}</code></pre>
+      );
+    } else if (linha.startsWith("### ")) {
+      blocos.push(<h4 key={i}>{formatarTrechos(linha.slice(4))}</h4>);
     } else if (linha.startsWith("## ")) {
       blocos.push(<h3 key={i}>{formatarTrechos(linha.slice(3))}</h3>);
     } else if (linha.startsWith("# ")) {
@@ -63,55 +173,484 @@ function Previa({ conteudo }: { conteudo: string }) {
   return <div className="arcana-editor-preview">{blocos}</div>;
 }
 
-export default function EditorPaginaForm({
+export default function EditorPaginaForm(props: Props) {
+  return (
+    <ProvedorImagensArcana
+      key={props.pageId}
+      paginaId={props.pageId}
+      imagensArmazenadas={props.imagensArmazenadas}
+    >
+      <EditorPaginaFormInterno {...props} />
+    </ProvedorImagensArcana>
+  );
+}
+
+function EditorPaginaFormInterno({
   grimoireId,
   notebookId,
   chapterId,
   pageId,
   initialTitle,
   initialContent,
+  initialUpdatedAt,
 }: Props) {
   const [titulo, setTitulo] = useState(initialTitle);
-  const [conteudo, setConteudo] = useState(initialContent);
+  const [historico, setHistorico] = useState<{
+    passado: string[];
+    presente: string;
+    futuro: string[];
+  }>({
+    passado: [],
+    presente: initialContent,
+    futuro: [],
+  });
+
+  const conteudo = historico.presente;
+
+  const [modoVisual, setModoVisual] = useState(
+    () => podeEditarVisualmente(initialContent)
+  );
+
+  const [conteudoVisualInicial, setConteudoVisualInicial] =
+    useState(initialContent);
+
+  const [erroVisual, setErroVisual] = useState("");
+  const erroVisualRef = useRef("");
+
+  const documentoProtegido =
+    documentoEstruturadoInvalido(initialContent);
+
+  const modoTextualPermitido =
+    podeEditarTextualmente(conteudo);
+
+  const registroImagens = useRegistroImagensArcana();
+  const { armazenadas, confirmarArmazenada } =
+    useArmazenamentoImagens();
+
+  // Imagens novas, com arquivo nesta sessao, sao enviadas ao salvar.
+  // Somente referencias sem arquivo algum bloqueiam o salvamento.
+  const imagensNovas = listarImagensConteudo(conteudo).filter(
+    (id) => !armazenadas.has(id) && registroImagens?.possui(id)
+  );
+
+  const imagensDisponiveis = new Set([
+    ...armazenadas,
+    ...imagensNovas,
+  ]);
+
+  const persistenciaImagens =
+    verificarPersistenciaImagens(conteudo, imagensDisponiveis);
+
+  const imagensPendentes =
+    persistenciaImagens.permitido === false &&
+    persistenciaImagens.motivo === "imagens-pendentes";
+
+  const persistenciaBloqueada =
+    persistenciaImagens.permitido === false;
+
+  function setConteudo(valor: string | ((atual: string) => string)) {
+    setHistorico((atual) => {
+      const proximo =
+        typeof valor === "function"
+          ? valor(atual.presente)
+          : valor;
+
+      if (proximo === atual.presente || proximo.length > 1000000) {
+        return atual;
+      }
+
+      return {
+        passado: [...atual.passado, atual.presente].slice(-30),
+        presente: proximo,
+        futuro: [],
+      };
+    });
+  }
+
+  function desfazer() {
+    if (recuperandoRef.current) return;
+    setHistorico((atual) => {
+      if (atual.passado.length === 0) return atual;
+
+      return {
+        passado: atual.passado.slice(0, -1),
+        presente: atual.passado[atual.passado.length - 1],
+        futuro: [atual.presente, ...atual.futuro].slice(0, 30),
+      };
+    });
+  }
+
+  function refazer() {
+    if (recuperandoRef.current) return;
+    setHistorico((atual) => {
+      if (atual.futuro.length === 0) return atual;
+
+      return {
+        passado: [...atual.passado, atual.presente].slice(-30),
+        presente: atual.futuro[0],
+        futuro: atual.futuro.slice(1),
+      };
+    });
+  }
   const [salvando, setSalvando] = useState(false);
+
+  const [progressoImagens, setProgressoImagens] = useState("");
+
+  const salvandoRef = useRef(false);
+
+  // AA-ET17.12D.7A.4.10
+  // Ctrl + S durante um envio: salvar de novo quando ele terminar.
+  const salvarEmSeguidaRef = useRef(false);
+
+  // Ultimo envio cujo resultado nao chegou ao navegador.
+  const envioNaoConfirmadoRef = useRef<FormData | null>(null);
+
+  const recuperandoRef = useRef(false);
+
+  // AA-ET17.12D.5D.3B
+  const inserindoImagemRef = useRef(false);
+
+  const [inserindoImagem, setInserindoImagem] =
+    useState(false);
+
+  function iniciarInsercaoImagem(): (() => void) | null {
+    if (
+      inserindoImagemRef.current ||
+      salvandoRef.current ||
+      recuperandoRef.current ||
+      documentoProtegido ||
+      erroVisualRef.current ||
+      conflitoSalvamento
+    ) {
+      return null;
+    }
+
+    inserindoImagemRef.current = true;
+    setInserindoImagem(true);
+
+    let liberado = false;
+
+    return () => {
+      if (liberado) return;
+
+      liberado = true;
+      inserindoImagemRef.current = false;
+      setInserindoImagem(false);
+    };
+  }
+
+  const arquivoBackupRef =
+    useRef<HTMLInputElement>(null);
+
+  const [recuperando, setRecuperando] =
+    useState(false);
+
+  const [revisaoEditor, setRevisaoEditor] =
+    useState(0);
+
+  const [tituloSalvo, setTituloSalvo] =
+    useState(initialTitle);
+
+  const [conteudoSalvo, setConteudoSalvo] =
+    useState(initialContent);
+
+  const [versaoAtual, setVersaoAtual] =
+    useState(initialUpdatedAt);
+
+  const [mensagemSalvamento, setMensagemSalvamento] =
+    useState("");
+
+  const [erroSalvamento, setErroSalvamento] =
+    useState(false);
+
+  const [conflitoSalvamento, setConflitoSalvamento] =
+    useState(false);
   const [mostrarPrevia, setMostrarPrevia] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const textoRef = useRef<HTMLTextAreaElement>(null);
 
-  const alterado = titulo !== initialTitle || conteudo !== initialContent;
+  const alterado =
+    titulo !== tituloSalvo ||
+    conteudo !== conteudoSalvo ||
+    Boolean(erroVisual);
+
+  async function recuperarCopiaSeguranca(arquivo: File) {
+    if (
+      inserindoImagemRef.current ||
+      salvandoRef.current ||
+      recuperandoRef.current ||
+      documentoProtegido ||
+      erroVisualRef.current ||
+      conflitoSalvamento
+    ) {
+      return;
+    }
+
+    recuperandoRef.current = true;
+    setRecuperando(true);
+
+    try {
+      if (arquivo.size > LIMITE_BACKUP) {
+        throw new Error("Arquivo acima do limite de 8 MiB.");
+      }
+
+      const texto = await arquivo.text();
+
+      const resultado =
+        lerBackupDocumento(texto, pageId);
+
+      if (resultado.valido === false) {
+        throw new Error(resultado.erro);
+      }
+
+      if (
+        !podeEditarTextualmente(conteudoSalvo) &&
+        podeEditarTextualmente(resultado.conteudo)
+      ) {
+        throw new Error(
+          "Uma copia legada nao pode substituir um documento V2."
+        );
+      }
+
+      if (resultado.versaoOriginal !== versaoAtual) {
+        throw new Error(
+          "Esta copia pertence a outra revisao da pagina. " +
+          "A recuperacao direta foi bloqueada para proteger " +
+          "o documento atual. Preserve o arquivo original."
+        );
+      }
+
+      const confirmado = window.confirm(
+        "Recuperar as anotacoes desta copia?\n" +
+        "Titulo: " + resultado.titulo + "\n" +
+        "O conteudo aberto sera substituido no editor." +
+        "\nNenhuma gravacao sera realizada automaticamente."
+      );
+
+      if (!confirmado) return;
+
+      setTitulo(resultado.titulo);
+
+      setHistorico({
+        passado: [],
+        presente: resultado.conteudo,
+        futuro: [],
+      });
+
+      setConteudoVisualInicial(resultado.conteudo);
+
+      setModoVisual(
+        podeEditarVisualmente(resultado.conteudo)
+      );
+
+      setRevisaoEditor(anterior => anterior + 1);
+
+      erroVisualRef.current = "";
+      setErroVisual("");
+
+      setErroSalvamento(false);
+
+      setMensagemSalvamento(
+        "Copia recuperada no editor. " +
+        "Revise as anotacoes antes de salvar."
+      );
+    } catch (erro) {
+      setErroSalvamento(true);
+
+      setMensagemSalvamento(
+        erro instanceof Error
+          ? erro.message
+          : "Nao foi possivel recuperar a copia."
+      );
+    } finally {
+      recuperandoRef.current = false;
+      setRecuperando(false);
+    }
+  }
+
+  // AA-ET17.7.2I.3
+  function exportarCopiaSeguranca() {
+    if (inserindoImagemRef.current || salvandoRef.current || recuperandoRef.current || erroVisualRef.current) return;
+
+    try {
+      const backup = criarBackupDocumento({
+        titulo,
+        conteudo,
+        versao: versaoAtual,
+        paginaId: pageId,
+      });
+
+      const arquivo = new Blob(
+        [backup],
+        { type: "application/json;charset=utf-8" }
+      );
+
+      const endereco = URL.createObjectURL(arquivo);
+
+      const link = document.createElement("a");
+
+      link.href = endereco;
+      link.download = nomeArquivoBackup(titulo);
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(
+        () => URL.revokeObjectURL(endereco),
+        1000
+      );
+    } catch {
+      window.alert(
+        "Nao foi possivel iniciar a exportacao. " +
+        "Seu documento continua aberto."
+      );
+    }
+  }
+
+  function atualizarDocumentoVisual(documento: JSONContent) {
+    if (recuperandoRef.current) return;
+    const resultado = prepararConteudoVisual(
+      documento,
+      conteudoVisualInicial
+    );
+
+    if (resultado.valido === false) {
+      erroVisualRef.current = resultado.erro;
+      setErroVisual(resultado.erro);
+      return;
+    }
+
+    erroVisualRef.current = "";
+    setErroVisual("");
+    setConteudo(resultado.conteudo);
+  }
+
+  function alternarModo() {
+    if (inserindoImagemRef.current || salvandoRef.current || recuperandoRef.current || erroVisualRef.current || documentoProtegido) return;
+
+    if (modoVisual) {
+      if (!modoTextualPermitido) return;
+
+      setHistorico({
+        passado: [],
+        presente: conteudo,
+        futuro: [],
+      });
+
+      setModoVisual(false);
+      return;
+    }
+
+    const resultado = verificarCompatibilidadeLegada(conteudo);
+
+    if (resultado.valido === false) {
+      window.alert(resultado.erro);
+      return;
+    }
+
+    setConteudoVisualInicial(conteudo);
+    setModoVisual(true);
+  }
 
   useEffect(() => {
     function aoPressionar(evento: KeyboardEvent) {
       if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === "s") {
         evento.preventDefault();
-        if (!salvando) formRef.current?.requestSubmit();
+
+        if (salvandoRef.current) {
+          salvarEmSeguidaRef.current = true;
+          return;
+        }
+
+        if (
+          !inserindoImagemRef.current &&
+          !recuperandoRef.current &&
+          !persistenciaBloqueada
+        ) {
+          formRef.current?.requestSubmit();
+        }
       }
     }
     window.addEventListener("keydown", aoPressionar);
     return () => window.removeEventListener("keydown", aoPressionar);
-  }, [salvando]);
+  }, [salvando, persistenciaBloqueada]);
 
   useEffect(() => {
-    if (!alterado || salvando) return;
+    if (salvando || !salvarEmSeguidaRef.current) return;
+
+    salvarEmSeguidaRef.current = false;
+
+    if (alterado && !erroSalvamento && !persistenciaBloqueada) {
+      formRef.current?.requestSubmit();
+    }
+  }, [salvando, alterado, erroSalvamento, persistenciaBloqueada]);
+
+  useEffect(() => {
+    if (!alterado && !salvando && !inserindoImagem) return;
     function avisarSaida(evento: BeforeUnloadEvent) {
       evento.preventDefault();
       evento.returnValue = "";
     }
     window.addEventListener("beforeunload", avisarSaida);
     return () => window.removeEventListener("beforeunload", avisarSaida);
-  }, [alterado, salvando]);
+  }, [alterado, salvando, inserindoImagem]);
+
+  function atalhosHistorico(evento: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (recuperandoRef.current || evento.nativeEvent.isComposing) return;
+
+    if (!evento.ctrlKey && !evento.metaKey) return;
+    if (evento.altKey) return;
+
+    const tecla = evento.key.toLowerCase();
+
+    if (tecla === "z") {
+      evento.preventDefault();
+
+      if (evento.shiftKey) {
+        refazer();
+      } else {
+        desfazer();
+      }
+    } else if (tecla === "y") {
+      evento.preventDefault();
+      refazer();
+    }
+  }
+
+  function alternarTarefa(indice: number) {
+    if (recuperandoRef.current) return;
+
+    setConteudo((atual) => {
+      const partes = atual.split(/(\r\n|\n)/);
+      const posicao = indice * 2;
+      const linha = partes[posicao];
+
+      if (!linha || !/^- \[[ xX]\] /.test(linha)) {
+        return atual;
+      }
+
+      partes[posicao] = linha.replace(
+        /^- \[([ xX])\] /,
+        (_, estado: string) =>
+          estado === " " ? "- [x] " : "- [ ] "
+      );
+
+      return partes.join("");
+    });
+  }
 
   function aplicarFormato(formato: Formato) {
     const campo = textoRef.current;
-    if (!campo || salvando) return;
+    if (!campo || recuperandoRef.current) return;
     const inicio = campo.selectionStart;
     const fim = campo.selectionEnd;
     let proximo = "";
     let selecaoInicio = inicio;
     let selecaoFim = fim;
 
-    if (formato === "negrito" || formato === "italico") {
-      const marcador = formato === "negrito" ? "**" : "*";
+    if (formato === "negrito" || formato === "italico" || formato === "sublinhado" || formato === "tachado" || formato === "destaque") {
+      const marcador = formato === "negrito" ? "**" : formato === "italico" ? "*" : formato === "sublinhado" ? "__" : formato === "tachado" ? "~~" : "==";
       const escolhido = conteudo.slice(inicio, fim) || "texto";
       proximo =
         conteudo.slice(0, inicio) +
@@ -125,13 +664,40 @@ export default function EditorPaginaForm({
       const indiceFimLinha = conteudo.indexOf("\n", fim);
       const fimLinha = indiceFimLinha < 0 ? conteudo.length : indiceFimLinha;
       const trecho = conteudo.slice(inicioLinha, fimLinha);
-      const prefixo = formato === "titulo" ? "## " : "- ";
-      const novoTrecho =
-        formato === "lista"
-          ? trecho.split("\n").map((linha) => prefixo + linha).join("\n")
-          : prefixo + trecho;
-      proximo = conteudo.slice(0, inicioLinha) + novoTrecho + conteudo.slice(fimLinha);
-      selecaoInicio = inicioLinha + prefixo.length;
+      const prefixo =
+        formato === "titulo" ? "## " :
+        formato === "subtitulo" ? "### " :
+        formato === "citacao" ? "> " : "- ";
+
+      let novoTrecho: string;
+
+      if (formato === "checklist") {
+        novoTrecho = trecho.split("\n")
+          .map((linha) =>
+            /^- \[[ xX]\] /.test(linha)
+              ? linha
+              : "- [ ] " + linha.replace(/^- /, "")
+          )
+          .join("\n");
+      } else if (formato === "numerada") {
+        novoTrecho = trecho.split("\n")
+          .map((linha, indice) => `${indice + 1}. ${linha}`)
+          .join("\n");
+      } else if (formato === "separador") {
+        novoTrecho = trecho ? trecho + "\n---\n" : "---\n";
+      } else if (formato === "codigo") {
+        novoTrecho = "```\n" + trecho + "\n```";
+      } else {
+        novoTrecho = trecho.split("\n")
+          .map((linha) => prefixo + linha)
+          .join("\n");
+      }
+
+      proximo = conteudo.slice(0, inicioLinha)
+        + novoTrecho
+        + conteudo.slice(fimLinha);
+
+      selecaoInicio = inicioLinha;
       selecaoFim = inicioLinha + novoTrecho.length;
     }
 
@@ -146,21 +712,193 @@ export default function EditorPaginaForm({
   return (
     <form
       ref={formRef}
-      action={salvarPagina}
+
       className="auth-form arcana-editor-form"
-      onSubmit={() => setSalvando(true)}
+      onSubmit={async (evento) => {
+        evento.preventDefault();
+
+        if (
+          inserindoImagemRef.current ||
+          recuperandoRef.current ||
+          erroVisualRef.current ||
+          salvandoRef.current ||
+          documentoProtegido ||
+          conflitoSalvamento
+        ) {
+          return;
+        }
+
+        const verificacao =
+          verificarPersistenciaImagens(conteudo, imagensDisponiveis);
+
+        if (verificacao.permitido === false) {
+          setErroSalvamento(true);
+          setMensagemSalvamento(
+            verificacao.motivo === "imagens-pendentes"
+              ? "Existem imagens sem arquivo nesta pagina. " +
+                "Suas alteracoes continuam abertas."
+              : "Documento invalido para salvamento."
+          );
+          return;
+        }
+
+        const dados = new FormData(evento.currentTarget);
+
+        dados.set("title", titulo);
+        dados.set("content", conteudo);
+        dados.set("expected_updated_at", versaoAtual);
+
+        salvandoRef.current = true;
+        setSalvando(true);
+        setMensagemSalvamento("");
+        setErroSalvamento(false);
+
+        try {
+          for (const [indice, id] of imagensNovas.entries()) {
+            setProgressoImagens(
+              `Guardando imagem ${indice + 1} de ${imagensNovas.length}...`
+            );
+
+            const imagem = registroImagens?.obter(id);
+
+            try {
+              if (!imagem) {
+                throw new Error("O arquivo de uma imagem não está disponível.");
+              }
+
+              await enviarImagem(pageId, imagem);
+            } catch (falha) {
+              setErroSalvamento(true);
+              setMensagemSalvamento(
+                (falha instanceof Error
+                  ? falha.message
+                  : "Não foi possível guardar uma imagem.") +
+                " A página não foi salva e suas alterações continuam abertas."
+              );
+              return;
+            }
+
+            confirmarArmazenada(id);
+          }
+
+          setProgressoImagens("");
+
+          // Se o envio anterior ficou sem resposta, confirma-lo antes
+          // evita tratar o proprio salvamento como conflito.
+          const anterior = envioNaoConfirmadoRef.current;
+
+          if (anterior) {
+            const confirmacao = await enviarPagina(anterior);
+
+            if (confirmacao.ok === true) {
+              dados.set("expected_updated_at", confirmacao.versao);
+              setVersaoAtual(confirmacao.versao);
+            }
+
+            envioNaoConfirmadoRef.current = null;
+          }
+
+          envioNaoConfirmadoRef.current = dados;
+          const resultado = await enviarPagina(dados);
+          envioNaoConfirmadoRef.current = null;
+
+          if (resultado.ok === true) {
+            // O titulo pode ter mudado enquanto o envio ocorria.
+            setTitulo((atual) =>
+              atual === titulo ? resultado.titulo : atual
+            );
+            setTituloSalvo(resultado.titulo);
+            setConteudoSalvo(conteudo);
+            setVersaoAtual(resultado.versao);
+
+            setMensagemSalvamento(
+              "Página salva com sucesso."
+            );
+
+            return;
+          }
+
+          setErroSalvamento(true);
+
+          switch (resultado.estado) {
+            case "imagens-pendentes":
+              setMensagemSalvamento(
+                "O armazenamento das imagens ainda nao foi confirmado. " +
+                "Nenhuma alteracao foi salva. " +
+                "Seu documento continua aberto."
+              );
+              break;
+
+            case "conflito":
+              setConflitoSalvamento(true);
+              setMensagemSalvamento(
+                "Esta página foi modificada em outra sessão. " +
+                "Suas alterações continuam abertas. " +
+                "Copie suas anotações antes de recarregar."
+              );
+              break;
+
+            case "sessao":
+              setMensagemSalvamento(
+                "Sua sessão expirou. Entre novamente em outra aba " +
+                "e tente salvar sem fechar este editor."
+              );
+              break;
+
+            case "invalido":
+              setMensagemSalvamento(
+                "Revise o título e o conteúdo. " +
+                "Suas alterações foram preservadas no editor."
+              );
+              break;
+
+            case "protegido":
+              setMensagemSalvamento(
+                "O documento armazenado está protegido. " +
+                "Nenhum conteúdo foi substituído."
+              );
+              break;
+
+            default:
+              setMensagemSalvamento(
+                "Não foi possível confirmar o salvamento. " +
+                "Suas alterações continuam abertas."
+              );
+          }
+        } catch {
+          setErroSalvamento(true);
+          setMensagemSalvamento(
+            "O servidor não confirmou o salvamento. " +
+            "Suas anotações continuam abertas. " +
+            "Clique em Salvar página para tentar novamente."
+          );
+        } finally {
+          salvandoRef.current = false;
+          setSalvando(false);
+          setProgressoImagens("");
+        }
+      }}
     >
       <input type="hidden" name="grimoire_id" value={grimoireId} />
       <input type="hidden" name="notebook_id" value={notebookId} />
       <input type="hidden" name="chapter_id" value={chapterId} />
       <input type="hidden" name="page_id" value={pageId} />
+      <input
+        type="hidden"
+        name="expected_updated_at"
+        value={versaoAtual}
+      />
 
       <label htmlFor="arcana-titulo">Título da página</label>
       <input
         id="arcana-titulo"
         name="title"
         value={titulo}
-        onChange={(evento) => setTitulo(evento.target.value)}
+        onChange={(evento) => {
+          if (recuperandoRef.current) return;
+          setTitulo(evento.target.value);
+        }}
+        readOnly={recuperando || documentoProtegido}
         minLength={1}
         maxLength={160}
         required
@@ -170,24 +908,200 @@ export default function EditorPaginaForm({
         <label htmlFor="arcana-conteudo">Conteúdo</label>
         <span className="arcana-editor-status" role="status" aria-live="polite">
           {salvando
-            ? "Salvando..."
-            : alterado
-              ? "Alterações não salvas"
-              : "Todas as alterações estão salvas"}
+            ? progressoImagens || "Salvando..."
+            : imagensPendentes
+              ? "Imagens sem arquivo nesta página"
+              : persistenciaBloqueada
+                ? "Salvamento bloqueado"
+                : alterado
+                  ? "Alterações não salvas"
+                  : "Todas as alterações estão salvas"}
         </span>
       </div>
 
+      <div className="arcana-editor-modos">
+        {!modoTextualPermitido && !documentoProtegido && (
+          <span className="arcana-formato-v2">
+            Documento Arcano V2
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={alternarModo}
+          hidden={documentoProtegido || !modoTextualPermitido}
+          disabled={inserindoImagem || salvando || recuperando || Boolean(erroVisual) || documentoProtegido}
+        >
+          {modoVisual
+            ? "Alternar para modo textual"
+            : "Abrir editor visual"}
+        </button>
+
+        <span>
+          {modoVisual
+            ? "Modo visual ativo"
+            : "Modo textual de compatibilidade"}
+        </span>
+      </div>
+
+      {mensagemSalvamento && (
+        <div
+          role={erroSalvamento ? "alert" : "status"}
+          className={
+            erroSalvamento
+              ? "arcana-editor-alerta"
+              : "auth-success"
+          }
+        >
+          {mensagemSalvamento}
+        </div>
+      )}
+
+      {inserindoImagem && (
+        <div
+          className="arcana-editor-alerta"
+          role="status"
+          aria-live="polite"
+        >
+          Validando imagem local. Aguarde antes de salvar,
+          recuperar ou exportar o documento.
+        </div>
+      )}
+
+      {imagensPendentes && (
+        <div
+          className="arcana-editor-alerta"
+          id="arcana-imagens-pendentes"
+          role="status"
+          aria-live="polite"
+        >
+          <strong>Há imagens sem arquivo nesta página.</strong>
+          <p>
+            Isso acontece, por exemplo, quando uma imagem é
+            copiada de outra página. Remova a imagem indicada
+            como indisponível e insira o arquivo novamente
+            para liberar o salvamento.
+          </p>
+          <p>
+            Você pode continuar editando. A exportação preserva
+            o texto e as referências das imagens, mas não inclui
+            os arquivos originais.
+          </p>
+        </div>
+      )}
+
+      {erroVisual && (
+        <div className="arcana-editor-alerta" role="alert">
+          <strong>Salvamento temporariamente bloqueado.</strong>
+          <p>{erroVisual}</p>
+          <p>
+            Desfaca a ultima alteracao ou ajuste a formatacao.
+            Seu documento continua aberto no editor.
+          </p>
+        </div>
+      )}
+
+      {documentoProtegido ? (
+        <div className="arcana-editor-alerta" role="alert">
+          <strong>Documento protegido.</strong>
+          <p>
+            Este documento possui um formato invalido ou
+            uma versao ainda nao suportada.
+          </p>
+          <p>
+            O conteudo original foi preservado.
+            A edicao e o salvamento estao bloqueados.
+          </p>
+        </div>
+      ) : modoVisual ? (
+        <>
+          <input
+            type="hidden"
+            name="content"
+            value={conteudo}
+          />
+
+          <fieldset
+            disabled={recuperando}
+            style={{
+              border: 0,
+              padding: 0,
+              margin: 0,
+              minWidth: 0
+            }}
+          >
+            <ArcanaEditor
+              key={revisaoEditor}
+              conteudoInicial={conteudoVisualInicial}
+              aoAlterar={atualizarDocumentoVisual}
+              bloqueado={recuperando}
+              insercaoBloqueada={salvando || recuperando}
+              iniciarInsercaoImagem={iniciarInsercaoImagem}
+            />
+          </fieldset>
+        </>
+      ) : (
+        <>
       <div className="arcana-editor-toolbar" role="group" aria-label="Formatação da página">
-        <button type="button" onClick={() => aplicarFormato("titulo")} disabled={salvando}>
+        <button
+          type="button"
+          onClick={desfazer}
+          disabled={recuperando || historico.passado.length === 0}
+          title="Ctrl + Z"
+        >
+          Desfazer
+        </button>
+        <button
+          type="button"
+          onClick={refazer}
+          disabled={recuperando || historico.futuro.length === 0}
+          title="Ctrl + Y"
+        >
+          Refazer
+        </button>
+        <button type="button" onClick={() => aplicarFormato("titulo")} disabled={recuperando}>
           Título
         </button>
-        <button type="button" onClick={() => aplicarFormato("negrito")} disabled={salvando}>
+        <button type="button" onClick={() => aplicarFormato("negrito")} disabled={recuperando}>
           Negrito
         </button>
-        <button type="button" onClick={() => aplicarFormato("italico")} disabled={salvando}>
+        <button type="button" onClick={() => aplicarFormato("italico")} disabled={recuperando}>
           Itálico
         </button>
-        <button type="button" onClick={() => aplicarFormato("lista")} disabled={salvando}>
+        <button type="button" onClick={() => aplicarFormato("sublinhado")} disabled={recuperando}>
+          Sublinhado
+        </button>
+        <button type="button" onClick={() => aplicarFormato("tachado")} disabled={recuperando}>
+          Tachado
+        </button>
+        <button type="button" onClick={() => aplicarFormato("destaque")} disabled={recuperando}>
+          Marca-texto
+        </button>
+        <button type="button" onClick={() => aplicarFormato("subtitulo")} disabled={recuperando}>
+          Subtítulo
+        </button>
+        <button type="button" onClick={() => aplicarFormato("numerada")} disabled={recuperando}>
+          Lista numerada
+        </button>
+        <button type="button" onClick={() => aplicarFormato("citacao")} disabled={recuperando}>
+          Citação
+        </button>
+        <button type="button" onClick={() => aplicarFormato("separador")} disabled={recuperando}>
+          Separador
+        </button>
+        <button type="button" onClick={() => aplicarFormato("codigo")} disabled={recuperando}>
+          Código
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            aplicarFormato("checklist");
+            setMostrarPrevia(true);
+          }}
+          disabled={recuperando}
+        >
+          Checklist
+        </button>
+        <button type="button" onClick={() => aplicarFormato("lista")} disabled={recuperando}>
           Lista
         </button>
         <button
@@ -205,7 +1119,12 @@ export default function EditorPaginaForm({
         id="arcana-conteudo"
         name="content"
         value={conteudo}
-        onChange={(evento) => setConteudo(evento.target.value)}
+        onChange={(evento) => {
+          if (recuperandoRef.current) return;
+          setConteudo(evento.target.value);
+        }}
+        onKeyDown={atalhosHistorico}
+        readOnly={recuperando}
         rows={18}
         maxLength={1000000}
         placeholder="Escreva suas anotações aqui..."
@@ -217,14 +1136,110 @@ export default function EditorPaginaForm({
           {conteudo.length > 20000 && (
             <p>Prévia limitada aos primeiros 20.000 caracteres. O texto completo será salvo.</p>
           )}
-          <Previa conteudo={conteudo.slice(0, 20000)} />
+          <Previa
+            conteudo={conteudo.slice(0, 20000)}
+            aoAlternarTarefa={alternarTarefa}
+            bloqueado={recuperando}
+          />
         </section>
       )}
 
+      <div className="arcana-editor-contadores" aria-label="Estatisticas do texto">
+        <span>{conteudo.trim() ? conteudo.trim().split(/\s+/).length : 0} palavras</span>
+        <span>{conteudo.length.toLocaleString("pt-BR")} caracteres</span>
+      </div>
+
+        </>
+      )}
+
       <div className="arcana-editor-footer">
+
+        <input
+          ref={arquivoBackupRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(evento) => {
+            const arquivo = evento.target.files?.[0];
+            evento.target.value = "";
+
+            if (arquivo) {
+              void recuperarCopiaSeguranca(arquivo);
+            }
+          }}
+        />
+
+        <button
+          type="button"
+          className="arcana-editor-backup"
+          disabled={
+            inserindoImagem ||
+            salvando ||
+            recuperando ||
+            documentoProtegido ||
+            Boolean(erroVisual) ||
+            conflitoSalvamento
+          }
+          onClick={() => {
+            if (
+              inserindoImagemRef.current ||
+              salvandoRef.current ||
+              recuperandoRef.current
+            ) return;
+
+            if (alterado) {
+              const confirmado = window.confirm(
+                "Existem alteracoes nao salvas. " +
+                "Exporte uma copia antes de recuperar outro documento. " +
+                "Deseja continuar?"
+              );
+
+              if (!confirmado) return;
+            }
+
+            arquivoBackupRef.current?.click();
+          }}
+        >
+          {recuperando
+            ? "Recuperando..."
+            : "Recuperar copia de seguranca"}
+        </button>
+        <button
+          type="button"
+          className="arcana-editor-backup"
+          onClick={exportarCopiaSeguranca}
+          disabled={inserindoImagem || salvando || recuperando || Boolean(erroVisual)}
+          title="Exportar uma copia do documento atual"
+        >
+          {listarImagensConteudo(conteudo).length > 0
+            ? "Exportar texto e referencias"
+            : "Exportar copia de seguranca"}
+        </button>
         <span>Use Ctrl + S (ou ⌘ + S) para salvar.</span>
-        <button type="submit" disabled={salvando}>
-          {salvando ? "Salvando..." : "Salvar página"}
+        <button
+          type="submit"
+          aria-describedby={
+            imagensPendentes
+              ? "arcana-imagens-pendentes"
+              : undefined
+          }
+          disabled={
+            inserindoImagem ||
+            salvando ||
+            recuperando ||
+            Boolean(erroVisual) ||
+            documentoProtegido ||
+            conflitoSalvamento ||
+            persistenciaBloqueada
+          }
+        >
+          {salvando
+            ? "Salvando..."
+            : imagensPendentes
+              ? "Imagens sem arquivo"
+              : persistenciaBloqueada
+                ? "Salvamento bloqueado"
+                : "Salvar página"}
         </button>
       </div>
     </form>

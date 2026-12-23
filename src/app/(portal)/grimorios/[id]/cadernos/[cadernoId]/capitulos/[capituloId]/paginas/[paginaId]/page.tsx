@@ -2,6 +2,7 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../../../lib/supabase/server";
+import { listarImagensArmazenadas } from "../../../../../../../../../../lib/editor/image-storage-server";
 import EditorPaginaForm from "../../../../../../../editor-pagina-form";
 
 type Props = {
@@ -72,7 +73,7 @@ export default async function EditorPagina({
   const base =
     `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capituloId}`;
 
-  const [respostaAnterior, respostaProxima] = await Promise.all([
+  const [respostaAnterior, respostaProxima, imagensArmazenadas] = await Promise.all([
     supabase.from("pages").select("id, title")
       .eq("chapter_id", capituloId).eq("user_id", user.id)
       .or(`created_at.lt.${pagina.created_at},and(created_at.eq.${pagina.created_at},id.lt.${paginaId})`)
@@ -83,6 +84,7 @@ export default async function EditorPagina({
       .or(`created_at.gt.${pagina.created_at},and(created_at.eq.${pagina.created_at},id.gt.${paginaId})`)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true }).limit(1),
+    listarImagensArmazenadas(supabase, user.id, pagina.id),
   ]);
   const anterior = respostaAnterior.error ? null : (respostaAnterior.data?.[0] ?? null);
   const proxima = respostaProxima.error ? null : (respostaProxima.data?.[0] ?? null);
@@ -155,6 +157,8 @@ export default async function EditorPagina({
           pageId={paginaId}
           initialTitle={pagina.title}
           initialContent={pagina.content}
+          initialUpdatedAt={pagina.updated_at}
+          imagensArmazenadas={Array.from(imagensArmazenadas ?? [])}
         />
 
       </section>
