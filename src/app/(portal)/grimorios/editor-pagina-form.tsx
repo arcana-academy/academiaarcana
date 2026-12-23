@@ -19,7 +19,7 @@ import {
 
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { salvarPagina } from "./workspace-actions";
+import { enviarPagina } from "./enviar-pagina";
 import { verificarPersistenciaImagens } from "../../../lib/editor/image-persistence-guard";
 import ArcanaEditor from "../../../components/editor/arcana-editor";
 import {
@@ -297,6 +297,9 @@ function EditorPaginaFormInterno({
   const [progressoImagens, setProgressoImagens] = useState("");
 
   const salvandoRef = useRef(false);
+
+  // Ultimo envio cujo resultado nao chegou ao navegador.
+  const envioNaoConfirmadoRef = useRef<FormData | null>(null);
 
   const recuperandoRef = useRef(false);
 
@@ -761,7 +764,24 @@ function EditorPaginaFormInterno({
 
           setProgressoImagens("");
 
-          const resultado = await salvarPagina(dados);
+          // Se o envio anterior ficou sem resposta, confirma-lo antes
+          // evita tratar o proprio salvamento como conflito.
+          const anterior = envioNaoConfirmadoRef.current;
+
+          if (anterior) {
+            const confirmacao = await enviarPagina(anterior);
+
+            if (confirmacao.ok === true) {
+              dados.set("expected_updated_at", confirmacao.versao);
+              setVersaoAtual(confirmacao.versao);
+            }
+
+            envioNaoConfirmadoRef.current = null;
+          }
+
+          envioNaoConfirmadoRef.current = dados;
+          const resultado = await enviarPagina(dados);
+          envioNaoConfirmadoRef.current = null;
 
           if (resultado.ok === true) {
             setTitulo(resultado.titulo);
@@ -826,8 +846,9 @@ function EditorPaginaFormInterno({
         } catch {
           setErroSalvamento(true);
           setMensagemSalvamento(
-            "Falha de comunicação. O salvamento não foi confirmado. " +
-            "Suas anotações continuam abertas."
+            "O servidor não confirmou o salvamento. " +
+            "Suas anotações continuam abertas. " +
+            "Clique em Salvar página para tentar novamente."
           );
         } finally {
           salvandoRef.current = false;

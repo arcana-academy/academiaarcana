@@ -259,7 +259,7 @@ export async function salvarPagina(formData: FormData) {
     const { data: paginaAtual, error: erroLeitura } =
       await supabase
         .from("pages")
-        .select("id, content, updated_at")
+        .select("id, title, content, updated_at")
         .eq("id", pageId)
         .eq("chapter_id", chapterId)
         .eq("user_id", user.id)
@@ -270,6 +270,20 @@ export async function salvarPagina(formData: FormData) {
     }
 
     if (paginaAtual.updated_at !== versaoEsperada) {
+      // Repeticao de um salvamento ja concluido cuja resposta
+      // nao chegou ao navegador: nao ha conflito a informar.
+      if (
+        paginaAtual.title === titleValue.trim() &&
+        paginaAtual.content === contentValue
+      ) {
+        return {
+          ok: true,
+          estado: "salvo",
+          titulo: paginaAtual.title as string,
+          versao: paginaAtual.updated_at as string,
+        } as const;
+      }
+
       return { ok: false, estado: "conflito" } as const;
     }
 

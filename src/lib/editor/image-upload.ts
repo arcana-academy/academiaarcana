@@ -1,5 +1,7 @@
 import { enderecoImagem } from "./image-storage";
 
+const LIMITE_ENVIO_MS = 60_000;
+
 /**
  * Envia uma imagem ao armazenamento da página.
  * Repetir o envio da mesma imagem é seguro: o servidor confirma
@@ -16,6 +18,7 @@ export async function enviarImagem(
       method: "PUT",
       headers: { "Content-Type": imagem.arquivo.type },
       body: imagem.arquivo,
+      signal: AbortSignal.timeout(LIMITE_ENVIO_MS),
     });
   } catch {
     throw new Error("Falha de comunicação ao enviar uma imagem.");

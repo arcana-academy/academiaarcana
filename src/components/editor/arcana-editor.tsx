@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   useRegistroImagensArcana,
@@ -129,9 +129,14 @@ function ArcanaEditorInterno({
     },
   });
 
+  // setEditable nao gera transacao: sem esta renderizacao, a barra e o
+  // controle de imagens continuariam desabilitados apos o salvamento.
+  const [, setEditavel] = useState(!bloqueado);
+
   useEffect(() => {
     if (editor) {
       editor.setEditable(!bloqueado, false);
+      setEditavel(!bloqueado);
     }
   }, [editor, bloqueado]);
 
