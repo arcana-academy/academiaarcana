@@ -360,6 +360,12 @@ export default async function CadernoPage({
       <section id="lista-capitulos" className="arcana-collection">
         <h2>Capítulos do caderno</h2>
 
+        {estado === "capitulo-movido" && (
+          <p role="status" className="auth-success">
+            Capítulo movido para este caderno.
+          </p>
+        )}
+
         {capitulosError ? (
           <p role="alert" className="auth-error">
             Erro ao carregar os capítulos.
