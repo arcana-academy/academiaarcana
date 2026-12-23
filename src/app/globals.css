@@ -758,6 +758,7 @@ body {
 
 /* AA-ET16.5 — filtros, busca do caderno e sequencia de paginas */
 .arcana-library .arcana-search-panel { grid-column: 1 / -1; }
+.arcana-library:not(.arcana-workspace) > .arcana-search-panel { margin-bottom: 24px; }
 .arcana-library .arcana-search-panel h2 { color: #e2c483; margin-top: 0; }
 .arcana-library .arcana-search-panel p { color: #d2c2d8; }
 .arcana-page-filter-form {

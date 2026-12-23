@@ -3,12 +3,8 @@ import ArcanaBreadcrumbs from "../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../lib/supabase/server";
 import { criarCapitulo, editarCaderno } from "../../../workspace-actions";
-import {
-  extrairTexto,
-  extrairTrecho,
-  partesDaBusca,
-  type TrechoBusca,
-} from "../../../busca-conteudo";
+import { buscarPaginas, lerBusca } from "../../../buscar-paginas";
+import ResultadosBusca from "../../../resultados-busca";
 
 type Props = {
   params: Promise<{ id: string; cadernoId: string }>;
@@ -17,18 +13,6 @@ type Props = {
     busca?: string | string[];
   }>;
 };
-
-type ResultadoBusca = {
-  id: string;
-  title: string;
-  chapter_id: string;
-  trecho: TrechoBusca | null;
-};
-
-const LIMITE_TITULO = 100;
-const LIMITE_CONTEUDO = 30;
-const LOTE_CONTEUDO = 50;
-const MAXIMO_LOTES = 4;
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,9 +23,7 @@ export default async function CadernoPage({
 }: Props) {
   const { id, cadernoId } = await params;
   const { estado, busca: buscaParam } = await searchParams;
-  const busca = typeof buscaParam === "string"
-    ? buscaParam.trim().slice(0, 80)
-    : "";
+  const busca = lerBusca(buscaParam);
 
   if (!uuidPattern.test(id) || !uuidPattern.test(cadernoId)) {
     notFound();
@@ -83,79 +65,18 @@ export default async function CadernoPage({
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
 
-  let resultadosBusca: ResultadoBusca[] = [];
-  let buscaLimitada = false;
-  let erroBusca = false;
   const capitulosPorId = new Map(
     (capitulos ?? []).map((capitulo) => [capitulo.id, capitulo.title])
   );
-
-  if (busca && !capitulosError && capitulos?.length) {
-    const termoSeguro = busca.replace(/[\\%_]/g, "\\$&");
-    const idsCapitulos = capitulos.map((capitulo) => capitulo.id);
-    const porTitulo = await supabase
-      .from("pages")
-      .select("id, title, chapter_id")
-      .eq("user_id", user.id)
-      .in("chapter_id", idsCapitulos)
-      .ilike("title", `%${termoSeguro}%`)
-      .order("updated_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(LIMITE_TITULO);
-
-    erroBusca = Boolean(porTitulo.error);
-    buscaLimitada = porTitulo.data?.length === LIMITE_TITULO;
-
-    const encontrados = new Map<string, ResultadoBusca>();
-    for (const pagina of porTitulo.data ?? []) {
-      encontrados.set(pagina.id, { ...pagina, trecho: null });
-    }
-
-    // O banco indica as páginas candidatas; a confirmação usa só o texto visível,
-    // porque o Documento V2 também guarda nomes de formatação no conteúdo.
-    const partes = partesDaBusca(busca);
-    let confirmadas = 0;
-
-    for (let lote = 0; partes.length && !erroBusca; lote++) {
-      if (lote === MAXIMO_LOTES || confirmadas >= LIMITE_CONTEUDO) {
-        buscaLimitada = true;
-        break;
-      }
-
-      let consulta = supabase
-        .from("pages")
-        .select("id, title, chapter_id, content")
-        .eq("user_id", user.id)
-        .in("chapter_id", idsCapitulos);
-
-      for (const parte of partes) {
-        const parteSegura = parte.replace(/[%_]/g, "\\$&");
-        consulta = consulta.ilike("content", `%${parteSegura}%`);
-      }
-
-      const { data, error } = await consulta
-        .order("updated_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(lote * LOTE_CONTEUDO, (lote + 1) * LOTE_CONTEUDO - 1);
-
-      if (error) {
-        erroBusca = true;
-        break;
-      }
-
-      for (const { content, ...pagina } of data) {
-        const trecho = extrairTrecho(extrairTexto(content), busca);
-        if (!trecho) continue;
-
-        confirmadas++;
-        encontrados.set(pagina.id, { ...pagina, trecho });
-      }
-
-      if (data.length < LOTE_CONTEUDO) break;
-    }
-
-    resultadosBusca = [...encontrados.values()];
-  }
+  const encontradas =
+    busca && capitulos?.length
+      ? await buscarPaginas(
+          supabase,
+          user.id,
+          busca,
+          capitulos.map((capitulo) => capitulo.id)
+        )
+      : { resultados: [], limitada: false, erro: Boolean(capitulosError) };
 
   return (
     <div className="portal-dashboard arcana-library arcana-workspace">
@@ -207,38 +128,17 @@ export default async function CadernoPage({
         </form>
 
         {busca && (
-          <div className="arcana-search-results" role="status">
-            <h3>Resultados da busca</h3>
-            {capitulosError || erroBusca ? (
-              <p className="auth-error">Não foi possível buscar as páginas.</p>
-            ) : resultadosBusca.length ? (
-              <>
-                <p>
-                  {resultadosBusca.length} resultado(s) exibido(s).
-                  {buscaLimitada && " Pode haver outros; refine a busca para localizá-los."}
-                </p>
-                <ul className="arcana-search-result-list">
-                  {resultadosBusca.map((resultado) => (
-                    <li key={resultado.id}>
-                      <Link href={`/grimorios/${id}/cadernos/${cadernoId}/capitulos/${resultado.chapter_id}/paginas/${resultado.id}`}>
-                        {resultado.title}
-                      </Link>
-                      <span>Capítulo: {capitulosPorId.get(resultado.chapter_id) ?? "Sem título"}</span>
-                      {resultado.trecho && (
-                        <p className="arcana-search-excerpt">
-                          {resultado.trecho.antes}
-                          <mark>{resultado.trecho.termo}</mark>
-                          {resultado.trecho.depois}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <p>Nenhuma página encontrada com este título ou conteúdo.</p>
-            )}
-          </div>
+          <ResultadosBusca
+            itens={encontradas.resultados.map((pagina) => ({
+              id: pagina.id,
+              titulo: pagina.title,
+              local: `Capítulo: ${capitulosPorId.get(pagina.chapter_id) ?? "Sem título"}`,
+              href: `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${pagina.chapter_id}/paginas/${pagina.id}`,
+              trecho: pagina.trecho,
+            }))}
+            limitada={encontradas.limitada}
+            erro={encontradas.erro}
+          />
         )}
       </section>
 

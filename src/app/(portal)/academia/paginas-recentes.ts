@@ -1,12 +1,14 @@
 import type { createClient } from "../../../lib/supabase/server";
+import {
+  localizarPaginas,
+  type LocalPagina,
+} from "../grimorios/localizar-paginas";
 
 type Cliente = Awaited<ReturnType<typeof createClient>>;
 
-export type PaginaRecente = {
+export type PaginaRecente = LocalPagina & {
   id: string;
   titulo: string;
-  local: string;
-  href: string;
 };
 
 const LIMITE = 6;
@@ -16,7 +18,7 @@ export async function listarPaginasRecentes(
   supabase: Cliente,
   userId: string
 ): Promise<PaginaRecente[] | null> {
-  const paginas = await supabase
+  const { data, error } = await supabase
     .from("pages")
     .select("id, title, chapter_id")
     .eq("user_id", userId)
@@ -24,41 +26,13 @@ export async function listarPaginasRecentes(
     .order("id", { ascending: false })
     .limit(LIMITE);
 
-  if (paginas.error) return null;
-  if (!paginas.data.length) return [];
+  if (error) return null;
 
-  const capitulos = await supabase
-    .from("chapters")
-    .select("id, title, notebook_id")
-    .eq("user_id", userId)
-    .in("id", [...new Set(paginas.data.map((p) => p.chapter_id))]);
+  const locais = await localizarPaginas(supabase, userId, data);
+  if (!locais) return null;
 
-  if (capitulos.error) return null;
-
-  const cadernos = await supabase
-    .from("notebooks")
-    .select("id, title, grimoire_id")
-    .eq("user_id", userId)
-    .in("id", [...new Set(capitulos.data.map((c) => c.notebook_id))]);
-
-  if (cadernos.error) return null;
-
-  return paginas.data.flatMap((pagina) => {
-    const capitulo = capitulos.data.find((c) => c.id === pagina.chapter_id);
-    const caderno = cadernos.data.find((c) => c.id === capitulo?.notebook_id);
-
-    // Movida ou removida entre as consultas.
-    if (!capitulo || !caderno) return [];
-
-    return [
-      {
-        id: pagina.id as string,
-        titulo: pagina.title as string,
-        local: `${caderno.title} › ${capitulo.title}`,
-        href:
-          `/grimorios/${caderno.grimoire_id}/cadernos/${caderno.id}` +
-          `/capitulos/${capitulo.id}/paginas/${pagina.id}`,
-      },
-    ];
+  return data.flatMap((pagina) => {
+    const local = locais.get(pagina.id);
+    return local ? [{ id: pagina.id, titulo: pagina.title, ...local }] : [];
   });
 }
