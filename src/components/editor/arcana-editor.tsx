@@ -26,6 +26,7 @@ import { lerDocumento } from "../../lib/editor/document-format";
 type Props = {
   conteudoInicial: string;
   bloqueado: boolean;
+  insercaoBloqueada: boolean;
   iniciarInsercaoImagem: () => (() => void) | null;
   aoAlterar: (documento: JSONContent) => void;
 };
@@ -62,6 +63,7 @@ function ArcanaEditorInterno({
   conteudoInicial,
   aoAlterar,
   bloqueado,
+  insercaoBloqueada,
   iniciarInsercaoImagem,
   registroImagens,
 }: PropsInternas) {
@@ -130,7 +132,7 @@ function ArcanaEditorInterno({
   });
 
   // setEditable nao gera transacao: sem esta renderizacao, a barra e o
-  // controle de imagens continuariam desabilitados apos o salvamento.
+  // controle de imagens continuariam desabilitados apos a recuperacao.
   const [, setEditavel] = useState(!bloqueado);
 
   useEffect(() => {
@@ -166,7 +168,7 @@ function ArcanaEditorInterno({
       <EditorImageControls
         editor={editor}
         registro={registroImagens}
-        bloqueado={bloqueado}
+        bloqueado={insercaoBloqueada}
         iniciarInsercaoImagem={iniciarInsercaoImagem}
       />
       <EditorContent editor={editor} />

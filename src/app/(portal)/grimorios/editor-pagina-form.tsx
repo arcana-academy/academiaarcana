@@ -268,7 +268,7 @@ function EditorPaginaFormInterno({
   }
 
   function desfazer() {
-    if (salvandoRef.current || recuperandoRef.current) return;
+    if (recuperandoRef.current) return;
     setHistorico((atual) => {
       if (atual.passado.length === 0) return atual;
 
@@ -281,7 +281,7 @@ function EditorPaginaFormInterno({
   }
 
   function refazer() {
-    if (salvandoRef.current || recuperandoRef.current) return;
+    if (recuperandoRef.current) return;
     setHistorico((atual) => {
       if (atual.futuro.length === 0) return atual;
 
@@ -297,6 +297,10 @@ function EditorPaginaFormInterno({
   const [progressoImagens, setProgressoImagens] = useState("");
 
   const salvandoRef = useRef(false);
+
+  // AA-ET17.12D.7A.4.10
+  // Ctrl + S durante um envio: salvar de novo quando ele terminar.
+  const salvarEmSeguidaRef = useRef(false);
 
   // Ultimo envio cujo resultado nao chegou ao navegador.
   const envioNaoConfirmadoRef = useRef<FormData | null>(null);
@@ -505,7 +509,7 @@ function EditorPaginaFormInterno({
   }
 
   function atualizarDocumentoVisual(documento: JSONContent) {
-    if (salvandoRef.current || recuperandoRef.current) return;
+    if (recuperandoRef.current) return;
     const resultado = prepararConteudoVisual(
       documento,
       conteudoVisualInicial
@@ -553,9 +557,14 @@ function EditorPaginaFormInterno({
     function aoPressionar(evento: KeyboardEvent) {
       if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === "s") {
         evento.preventDefault();
+
+        if (salvandoRef.current) {
+          salvarEmSeguidaRef.current = true;
+          return;
+        }
+
         if (
           !inserindoImagemRef.current &&
-          !salvandoRef.current &&
           !recuperandoRef.current &&
           !persistenciaBloqueada
         ) {
@@ -568,6 +577,16 @@ function EditorPaginaFormInterno({
   }, [salvando, persistenciaBloqueada]);
 
   useEffect(() => {
+    if (salvando || !salvarEmSeguidaRef.current) return;
+
+    salvarEmSeguidaRef.current = false;
+
+    if (alterado && !erroSalvamento && !persistenciaBloqueada) {
+      formRef.current?.requestSubmit();
+    }
+  }, [salvando, alterado, erroSalvamento, persistenciaBloqueada]);
+
+  useEffect(() => {
     if (!alterado && !salvando && !inserindoImagem) return;
     function avisarSaida(evento: BeforeUnloadEvent) {
       evento.preventDefault();
@@ -578,7 +597,7 @@ function EditorPaginaFormInterno({
   }, [alterado, salvando, inserindoImagem]);
 
   function atalhosHistorico(evento: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (salvandoRef.current || recuperandoRef.current || evento.nativeEvent.isComposing) return;
+    if (recuperandoRef.current || evento.nativeEvent.isComposing) return;
 
     if (!evento.ctrlKey && !evento.metaKey) return;
     if (evento.altKey) return;
@@ -600,7 +619,7 @@ function EditorPaginaFormInterno({
   }
 
   function alternarTarefa(indice: number) {
-    if (salvandoRef.current || recuperandoRef.current) return;
+    if (recuperandoRef.current) return;
 
     setConteudo((atual) => {
       const partes = atual.split(/(\r\n|\n)/);
@@ -623,7 +642,7 @@ function EditorPaginaFormInterno({
 
   function aplicarFormato(formato: Formato) {
     const campo = textoRef.current;
-    if (!campo || salvandoRef.current || recuperandoRef.current) return;
+    if (!campo || recuperandoRef.current) return;
     const inicio = campo.selectionStart;
     const fim = campo.selectionEnd;
     let proximo = "";
@@ -784,7 +803,10 @@ function EditorPaginaFormInterno({
           envioNaoConfirmadoRef.current = null;
 
           if (resultado.ok === true) {
-            setTitulo(resultado.titulo);
+            // O titulo pode ter mudado enquanto o envio ocorria.
+            setTitulo((atual) =>
+              atual === titulo ? resultado.titulo : atual
+            );
             setTituloSalvo(resultado.titulo);
             setConteudoSalvo(conteudo);
             setVersaoAtual(resultado.versao);
@@ -873,10 +895,10 @@ function EditorPaginaFormInterno({
         name="title"
         value={titulo}
         onChange={(evento) => {
-          if (salvandoRef.current || recuperandoRef.current) return;
+          if (recuperandoRef.current) return;
           setTitulo(evento.target.value);
         }}
-        readOnly={salvando || recuperando || documentoProtegido}
+        readOnly={recuperando || documentoProtegido}
         minLength={1}
         maxLength={160}
         required
@@ -999,7 +1021,7 @@ function EditorPaginaFormInterno({
           />
 
           <fieldset
-            disabled={salvando || recuperando}
+            disabled={recuperando}
             style={{
               border: 0,
               padding: 0,
@@ -1011,7 +1033,8 @@ function EditorPaginaFormInterno({
               key={revisaoEditor}
               conteudoInicial={conteudoVisualInicial}
               aoAlterar={atualizarDocumentoVisual}
-              bloqueado={salvando || recuperando}
+              bloqueado={recuperando}
+              insercaoBloqueada={salvando || recuperando}
               iniciarInsercaoImagem={iniciarInsercaoImagem}
             />
           </fieldset>
@@ -1022,7 +1045,7 @@ function EditorPaginaFormInterno({
         <button
           type="button"
           onClick={desfazer}
-          disabled={salvando || recuperando || historico.passado.length === 0}
+          disabled={recuperando || historico.passado.length === 0}
           title="Ctrl + Z"
         >
           Desfazer
@@ -1030,42 +1053,42 @@ function EditorPaginaFormInterno({
         <button
           type="button"
           onClick={refazer}
-          disabled={salvando || recuperando || historico.futuro.length === 0}
+          disabled={recuperando || historico.futuro.length === 0}
           title="Ctrl + Y"
         >
           Refazer
         </button>
-        <button type="button" onClick={() => aplicarFormato("titulo")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("titulo")} disabled={recuperando}>
           Título
         </button>
-        <button type="button" onClick={() => aplicarFormato("negrito")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("negrito")} disabled={recuperando}>
           Negrito
         </button>
-        <button type="button" onClick={() => aplicarFormato("italico")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("italico")} disabled={recuperando}>
           Itálico
         </button>
-        <button type="button" onClick={() => aplicarFormato("sublinhado")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("sublinhado")} disabled={recuperando}>
           Sublinhado
         </button>
-        <button type="button" onClick={() => aplicarFormato("tachado")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("tachado")} disabled={recuperando}>
           Tachado
         </button>
-        <button type="button" onClick={() => aplicarFormato("destaque")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("destaque")} disabled={recuperando}>
           Marca-texto
         </button>
-        <button type="button" onClick={() => aplicarFormato("subtitulo")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("subtitulo")} disabled={recuperando}>
           Subtítulo
         </button>
-        <button type="button" onClick={() => aplicarFormato("numerada")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("numerada")} disabled={recuperando}>
           Lista numerada
         </button>
-        <button type="button" onClick={() => aplicarFormato("citacao")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("citacao")} disabled={recuperando}>
           Citação
         </button>
-        <button type="button" onClick={() => aplicarFormato("separador")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("separador")} disabled={recuperando}>
           Separador
         </button>
-        <button type="button" onClick={() => aplicarFormato("codigo")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("codigo")} disabled={recuperando}>
           Código
         </button>
         <button
@@ -1074,11 +1097,11 @@ function EditorPaginaFormInterno({
             aplicarFormato("checklist");
             setMostrarPrevia(true);
           }}
-          disabled={salvando || recuperando}
+          disabled={recuperando}
         >
           Checklist
         </button>
-        <button type="button" onClick={() => aplicarFormato("lista")} disabled={salvando || recuperando}>
+        <button type="button" onClick={() => aplicarFormato("lista")} disabled={recuperando}>
           Lista
         </button>
         <button
@@ -1097,11 +1120,11 @@ function EditorPaginaFormInterno({
         name="content"
         value={conteudo}
         onChange={(evento) => {
-          if (salvandoRef.current || recuperandoRef.current) return;
+          if (recuperandoRef.current) return;
           setConteudo(evento.target.value);
         }}
         onKeyDown={atalhosHistorico}
-        readOnly={salvando || recuperando}
+        readOnly={recuperando}
         rows={18}
         maxLength={1000000}
         placeholder="Escreva suas anotações aqui..."
@@ -1116,7 +1139,7 @@ function EditorPaginaFormInterno({
           <Previa
             conteudo={conteudo.slice(0, 20000)}
             aoAlternarTarefa={alternarTarefa}
-            bloqueado={salvando || recuperando}
+            bloqueado={recuperando}
           />
         </section>
       )}

@@ -51,5 +51,15 @@ await teste("04 - formulario nao depende de Server Action", async () => {
   assert.doesNotMatch(form, /workspace-actions/);
 });
 
-assert.equal(total, 4);
-console.log("PAGE_SEND_TESTS=4/4");
+await teste("05 - a escrita continua ativa durante o envio", async () => {
+  const form = await readFile(
+    new URL("../src/app/(portal)/grimorios/editor-pagina-form.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(form, /<fieldset\s+disabled=\{recuperando\}/);
+  assert.match(form, /\sbloqueado=\{recuperando\}\s+insercaoBloqueada=\{salvando \|\| recuperando\}/);
+  assert.doesNotMatch(form, /readOnly=\{salvando/);
+});
+
+assert.equal(total, 5);
+console.log("PAGE_SEND_TESTS=5/5");
