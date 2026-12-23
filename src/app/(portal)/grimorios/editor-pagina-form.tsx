@@ -24,7 +24,11 @@ import { verificarPersistenciaImagens } from "../../../lib/editor/image-persiste
 import ArcanaEditor from "../../../components/editor/arcana-editor";
 import {
   ProvedorImagensArcana,
+  useArmazenamentoImagens,
+  useRegistroImagensArcana,
 } from "../../../components/editor/image-context";
+import { listarImagensConteudo } from "../../../lib/editor/image-storage";
+import { enviarImagem } from "../../../lib/editor/image-upload";
 import type { JSONContent } from "@tiptap/core";
 import {
   validarDocumento,
@@ -39,6 +43,7 @@ type Props = {
   initialTitle: string;
   initialContent: string;
   initialUpdatedAt: string;
+  imagensArmazenadas: string[];
 };
 
 type Formato = "titulo" | "negrito" | "italico" | "lista" | "sublinhado" | "tachado" | "destaque" | "subtitulo" | "numerada" | "citacao" | "separador" | "codigo" | "checklist";
@@ -170,7 +175,11 @@ function Previa({
 
 export default function EditorPaginaForm(props: Props) {
   return (
-    <ProvedorImagensArcana key={props.pageId}>
+    <ProvedorImagensArcana
+      key={props.pageId}
+      paginaId={props.pageId}
+      imagensArmazenadas={props.imagensArmazenadas}
+    >
       <EditorPaginaFormInterno {...props} />
     </ProvedorImagensArcana>
   );
@@ -214,8 +223,23 @@ function EditorPaginaFormInterno({
   const modoTextualPermitido =
     podeEditarTextualmente(conteudo);
 
+  const registroImagens = useRegistroImagensArcana();
+  const { armazenadas, confirmarArmazenada } =
+    useArmazenamentoImagens();
+
+  // Imagens novas, com arquivo nesta sessao, sao enviadas ao salvar.
+  // Somente referencias sem arquivo algum bloqueiam o salvamento.
+  const imagensNovas = listarImagensConteudo(conteudo).filter(
+    (id) => !armazenadas.has(id) && registroImagens?.possui(id)
+  );
+
+  const imagensDisponiveis = new Set([
+    ...armazenadas,
+    ...imagensNovas,
+  ]);
+
   const persistenciaImagens =
-    verificarPersistenciaImagens(conteudo);
+    verificarPersistenciaImagens(conteudo, imagensDisponiveis);
 
   const imagensPendentes =
     persistenciaImagens.permitido === false &&
@@ -269,6 +293,8 @@ function EditorPaginaFormInterno({
     });
   }
   const [salvando, setSalvando] = useState(false);
+
+  const [progressoImagens, setProgressoImagens] = useState("");
 
   const salvandoRef = useRef(false);
 
@@ -681,13 +707,13 @@ function EditorPaginaFormInterno({
         }
 
         const verificacao =
-          verificarPersistenciaImagens(conteudo);
+          verificarPersistenciaImagens(conteudo, imagensDisponiveis);
 
         if (verificacao.permitido === false) {
           setErroSalvamento(true);
           setMensagemSalvamento(
             verificacao.motivo === "imagens-pendentes"
-              ? "Existem imagens pendentes de armazenamento. " +
+              ? "Existem imagens sem arquivo nesta pagina. " +
                 "Suas alteracoes continuam abertas."
               : "Documento invalido para salvamento."
           );
@@ -706,6 +732,35 @@ function EditorPaginaFormInterno({
         setErroSalvamento(false);
 
         try {
+          for (const [indice, id] of imagensNovas.entries()) {
+            setProgressoImagens(
+              `Guardando imagem ${indice + 1} de ${imagensNovas.length}...`
+            );
+
+            const imagem = registroImagens?.obter(id);
+
+            try {
+              if (!imagem) {
+                throw new Error("O arquivo de uma imagem não está disponível.");
+              }
+
+              await enviarImagem(pageId, imagem);
+            } catch (falha) {
+              setErroSalvamento(true);
+              setMensagemSalvamento(
+                (falha instanceof Error
+                  ? falha.message
+                  : "Não foi possível guardar uma imagem.") +
+                " A página não foi salva e suas alterações continuam abertas."
+              );
+              return;
+            }
+
+            confirmarArmazenada(id);
+          }
+
+          setProgressoImagens("");
+
           const resultado = await salvarPagina(dados);
 
           if (resultado.ok === true) {
@@ -777,6 +832,7 @@ function EditorPaginaFormInterno({
         } finally {
           salvandoRef.current = false;
           setSalvando(false);
+          setProgressoImagens("");
         }
       }}
     >
@@ -809,9 +865,9 @@ function EditorPaginaFormInterno({
         <label htmlFor="arcana-conteudo">Conteúdo</label>
         <span className="arcana-editor-status" role="status" aria-live="polite">
           {salvando
-            ? "Salvando..."
+            ? progressoImagens || "Salvando..."
             : imagensPendentes
-              ? "Imagens pendentes de armazenamento"
+              ? "Imagens sem arquivo nesta página"
               : persistenciaBloqueada
                 ? "Salvamento bloqueado"
                 : alterado
@@ -875,20 +931,17 @@ function EditorPaginaFormInterno({
           role="status"
           aria-live="polite"
         >
-          <strong>Imagens pendentes de armazenamento.</strong>
+          <strong>Há imagens sem arquivo nesta página.</strong>
           <p>
-            Voce pode continuar editando suas anotacoes.
-            O salvamento esta temporariamente bloqueado
-            enquanto houver referencias de imagens pendentes.
+            Isso acontece, por exemplo, quando uma imagem é
+            copiada de outra página. Remova a imagem indicada
+            como indisponível e insira o arquivo novamente
+            para liberar o salvamento.
           </p>
           <p>
-            A exportacao atual preserva o texto e as
-            referencias das imagens, mas nao inclui
+            Você pode continuar editando. A exportação preserva
+            o texto e as referências das imagens, mas não inclui
             os arquivos originais.
-          </p>
-          <p>
-            Nao feche esta pagina sem preservar seus
-            arquivos e suas anotacoes.
           </p>
         </div>
       )}
@@ -1114,7 +1167,7 @@ function EditorPaginaFormInterno({
           disabled={inserindoImagem || salvando || recuperando || Boolean(erroVisual)}
           title="Exportar uma copia do documento atual"
         >
-          {imagensPendentes
+          {listarImagensConteudo(conteudo).length > 0
             ? "Exportar texto e referencias"
             : "Exportar copia de seguranca"}
         </button>
@@ -1139,7 +1192,7 @@ function EditorPaginaFormInterno({
           {salvando
             ? "Salvando..."
             : imagensPendentes
-              ? "Imagens pendentes"
+              ? "Imagens sem arquivo"
               : persistenciaBloqueada
                 ? "Salvamento bloqueado"
                 : "Salvar página"}

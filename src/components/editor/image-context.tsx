@@ -2,8 +2,10 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -14,6 +16,15 @@ import {
 
 const ContextoImagensArcana =
   createContext<RegistroLocalImagens | null>(null);
+
+type ArmazenamentoImagens = {
+  paginaId: string;
+  armazenadas: ReadonlySet<string>;
+  confirmarArmazenada: (id: string) => void;
+};
+
+const ContextoArmazenamentoImagens =
+  createContext<ArmazenamentoImagens | null>(null);
 
 const identidadesRegistro =
   new WeakMap<RegistroLocalImagens, string>();
@@ -33,12 +44,30 @@ export function obterIdentidadeRegistro(
 }
 
 type Props = {
+  paginaId: string;
+  imagensArmazenadas: readonly string[];
   children: ReactNode;
 };
 
 export function ProvedorImagensArcana({
+  paginaId,
+  imagensArmazenadas,
   children,
 }: Props) {
+  const [armazenadas, setArmazenadas] =
+    useState<ReadonlySet<string>>(
+      () => new Set(imagensArmazenadas)
+    );
+
+  const confirmarArmazenada = useCallback((id: string) => {
+    setArmazenadas((atuais) => new Set(atuais).add(id));
+  }, []);
+
+  const armazenamento = useMemo(
+    () => ({ paginaId, armazenadas, confirmarArmazenada }),
+    [paginaId, armazenadas, confirmarArmazenada]
+  );
+
   const [registro, setRegistro] =
     useState<RegistroLocalImagens | null>(null);
 
@@ -67,7 +96,11 @@ export function ProvedorImagensArcana({
     <ContextoImagensArcana.Provider
       value={registro}
     >
-      {children}
+      <ContextoArmazenamentoImagens.Provider
+        value={armazenamento}
+      >
+        {children}
+      </ContextoArmazenamentoImagens.Provider>
     </ContextoImagensArcana.Provider>
   );
 }
@@ -75,4 +108,14 @@ export function ProvedorImagensArcana({
 export function useRegistroImagensArcana():
   RegistroLocalImagens | null {
   return useContext(ContextoImagensArcana);
+}
+
+export function useArmazenamentoImagens(): ArmazenamentoImagens {
+  const armazenamento = useContext(ContextoArmazenamentoImagens);
+
+  if (!armazenamento) {
+    throw new Error("Armazenamento de imagens indisponivel.");
+  }
+
+  return armazenamento;
 }

@@ -7,11 +7,14 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 import {
+  useArmazenamentoImagens,
   useRegistroImagensArcana,
 } from "./image-context";
+
+import { enderecoImagem } from "../../lib/editor/image-storage";
 
 import {
   verificarAtributosImagem,
@@ -59,6 +62,8 @@ export default function ArcanaImageNodeView({
   deleteNode,
 }: NodeViewProps) {
   const registro = useRegistroImagensArcana();
+  const { paginaId, armazenadas } = useArmazenamentoImagens();
+  const [falhaCarregamento, setFalhaCarregamento] = useState(false);
 
   const atributos = obterAtributos(node.attrs);
 
@@ -80,13 +85,22 @@ export default function ArcanaImageNodeView({
       ? registro.obter(atributos.imageId)
       : undefined;
 
-  const disponivel =
+  const local =
     imagem !== undefined &&
     imagem.metadados.largura ===
       atributos.originalWidth &&
     imagem.metadados.altura ===
       atributos.originalHeight &&
     imagem.urlTemporaria.startsWith("blob:");
+
+  const armazenada = armazenadas.has(atributos.imageId);
+
+  const endereco =
+    local && imagem
+      ? imagem.urlTemporaria
+      : armazenada && !falhaCarregamento
+        ? enderecoImagem(paginaId, atributos.imageId)
+        : null;
 
   return (
     <NodeViewWrapper
@@ -103,11 +117,12 @@ export default function ArcanaImageNodeView({
         className="arcana-image-figure"
         style={obterEstilo(atributos)}
       >
-        {disponivel && imagem ? (
+        {endereco ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             className="arcana-image-preview"
-            src={imagem.urlTemporaria}
+            src={endereco}
+            onError={() => setFalhaCarregamento(true)}
             alt={atributos.alt}
             width={atributos.originalWidth}
             height={atributos.originalHeight}
@@ -142,7 +157,9 @@ export default function ArcanaImageNodeView({
               textAlign: "center",
             }}
           >
-            Arquivo de imagem indisponível nesta sessão.
+            {armazenada
+              ? "Não foi possível carregar a imagem. Recarregue a página para tentar novamente."
+              : "Arquivo de imagem indisponível nesta página."}
           </div>
         )}
 
@@ -159,18 +176,20 @@ export default function ArcanaImageNodeView({
           </figcaption>
         )}
 
-        <div
-          className="arcana-image-local-status"
-          style={{
-            marginTop: "6px",
-            fontSize: "12px",
-            textAlign: "center",
-          }}
-        >
-          {disponivel
-            ? "Imagem local - armazenamento pendente"
-            : "Referência preservada - arquivo indisponível"}
-        </div>
+        {!armazenada && (
+          <div
+            className="arcana-image-local-status"
+            style={{
+              marginTop: "6px",
+              fontSize: "12px",
+              textAlign: "center",
+            }}
+          >
+            {local
+              ? "Imagem nova: será guardada ao salvar a página"
+              : "Referência preservada - arquivo indisponível"}
+          </div>
+        )}
       </figure>
 
       {selected && (

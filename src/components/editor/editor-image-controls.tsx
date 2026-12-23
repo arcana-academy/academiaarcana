@@ -264,7 +264,7 @@ export default function EditorImageControls({
         setErro(false);
 
         setMensagem(
-          "Imagem inserida localmente. Armazenamento pendente."
+          "Imagem inserida. Ela será guardada ao salvar a página."
         );
       }
     } catch (falha) {

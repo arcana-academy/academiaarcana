@@ -4,6 +4,7 @@ import {
   lerDocumento,
   possuiFormatoArcana,
 } from "./document-format";
+import { listarImagensDocumento } from "./image-storage";
 
 export type ResultadoPersistenciaImagem =
   | { permitido: true }
@@ -33,7 +34,8 @@ export function possuiImagensDocumento(
 }
 
 export function verificarPersistenciaImagens(
-  conteudo: unknown
+  conteudo: unknown,
+  armazenadas: ReadonlySet<string> = new Set()
 ): ResultadoPersistenciaImagem {
   if (typeof conteudo !== "string") {
     return {
@@ -64,7 +66,14 @@ export function verificarPersistenciaImagens(
     };
   }
 
-  if (possuiImagensDocumento(resultado.documento)) {
+  // Toda imagem do documento precisa ter um arquivo confirmado.
+  const possuiPendentes =
+    possuiImagensDocumento(resultado.documento) &&
+    listarImagensDocumento(resultado.documento).some(
+      (id) => !armazenadas.has(id)
+    );
+
+  if (possuiPendentes) {
     return {
       permitido: false,
       motivo: "imagens-pendentes",

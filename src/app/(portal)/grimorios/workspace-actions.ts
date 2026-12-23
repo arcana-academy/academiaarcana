@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
 import { validarConteudoSalvamento } from "../../../lib/editor/save-validation";
 import { verificarPersistenciaImagens } from "../../../lib/editor/image-persistence-guard";
+import { listarImagensConteudo } from "../../../lib/editor/image-storage";
+import { listarImagensArmazenadas } from "../../../lib/editor/image-storage-server";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -224,10 +226,26 @@ export async function salvarPagina(formData: FormData) {
       return { ok: false, estado: "invalido" } as const;
     }
 
-    // AA-ET17.12D.3C.2
-    // Impede referencias sem armazenamento autorizado.
+    // AA-ET17.12D.3C.2 e AA-ET17.12D.7A.4.8
+    // Impede referencias sem arquivo guardado nesta pagina.
+    let armazenadas: ReadonlySet<string> = new Set();
+
+    if (listarImagensConteudo(contentValue).length > 0) {
+      const consulta = await listarImagensArmazenadas(
+        supabase,
+        user.id,
+        pageId.toLowerCase()
+      );
+
+      if (!consulta) {
+        return { ok: false, estado: "erro" } as const;
+      }
+
+      armazenadas = consulta;
+    }
+
     const persistenciaImagens =
-      verificarPersistenciaImagens(contentValue);
+      verificarPersistenciaImagens(contentValue, armazenadas);
 
     if (persistenciaImagens.permitido === false) {
       return {
