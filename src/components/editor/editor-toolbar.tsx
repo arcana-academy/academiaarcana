@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import EditorColorControls from "./editor-color-controls";
 import EditorTypographyControls from "./editor-typography-controls";
 import EditorTableControls from "./editor-table-controls";
+import EditorLocalizar from "./editor-localizar";
 
 type Props = {
   editor: Editor;
@@ -371,6 +372,7 @@ export default function EditorToolbar({ editor }: Props) {
       {renderizarGrupo("Alinhamento de texto", alinhamentos)}
       {renderizarGrupo("Listas", listas)}
       {renderizarGrupo("Blocos e formatação", blocos)}
+      <EditorLocalizar editor={editor} />
     </div>
   );
 }
