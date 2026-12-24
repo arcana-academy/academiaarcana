@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import ArcanaBreadcrumbs from "../../../../../../breadcrumbs";
 import BotaoImprimir from "../../../../../../botao-imprimir";
-import { carregarSequencia } from "../../../../../../sequencia-paginas";
+import {
+  carregarSequencia,
+  carregarSequenciaCapitulos,
+} from "../../../../../../sequencia-paginas";
 import LeitorPagina from "../../../../../../../../../components/editor/leitor-pagina";
 import { listarImagensConteudo } from "../../../../../../../../../lib/editor/image-storage";
 import { listarImagensArmazenadas } from "../../../../../../../../../lib/editor/image-storage-server";
@@ -62,7 +65,10 @@ export default async function LerCapitulo({ params, searchParams }: Props) {
 
   if (!caderno || !capitulo) notFound();
 
-  const sequencia = await carregarSequencia(supabase, user.id, capituloId);
+  const [sequencia, capitulos] = await Promise.all([
+    carregarSequencia(supabase, user.id, capituloId),
+    carregarSequenciaCapitulos(supabase, user.id, cadernoId),
+  ]);
 
   if (!sequencia) throw new Error("Não foi possível carregar as páginas.");
 
@@ -97,8 +103,12 @@ export default async function LerCapitulo({ params, searchParams }: Props) {
     )
   );
 
-  const base =
-    `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capituloId}`;
+  const urlCapitulos = `/grimorios/${id}/cadernos/${cadernoId}/capitulos`;
+  const base = `${urlCapitulos}/${capituloId}`;
+  const posicao =
+    capitulos?.findIndex((item) => item.id === capituloId) ?? -1;
+  const anterior = capitulos?.[posicao - 1];
+  const proximo = posicao >= 0 ? capitulos?.[posicao + 1] : undefined;
 
   return (
     <div className="portal-dashboard arcana-library arcana-leitura">
@@ -175,6 +185,40 @@ export default async function LerCapitulo({ params, searchParams }: Props) {
           )}
           {parte < partes && (
             <a href={`${base}/ler?parte=${parte + 1}`}>Próxima parte →</a>
+          )}
+        </nav>
+      )}
+
+      {(anterior || proximo) && (
+        <nav
+          className="arcana-page-sequence arcana-leitura-controle"
+          aria-label="Navegação entre capítulos na ordem do caderno"
+        >
+          {anterior ? (
+            <a
+              href={`${urlCapitulos}/${anterior.id}/ler`}
+              className="arcana-page-sequence-link"
+            >
+              <span>← Capítulo anterior</span>
+              <strong>{anterior.title}</strong>
+            </a>
+          ) : (
+            <span className="arcana-page-sequence-empty">
+              Primeiro capítulo do caderno
+            </span>
+          )}
+          {proximo ? (
+            <a
+              href={`${urlCapitulos}/${proximo.id}/ler`}
+              className="arcana-page-sequence-link"
+            >
+              <span>Próximo capítulo →</span>
+              <strong>{proximo.title}</strong>
+            </a>
+          ) : (
+            <span className="arcana-page-sequence-empty">
+              Último capítulo do caderno
+            </span>
           )}
         </nav>
       )}

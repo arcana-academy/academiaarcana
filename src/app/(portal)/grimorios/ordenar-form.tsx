@@ -3,16 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { moverItem } from "../../../lib/ordem-paginas";
 import BotaoEnvio from "./botao-envio";
-import type { PaginaDaSequencia } from "./sequencia-paginas";
+import type { ItemDaSequencia } from "./sequencia-paginas";
 
 type Props = {
   action: (formData: FormData) => Promise<void>;
   campos: Record<string, string>;
-  paginas: PaginaDaSequencia[];
+  itens: ItemDaSequencia[];
 };
 
-export default function OrdenarForm({ action, campos, paginas }: Props) {
-  const [ordem, setOrdem] = useState(paginas);
+export default function OrdenarForm({ action, campos, itens }: Props) {
+  const [ordem, setOrdem] = useState(itens);
   const [aviso, setAviso] = useState("");
   const focar = useRef<HTMLButtonElement | null>(null);
 
@@ -28,7 +28,7 @@ export default function OrdenarForm({ action, campos, paginas }: Props) {
     focar.current = botao;
     setOrdem(moverItem(ordem, de, para));
     setAviso(
-      `"${ordem[de].title}" agora é a ${para + 1}ª de ${ordem.length}. Salve para guardar a ordem.`
+      `"${ordem[de].title}" agora está na posição ${para + 1} de ${ordem.length}. Salve para guardar a ordem.`
     );
   }
 
@@ -39,7 +39,7 @@ export default function OrdenarForm({ action, campos, paginas }: Props) {
       ))}
 
       <ol className="arcana-ordem-lista">
-        {ordem.map((pagina, indice) => {
+        {ordem.map((item, indice) => {
           const ultima = ordem.length - 1;
           const acoes = [
             { rotulo: "Subir", para: indice - 1, parado: indice === 0 },
@@ -49,10 +49,10 @@ export default function OrdenarForm({ action, campos, paginas }: Props) {
           ];
 
           return (
-            <li key={pagina.id}>
-              <input type="hidden" name="pagina" value={pagina.id} />
+            <li key={item.id}>
+              <input type="hidden" name="item" value={item.id} />
               <span className="arcana-ordem-titulo">
-                {indice + 1}. {pagina.title}
+                {indice + 1}. {item.title}
               </span>
               <span className="arcana-ordem-acoes">
                 {acoes.map(({ rotulo, para, parado }) => (
@@ -60,7 +60,7 @@ export default function OrdenarForm({ action, campos, paginas }: Props) {
                     key={rotulo}
                     type="button"
                     aria-disabled={parado}
-                    aria-label={`${rotulo}: ${pagina.title}`}
+                    aria-label={`${rotulo}: ${item.title}`}
                     onClick={(evento) =>
                       mover(indice, para, evento.currentTarget)
                     }

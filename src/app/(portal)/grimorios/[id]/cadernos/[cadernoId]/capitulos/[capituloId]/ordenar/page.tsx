@@ -99,7 +99,7 @@ export default async function OrdenarPaginas({ params, searchParams }: Props) {
               notebook_id: cadernoId,
               chapter_id: capituloId,
             }}
-            paginas={paginas}
+            itens={paginas}
           />
         )}
 

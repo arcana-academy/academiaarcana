@@ -1,9 +1,9 @@
-/** Máximo de páginas que a ordem manual de um capítulo guarda. */
+/** Máximo de itens que uma ordem manual guarda. */
 export const LIMITE_ORDEM = 1000;
 
 /**
- * Coloca os itens na ordem da lista. Itens fora da lista (páginas novas ou
- * trazidas de outro capítulo) vão para o fim, na ordem em que chegaram.
+ * Coloca os itens na ordem da lista. Itens fora da lista (novos ou
+ * trazidos de outro lugar) vão para o fim, na ordem em que chegaram.
  */
 export function ordenarPelaLista<T extends { id: string }>(
   itens: readonly T[],
