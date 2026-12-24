@@ -6,14 +6,16 @@ import { useFormStatus } from "react-dom";
 export default function BotaoEnvio({
   children,
   enviando,
+  rotulo,
 }: {
   children: string;
   enviando: string;
+  rotulo?: string;
 }) {
   const { pending } = useFormStatus();
 
   return (
-    <button type="submit" disabled={pending}>
+    <button type="submit" disabled={pending} aria-label={rotulo}>
       {pending ? enviando : children}
     </button>
   );

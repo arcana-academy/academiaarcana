@@ -22,6 +22,7 @@ export async function listarPaginasRecentes(
     .from("pages")
     .select("id, title, chapter_id")
     .eq("user_id", userId)
+    .is("archived_at", null)
     .order("updated_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(LIMITE);

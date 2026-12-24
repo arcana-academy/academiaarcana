@@ -2,6 +2,8 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../lib/supabase/server";
+import { arquivarPagina } from "../../../../../arquivar-actions";
+import PaginaAcaoForm from "../../../../../pagina-acao-form";
 import { carregarSequencia } from "../../../../../sequencia-paginas";
 import { criarPagina, renomearCapitulo } from "../../../../../workspace-actions";
 
@@ -70,7 +72,8 @@ export default async function CapituloPage({
     .from("pages")
     .select("id, title, updated_at, created_at", { count: "exact" })
     .eq("chapter_id", capituloId)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .is("archived_at", null);
 
   if (busca) {
     const termoSeguro = busca.replace(/[\\%_]/g, "\\$&");
@@ -101,6 +104,13 @@ export default async function CapituloPage({
         .order(colunaOrdem, { ascending: ordem === "antigas" || ordem === "alfabetica" })
         .order("id", { ascending: false })
         .limit(100);
+
+  const { count: arquivadas } = await supabase
+    .from("pages")
+    .select("id", { count: "exact", head: true })
+    .eq("chapter_id", capituloId)
+    .eq("user_id", user.id)
+    .not("archived_at", "is", null);
 
   const base =
     `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capituloId}`;
@@ -230,6 +240,30 @@ export default async function CapituloPage({
           </p>
         )}
 
+        {estado === "pagina-arquivada" && (
+          <p role="status" className="auth-success">
+            Página arquivada. Você pode restaurá-la em &quot;Páginas
+            arquivadas&quot;.
+          </p>
+        )}
+
+        {estado === "arquivar-erro" && (
+          <p role="alert" className="auth-error">
+            Não foi possível arquivar a página.
+          </p>
+        )}
+
+        {!!arquivadas && (
+          <p>
+            <Link
+              href={`${base}/arquivadas`}
+              className="arcana-link-secundario"
+            >
+              Páginas arquivadas ({arquivadas})
+            </Link>
+          </p>
+        )}
+
         <form method="get" action={base} className="arcana-page-filter-form" role="search">
           <div className="arcana-filter-field">
             <label htmlFor="buscar-pagina-capitulo">Buscar por título</label>
@@ -290,6 +324,19 @@ export default async function CapituloPage({
                 >
                   Mover
                 </Link>
+
+                <PaginaAcaoForm
+                  action={arquivarPagina}
+                  campos={{
+                    grimoire_id: id,
+                    notebook_id: cadernoId,
+                    chapter_id: capituloId,
+                    page_id: pagina.id,
+                  }}
+                  acao="Arquivar"
+                  enviando="Arquivando..."
+                  titulo={pagina.title}
+                />
               </article>
             ))}
           </div>
