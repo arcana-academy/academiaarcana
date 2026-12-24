@@ -24,12 +24,12 @@ export function lerBusca(valor: string | string[] | undefined): string {
   return typeof valor === "string" ? valor.trim().slice(0, 80) : "";
 }
 
-/** Páginas não arquivadas da conta pelo título ou texto visível, em todos os capítulos ou só nos informados. */
+/** Páginas da conta, fora de arquivo (página e capítulo), pelo título ou texto visível, em todos os cadernos ou só no informado. */
 export async function buscarPaginas(
   supabase: Cliente,
   userId: string,
   busca: string,
-  idsCapitulos?: string[]
+  cadernoId?: string
 ): Promise<{
   resultados: ResultadoBusca[];
   limitada: boolean;
@@ -38,12 +38,13 @@ export async function buscarPaginas(
   const termoSeguro = busca.replace(/[\\%_]/g, "\\$&");
   let porTitulo = supabase
     .from("pages")
-    .select("id, title, chapter_id")
+    .select("id, title, chapter_id, chapters!inner()")
     .eq("user_id", userId)
     .is("archived_at", null)
+    .is("chapters.archived_at", null)
     .ilike("title", `%${termoSeguro}%`);
 
-  if (idsCapitulos) porTitulo = porTitulo.in("chapter_id", idsCapitulos);
+  if (cadernoId) porTitulo = porTitulo.eq("chapters.notebook_id", cadernoId);
 
   const titulos = await porTitulo
     .order("updated_at", { ascending: false })
@@ -72,11 +73,12 @@ export async function buscarPaginas(
 
     let consulta = supabase
       .from("pages")
-      .select("id, title, chapter_id, content")
+      .select("id, title, chapter_id, content, chapters!inner()")
       .eq("user_id", userId)
-      .is("archived_at", null);
+      .is("archived_at", null)
+      .is("chapters.archived_at", null);
 
-    if (idsCapitulos) consulta = consulta.in("chapter_id", idsCapitulos);
+    if (cadernoId) consulta = consulta.eq("chapters.notebook_id", cadernoId);
 
     for (const parte of partes) {
       const parteSegura = parte.replace(/[%_]/g, "\\$&");
