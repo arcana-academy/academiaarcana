@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ordenarPelaLista } from "../../../lib/ordem-paginas";
 
-export type ItemDaSequencia = { id: string; title: string };
+export type ItemDaSequencia = {
+  id: string;
+  title: string;
+  archived_at: string | null;
+};
 
 const LOTE = 1000;
 
@@ -23,7 +27,8 @@ async function carregar(
   supabase: SupabaseClient,
   userId: string,
   paiId: string,
-  origem: typeof PAGINAS | typeof CAPITULOS
+  origem: typeof PAGINAS | typeof CAPITULOS,
+  comArquivados: boolean
 ): Promise<ItemDaSequencia[] | null> {
   const { data: pai, error } = await supabase
     .from(origem.pai)
@@ -38,12 +43,15 @@ async function carregar(
 
   // O Supabase devolve no máximo 1000 linhas por consulta.
   for (;;) {
-    const { data, error: erroItens } = await supabase
+    let consulta = supabase
       .from(origem.itens)
-      .select("id, title")
+      .select("id, title, archived_at")
       .eq(origem.chave, paiId)
-      .eq("user_id", userId)
-      .is("archived_at", null)
+      .eq("user_id", userId);
+
+    if (!comArquivados) consulta = consulta.is("archived_at", null);
+
+    const { data, error: erroItens } = await consulta
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
       .range(itens.length, itens.length + LOTE - 1);
@@ -60,21 +68,23 @@ async function carregar(
 
 /**
  * Páginas não arquivadas do capítulo na ordem escolhida pela pessoa. Sem ordem manual,
- * vale a ordem de criação. Retorna null quando a consulta falha.
+ * vale a ordem de criação. comArquivados inclui também os arquivados. Retorna null quando a consulta falha.
  */
 export function carregarSequencia(
   supabase: SupabaseClient,
   userId: string,
-  capituloId: string
+  capituloId: string,
+  comArquivados = false
 ) {
-  return carregar(supabase, userId, capituloId, PAGINAS);
+  return carregar(supabase, userId, capituloId, PAGINAS, comArquivados);
 }
 
 /** O mesmo que carregarSequencia, para os capítulos não arquivados de um caderno. */
 export function carregarSequenciaCapitulos(
   supabase: SupabaseClient,
   userId: string,
-  cadernoId: string
+  cadernoId: string,
+  comArquivados = false
 ) {
-  return carregar(supabase, userId, cadernoId, CAPITULOS);
+  return carregar(supabase, userId, cadernoId, CAPITULOS, comArquivados);
 }

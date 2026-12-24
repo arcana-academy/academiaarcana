@@ -20,10 +20,12 @@ export async function listarPaginasRecentes(
 ): Promise<PaginaRecente[] | null> {
   const { data, error } = await supabase
     .from("pages")
-    .select("id, title, chapter_id, chapters!inner()")
+    .select("id, title, chapter_id, chapters!inner(notebooks!inner(grimoires!inner()))")
     .eq("user_id", userId)
     .is("archived_at", null)
     .is("chapters.archived_at", null)
+    .is("chapters.notebooks.archived_at", null)
+    .is("chapters.notebooks.grimoires.archived_at", null)
     .order("updated_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(LIMITE);

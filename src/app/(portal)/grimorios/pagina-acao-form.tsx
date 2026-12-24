@@ -6,10 +6,10 @@ type Props = {
   acao: string;
   enviando: string;
   titulo: string;
-  tipo?: "página" | "capítulo";
+  tipo?: "página" | "capítulo" | "caderno" | "grimório";
 };
 
-/** Botão de uma ação sobre uma página ou um capítulo da lista. */
+/** Botão de uma ação sobre um item da lista. */
 export default function PaginaAcaoForm({
   action,
   campos,

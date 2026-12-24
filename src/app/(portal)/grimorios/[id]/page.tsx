@@ -3,6 +3,8 @@ import ArcanaBreadcrumbs from "../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/server";
 import { editarGrimorio } from "../actions";
+import { arquivarCaderno, restaurarGrimorio } from "../arquivar-actions";
+import PaginaAcaoForm from "../pagina-acao-form";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -37,7 +39,7 @@ export default async function GrimorioPage({
   const { data: grimorio, error: grimorioError } =
     await supabase
       .from("grimoires")
-      .select("id, title, description")
+      .select("id, title, description, archived_at")
       .eq("id", id)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -56,7 +58,15 @@ export default async function GrimorioPage({
       .select("id, title, description, created_at")
       .eq("grimoire_id", id)
       .eq("user_id", user.id)
+      .is("archived_at", null)
       .order("created_at", { ascending: false });
+
+  const { count: arquivados, error: erroArquivo } = await supabase
+    .from("notebooks")
+    .select("id", { count: "exact", head: true })
+    .eq("grimoire_id", id)
+    .eq("user_id", user.id)
+    .not("archived_at", "is", null);
 
   return (
     <div className="portal-dashboard arcana-library">
@@ -89,11 +99,57 @@ export default async function GrimorioPage({
         </Link>
       </header>
 
+      {grimorio.archived_at && (
+        <section className="arcana-aviso-arquivada">
+          <p>
+            Este grimório está arquivado: ele e tudo o que está dentro dele não
+            aparecem nas listas nem na busca. Tudo continua guardado.
+          </p>
+          <PaginaAcaoForm
+            action={restaurarGrimorio}
+            campos={{ grimoire_id: id }}
+            acao="Restaurar"
+            enviando="Restaurando..."
+            titulo={grimorio.title}
+            tipo="grimório"
+          />
+        </section>
+      )}
+
       {estado === "caderno-criado" && !cadernosError && (
         <p role="status" className="auth-success">
           Caderno criado com sucesso.
         </p>
       )}
+
+      <div id="lista-cadernos">
+      {estado === "caderno-arquivado" && (
+        <p role="status" className="auth-success">
+          Caderno arquivado. Você pode restaurá-lo em &quot;Cadernos
+          arquivados&quot;.
+        </p>
+      )}
+
+      {estado === "arquivar-erro" && (
+        <p role="alert" className="auth-error">
+          Não foi possível arquivar o caderno.
+        </p>
+      )}
+
+      {erroArquivo && (
+        <p role="alert" className="auth-error">
+          Não foi possível verificar se há cadernos arquivados.
+        </p>
+      )}
+
+      {!!arquivados && (
+        <p>
+          <Link href={`/grimorios/${id}/arquivados`} className="arcana-link-secundario">
+            Cadernos arquivados ({arquivados})
+          </Link>
+        </p>
+      )}
+      </div>
 
       {cadernosError ? (
         <p role="alert" className="auth-error">
@@ -120,6 +176,15 @@ export default async function GrimorioPage({
               >
                 Abrir caderno
               </Link>
+
+              <PaginaAcaoForm
+                action={arquivarCaderno}
+                campos={{ grimoire_id: id, notebook_id: caderno.id }}
+                acao="Arquivar"
+                enviando="Arquivando..."
+                titulo={caderno.title}
+                tipo="caderno"
+              />
             </article>
           ))}
         </div>
@@ -127,8 +192,11 @@ export default async function GrimorioPage({
         <section className="portal-panel">
           <h2>Cadernos</h2>
           <p>
-            Este grimório ainda não possui cadernos.
-            Crie o primeiro para organizar seus estudos.
+            {arquivados
+              ? "Todos os cadernos deste grimório estão arquivados."
+              : erroArquivo
+                ? "Nenhum caderno para mostrar."
+                : "Este grimório ainda não possui cadernos. Crie o primeiro para organizar seus estudos."}
           </p>
         </section>
       )}

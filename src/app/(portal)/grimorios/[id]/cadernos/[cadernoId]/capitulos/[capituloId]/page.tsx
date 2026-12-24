@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AvisoPaisArquivados from "../../../../../aviso-pais-arquivados";
 import ArcanaBreadcrumbs from "../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../lib/supabase/server";
@@ -50,11 +51,16 @@ export default async function CapituloPage({
 
   const { data: caderno } = await supabase
     .from("notebooks")
-    .select("id, title")
+    .select("id, title, archived_at, grimorio:grimoires!inner(archived_at)")
     .eq("id", cadernoId)
     .eq("grimoire_id", id)
     .eq("user_id", user.id)
-    .maybeSingle();
+    .maybeSingle<{
+      id: string;
+      title: string;
+      archived_at: string | null;
+      grimorio: { archived_at: string | null };
+    }>();
 
   if (!caderno) notFound();
 
@@ -105,7 +111,7 @@ export default async function CapituloPage({
         .order("id", { ascending: false })
         .limit(100);
 
-  const { count: arquivadas } = await supabase
+  const { count: arquivadas, error: erroArquivo } = await supabase
     .from("pages")
     .select("id", { count: "exact", head: true })
     .eq("chapter_id", capituloId)
@@ -138,6 +144,13 @@ export default async function CapituloPage({
         <h1>{capitulo.title}</h1>
         <p>Caderno: {caderno.title}</p>
       </header>
+
+      <AvisoPaisArquivados
+        grimorioId={id}
+        grimorioArquivado={Boolean(caderno.grimorio.archived_at)}
+        cadernoId={cadernoId}
+        cadernoArquivado={Boolean(caderno.archived_at)}
+      />
 
       {capitulo.archived_at && (
         <section className="arcana-aviso-arquivada">
@@ -273,6 +286,12 @@ export default async function CapituloPage({
         {estado === "arquivar-erro" && (
           <p role="alert" className="auth-error">
             Não foi possível arquivar a página.
+          </p>
+        )}
+
+        {erroArquivo && (
+          <p role="alert" className="auth-error">
+            Não foi possível verificar se há páginas arquivadas.
           </p>
         )}
 
