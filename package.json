@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --import ./scripts/editor-test-resolver.mjs --test \"scripts/test-*.mjs\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:login": "node tests/login/executar.mjs"
   },
   "engines": {
     "node": "24.x"
