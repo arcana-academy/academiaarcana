@@ -15,7 +15,7 @@ const CAMINHOS = {
   pages: ["grimoire_id", "notebook_id", "chapter_id", "page_id"],
 };
 
-/** Marca ou desmarca o item como arquivado. Repetir o envio não muda nada. */
+/** Marca ou desmarca o item como arquivado. Repetir o envio mantém a primeira data. */
 async function marcar(
   formData: FormData,
   tabela: keyof typeof CAMINHOS,
@@ -34,17 +34,32 @@ async function marcar(
 
   if (authError || !user) redirect("/login");
 
+  const item: Record<string, string> = {
+    id: ids[ids.length - 1],
+    user_id: user.id,
+  };
+
+  if (ids.length > 1) item[campos[ids.length - 2]] = ids[ids.length - 2];
+
   let alteracao = supabase
     .from(tabela)
     .update({ archived_at: arquivar ? new Date().toISOString() : null })
-    .eq("id", ids[ids.length - 1])
-    .eq("user_id", user.id);
+    .match(item);
 
-  if (ids.length > 1) {
-    alteracao = alteracao.eq(campos[ids.length - 2], ids[ids.length - 2]);
+  if (arquivar) alteracao = alteracao.is("archived_at", null);
+
+  let { data, error } = await alteracao.select("id").maybeSingle();
+
+  if (arquivar && !error && !data) {
+    // Envio repetido: o item já pode estar arquivado.
+    ({ data, error } = await supabase
+      .from(tabela)
+      .select("id")
+      .match(item)
+      .not("archived_at", "is", null)
+      .maybeSingle());
   }
 
-  const { data, error } = await alteracao.select("id").maybeSingle();
   const ok = !error && data;
 
   if (ok) revalidatePath("/", "layout");

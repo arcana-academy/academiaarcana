@@ -6,6 +6,7 @@ import { LIMITE_ORDEM, montarOrdem } from "../../../lib/ordem-paginas";
 import { createClient } from "../../../lib/supabase/server";
 import {
   carregarSequencia,
+  carregarSequenciaCadernos,
   carregarSequenciaCapitulos,
 } from "./sequencia-paginas";
 
@@ -102,4 +103,34 @@ export async function salvarOrdemCapitulos(formData: FormData) {
 
   revalidatePath(base, "layout");
   redirect(`${base}?estado=ordem-salva#lista-capitulos`);
+}
+
+export async function salvarOrdemCadernos(formData: FormData) {
+  const grimoireId = lerId(formData, "grimoire_id");
+
+  if (!grimoireId) redirect("/grimorios");
+
+  const base = `/grimorios/${grimoireId}`;
+  const ordem = lerOrdem(formData);
+
+  if (!ordem) redirect(`${base}/ordenar?estado=erro`);
+
+  const { supabase, userId } = await exigirConta();
+  const sequencia =
+    await carregarSequenciaCadernos(supabase, userId, grimoireId, true);
+
+  if (!sequencia) redirect(`${base}/ordenar?estado=erro`);
+
+  const { data: salvo, error } = await supabase
+    .from("grimoires")
+    .update({ notebook_order: montarOrdem(ordem, sequencia) })
+    .eq("id", grimoireId)
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !salvo) redirect(`${base}/ordenar?estado=erro`);
+
+  revalidatePath(base, "layout");
+  redirect(`${base}?estado=ordem-salva#lista-cadernos`);
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ArcanaBreadcrumbs from "../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
+import { ordenarPelaLista } from "../../../../lib/ordem-paginas";
 import { createClient } from "../../../../lib/supabase/server";
 import { editarGrimorio } from "../actions";
 import { arquivarCaderno, restaurarGrimorio } from "../arquivar-actions";
@@ -39,7 +40,7 @@ export default async function GrimorioPage({
   const { data: grimorio, error: grimorioError } =
     await supabase
       .from("grimoires")
-      .select("id, title, description, archived_at")
+      .select("id, title, description, notebook_order, archived_at")
       .eq("id", id)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -52,7 +53,7 @@ export default async function GrimorioPage({
     notFound();
   }
 
-  const { data: cadernos, error: cadernosError } =
+  const { data: recentes, error: cadernosError } =
     await supabase
       .from("notebooks")
       .select("id, title, description, created_at")
@@ -67,6 +68,12 @@ export default async function GrimorioPage({
     .eq("grimoire_id", id)
     .eq("user_id", user.id)
     .not("archived_at", "is", null);
+
+  const ordemManual: string[] = grimorio.notebook_order;
+  // Com ordem manual, cadernos novos entram no fim, do mais antigo ao mais novo.
+  const cadernos = ordemManual.length
+    ? recentes && ordenarPelaLista([...recentes].reverse(), ordemManual)
+    : recentes;
 
   return (
     <div className="portal-dashboard arcana-library">
@@ -123,6 +130,12 @@ export default async function GrimorioPage({
       )}
 
       <div id="lista-cadernos">
+      {estado === "ordem-salva" && (
+        <p role="status" className="auth-success">
+          Ordem dos cadernos salva.
+        </p>
+      )}
+
       {estado === "caderno-arquivado" && (
         <p role="status" className="auth-success">
           Caderno arquivado. Você pode restaurá-lo em &quot;Cadernos
@@ -139,6 +152,14 @@ export default async function GrimorioPage({
       {erroArquivo && (
         <p role="alert" className="auth-error">
           Não foi possível verificar se há cadernos arquivados.
+        </p>
+      )}
+
+      {(cadernos?.length ?? 0) > 1 && (
+        <p>
+          <Link href={`/grimorios/${id}/ordenar`} className="arcana-link-secundario">
+            Organizar cadernos
+          </Link>
         </p>
       )}
 
