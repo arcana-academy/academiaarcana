@@ -1,83 +1,18 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-const ANA = "ana@exemplo.invalid";
-const BIA = "bia@exemplo.invalid";
-const senha = process.env.E2E_SENHA ?? "";
-
-let numero = 0;
-
-/** Nome único, porque computador e celular usam as mesmas contas. */
-function nome(texto: string) {
-  numero += 1;
-  const { project, workerIndex } = test.info();
-  return `${texto} ${project.name} ${workerIndex}-${numero}`;
-}
-
-async function entrar(page: Page, email = ANA) {
-  await page.goto("/login");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha", { exact: true }).fill(senha);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL(/\/academia$/);
-}
-
-async function criarGrimorio(page: Page, titulo: string) {
-  await page.goto("/grimorios/novo");
-  await page.getByLabel("Título do grimório").fill(titulo);
-  await page.getByRole("button", { name: "Criar grimório" }).click();
-  await expect(page.getByText("Grimório criado com sucesso.")).toBeVisible();
-}
-
-/** Percorre as telas, do grimório novo até a página aberta no editor. */
-async function criarPagina(page: Page) {
-  const titulos = {
-    grimorio: nome("Grimório"),
-    caderno: nome("Caderno"),
-    capitulo: nome("Capítulo"),
-    pagina: nome("Página"),
-  };
-
-  await criarGrimorio(page, titulos.grimorio);
-  await page
-    .getByRole("link", { name: `Abrir grimório: ${titulos.grimorio}` })
-    .click();
-
-  await page.getByRole("link", { name: "+ Novo caderno" }).click();
-  await page.getByLabel("Nome do caderno").fill(titulos.caderno);
-  await page.getByRole("button", { name: "Criar caderno" }).click();
-  await page
-    .getByRole("link", { name: `Abrir caderno: ${titulos.caderno}` })
-    .click();
-
-  await page.getByLabel("Nome do capítulo").fill(titulos.capitulo);
-  await page.getByRole("button", { name: "Criar capítulo" }).click();
-  await page
-    .getByRole("link", { name: `Abrir capítulo: ${titulos.capitulo}` })
-    .click();
-
-  await page.getByLabel("Título da página").fill(titulos.pagina);
-  await page.getByRole("button", { name: "+ Nova página" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Editor de página" })
-  ).toBeVisible();
-
-  return { titulos, endereco: new URL(page.url()).pathname };
-}
-
-function editor(page: Page) {
-  return page.getByLabel("Editor visual da página");
-}
-
-async function escrever(page: Page, texto: string) {
-  await editor(page).click();
-  await page.keyboard.type(texto);
-  await expect(page.getByText("Alterações não salvas")).toBeVisible();
-}
-
-async function salvar(page: Page) {
-  await page.getByRole("button", { name: "Salvar página" }).click();
-  await expect(page.getByText("Página salva com sucesso.")).toBeVisible();
-}
+import {
+  ANA,
+  BIA,
+  criarGrimorio,
+  criarPagina,
+  editor,
+  entrar,
+  escrever,
+  nome,
+  salvar,
+  senha,
+  sessaoDireta,
+} from "./apoio";
 
 test("senha errada não entra; sair encerra a sessão", async ({ page }) => {
   await page.goto("/login");
@@ -181,22 +116,12 @@ test("uma conta não vê nem altera o que é da outra", async ({
   await contexto.close();
 
   // Direto no banco: a proteção não depende só das telas.
-  const url = process.env.E2E_SUPABASE_URL;
-  const apikey = process.env.E2E_SUPABASE_CHAVE ?? "";
   const linhas = async (email: string, alterar = false) => {
-    const sessao = await request.post(
-      `${url}/auth/v1/token?grant_type=password`,
-      { headers: { apikey }, data: { email, password: senha } }
-    );
-    const { access_token } = await sessao.json();
+    const { cabecalhos } = await sessaoDireta(request, email);
     const opcoes = {
-      headers: {
-        apikey,
-        authorization: `Bearer ${access_token}`,
-        prefer: "return=representation",
-      },
+      headers: { ...cabecalhos, prefer: "return=representation" },
     };
-    const alvo = `${url}/rest/v1/pages?id=eq.${paginaId}&select=title`;
+    const alvo = `${process.env.E2E_SUPABASE_URL}/rest/v1/pages?id=eq.${paginaId}&select=title`;
     const resposta = alterar
       ? await request.patch(alvo, { ...opcoes, data: { title: "Invadida" } })
       : await request.get(alvo, opcoes);
