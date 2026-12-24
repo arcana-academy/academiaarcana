@@ -53,6 +53,7 @@ export async function moverPagina(formData: FormData) {
     .select("id, notebook_id")
     .eq("id", destino)
     .eq("user_id", user.id)
+    .is("archived_at", null)
     .maybeSingle();
 
   const { data: caderno } = capitulo

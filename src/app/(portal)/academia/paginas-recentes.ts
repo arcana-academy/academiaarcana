@@ -13,16 +13,17 @@ export type PaginaRecente = LocalPagina & {
 
 const LIMITE = 6;
 
-/** Últimas páginas alteradas da conta; null quando a consulta falha. */
+/** Últimas páginas alteradas da conta, fora de arquivo; null quando a consulta falha. */
 export async function listarPaginasRecentes(
   supabase: Cliente,
   userId: string
 ): Promise<PaginaRecente[] | null> {
   const { data, error } = await supabase
     .from("pages")
-    .select("id, title, chapter_id")
+    .select("id, title, chapter_id, chapters!inner()")
     .eq("user_id", userId)
     .is("archived_at", null)
+    .is("chapters.archived_at", null)
     .order("updated_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(LIMITE);

@@ -2,6 +2,8 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../lib/supabase/server";
+import { arquivarCapitulo } from "../../../arquivar-actions";
+import PaginaAcaoForm from "../../../pagina-acao-form";
 import { criarCapitulo, editarCaderno } from "../../../workspace-actions";
 import { buscarPaginas, lerBusca } from "../../../buscar-paginas";
 import ResultadosBusca from "../../../resultados-busca";
@@ -64,7 +66,15 @@ export default async function CadernoPage({
       .select("id, title, created_at")
       .eq("notebook_id", cadernoId)
       .eq("user_id", user.id)
+      .is("archived_at", null)
       .order("created_at", { ascending: false });
+
+  const { count: arquivados } = await supabase
+    .from("chapters")
+    .select("id", { count: "exact", head: true })
+    .eq("notebook_id", cadernoId)
+    .eq("user_id", user.id)
+    .not("archived_at", "is", null);
 
   const ordemManual = caderno.chapter_order as string[];
   // Com ordem manual, capítulos novos entram no fim, do mais antigo ao mais novo.
@@ -77,12 +87,7 @@ export default async function CadernoPage({
   );
   const encontradas =
     busca && capitulos?.length
-      ? await buscarPaginas(
-          supabase,
-          user.id,
-          busca,
-          capitulos.map((capitulo) => capitulo.id)
-        )
+      ? await buscarPaginas(supabase, user.id, busca, cadernoId)
       : { resultados: [], limitada: false, erro: Boolean(capitulosError) };
 
   return (
@@ -282,6 +287,30 @@ export default async function CadernoPage({
           </p>
         )}
 
+        {estado === "capitulo-arquivado" && (
+          <p role="status" className="auth-success">
+            Capítulo arquivado. Você pode restaurá-lo em &quot;Capítulos
+            arquivados&quot;.
+          </p>
+        )}
+
+        {estado === "arquivar-erro" && (
+          <p role="alert" className="auth-error">
+            Não foi possível arquivar o capítulo.
+          </p>
+        )}
+
+        {!!arquivados && (
+          <p>
+            <Link
+              href={`/grimorios/${id}/cadernos/${cadernoId}/arquivados`}
+              className="arcana-link-secundario"
+            >
+              Capítulos arquivados ({arquivados})
+            </Link>
+          </p>
+        )}
+
         {capitulosError ? (
           <p role="alert" className="auth-error">
             Erro ao carregar os capítulos.
@@ -303,13 +332,28 @@ export default async function CadernoPage({
                 >
                   Abrir capítulo
                 </Link>
+
+                <PaginaAcaoForm
+                  action={arquivarCapitulo}
+                  campos={{
+                    grimoire_id: id,
+                    notebook_id: cadernoId,
+                    chapter_id: capitulo.id,
+                  }}
+                  acao="Arquivar"
+                  enviando="Arquivando..."
+                  titulo={capitulo.title}
+                  tipo="capítulo"
+                />
               </article>
             ))}
           </div>
         ) : (
           <div className="portal-panel">
             <p>
-              Nenhum capítulo criado ainda.
+              {arquivados
+                ? "Todos os capítulos deste caderno estão arquivados."
+                : "Nenhum capítulo criado ainda."}
             </p>
           </div>
         )}

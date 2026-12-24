@@ -49,7 +49,7 @@ export default async function EditorPagina({
 
   const { data: capitulo } = await supabase
     .from("chapters")
-    .select("id, title")
+    .select("id, title, archived_at")
     .eq("id", capituloId)
     .eq("notebook_id", cadernoId)
     .eq("user_id", user.id)
@@ -140,6 +140,13 @@ export default async function EditorPagina({
             <Link href={`${base}/arquivadas`}>
               Ver páginas arquivadas para restaurar
             </Link>
+          </p>
+        )}
+
+        {capitulo.archived_at && (
+          <p className="arcana-aviso-arquivada">
+            O capítulo desta página está arquivado.{" "}
+            <a href={base}>Abrir o capítulo para restaurar</a>
           </p>
         )}
 

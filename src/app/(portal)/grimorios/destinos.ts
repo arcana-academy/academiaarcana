@@ -57,7 +57,7 @@ export async function listarCadernosDestino(
     .filter((grupo) => grupo.opcoes.length > 0);
 }
 
-/** Capítulos da conta, por caderno, sem o capítulo atual. */
+/** Capítulos não arquivados da conta, por caderno, sem o capítulo atual. */
 export async function listarCapitulosDestino(
   supabase: Cliente,
   userId: string,
@@ -69,6 +69,7 @@ export async function listarCapitulosDestino(
       .from("chapters")
       .select("id, title, created_at, notebook_id")
       .eq("user_id", userId)
+      .is("archived_at", null)
       .order("title")
       .order("id"),
   ]);

@@ -38,15 +38,12 @@ async function carregar(
 
   // O Supabase devolve no máximo 1000 linhas por consulta.
   for (;;) {
-    let consulta = supabase
+    const { data, error: erroItens } = await supabase
       .from(origem.itens)
       .select("id, title")
       .eq(origem.chave, paiId)
-      .eq("user_id", userId);
-
-    if (origem.itens === "pages") consulta = consulta.is("archived_at", null);
-
-    const { data, error: erroItens } = await consulta
+      .eq("user_id", userId)
+      .is("archived_at", null)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
       .range(itens.length, itens.length + LOTE - 1);
@@ -73,7 +70,7 @@ export function carregarSequencia(
   return carregar(supabase, userId, capituloId, PAGINAS);
 }
 
-/** O mesmo que carregarSequencia, para os capítulos de um caderno. */
+/** O mesmo que carregarSequencia, para os capítulos não arquivados de um caderno. */
 export function carregarSequenciaCapitulos(
   supabase: SupabaseClient,
   userId: string,

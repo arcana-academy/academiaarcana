@@ -2,7 +2,7 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../lib/supabase/server";
-import { arquivarPagina } from "../../../../../arquivar-actions";
+import { arquivarPagina, restaurarCapitulo } from "../../../../../arquivar-actions";
 import PaginaAcaoForm from "../../../../../pagina-acao-form";
 import { carregarSequencia } from "../../../../../sequencia-paginas";
 import { criarPagina, renomearCapitulo } from "../../../../../workspace-actions";
@@ -60,7 +60,7 @@ export default async function CapituloPage({
 
   const { data: capitulo } = await supabase
     .from("chapters")
-    .select("id, title")
+    .select("id, title, archived_at")
     .eq("id", capituloId)
     .eq("notebook_id", cadernoId)
     .eq("user_id", user.id)
@@ -139,12 +139,35 @@ export default async function CapituloPage({
         <p>Caderno: {caderno.title}</p>
       </header>
 
+      {capitulo.archived_at && (
+        <section className="arcana-aviso-arquivada">
+          <p>
+            Este capítulo está arquivado: ele e suas páginas não aparecem nas
+            listas nem na busca. Tudo continua guardado.
+          </p>
+          <PaginaAcaoForm
+            action={restaurarCapitulo}
+            campos={{
+              grimoire_id: id,
+              notebook_id: cadernoId,
+              chapter_id: capituloId,
+            }}
+            acao="Restaurar"
+            enviando="Restaurando..."
+            titulo={capitulo.title}
+            tipo="capítulo"
+          />
+        </section>
+      )}
+
       <nav className="arcana-quick-nav" aria-label="Atalhos do capítulo">
         <a href="#lista-paginas">Ver páginas</a>
         <a href="#nova-pagina">+ Criar página</a>
         <Link href={`${base}/ler`}>Ler capítulo</Link>
         <Link href={`${base}/ordenar`}>Organizar páginas</Link>
-        <Link href={`${base}/mover`}>Mover capítulo</Link>
+        {!capitulo.archived_at && (
+          <Link href={`${base}/mover`}>Mover capítulo</Link>
+        )}
       </nav>
 
       <section className="portal-panel arcana-form-panel">
