@@ -3,6 +3,7 @@ import ArcanaBreadcrumbs from "../../../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../../../lib/supabase/server";
 import { listarImagensArmazenadas } from "../../../../../../../../../../lib/editor/image-storage-server";
+import { carregarSequencia } from "../../../../../../../sequencia-paginas";
 import EditorPaginaForm from "../../../../../../../editor-pagina-form";
 
 type Props = {
@@ -58,7 +59,7 @@ export default async function EditorPagina({
 
   const { data: pagina, error } = await supabase
     .from("pages")
-    .select("id, title, content, created_at, updated_at")
+    .select("id, title, content, updated_at")
     .eq("id", paginaId)
     .eq("chapter_id", capituloId)
     .eq("user_id", user.id)
@@ -73,21 +74,13 @@ export default async function EditorPagina({
   const base =
     `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capituloId}`;
 
-  const [respostaAnterior, respostaProxima, imagensArmazenadas] = await Promise.all([
-    supabase.from("pages").select("id, title")
-      .eq("chapter_id", capituloId).eq("user_id", user.id)
-      .or(`created_at.lt.${pagina.created_at},and(created_at.eq.${pagina.created_at},id.lt.${paginaId})`)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false }).limit(1),
-    supabase.from("pages").select("id, title")
-      .eq("chapter_id", capituloId).eq("user_id", user.id)
-      .or(`created_at.gt.${pagina.created_at},and(created_at.eq.${pagina.created_at},id.gt.${paginaId})`)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true }).limit(1),
+  const [sequencia, imagensArmazenadas] = await Promise.all([
+    carregarSequencia(supabase, user.id, capituloId),
     listarImagensArmazenadas(supabase, user.id, pagina.id),
   ]);
-  const anterior = respostaAnterior.error ? null : (respostaAnterior.data?.[0] ?? null);
-  const proxima = respostaProxima.error ? null : (respostaProxima.data?.[0] ?? null);
+  const posicao = sequencia?.findIndex((item) => item.id === pagina.id) ?? -1;
+  const anterior = posicao > 0 ? sequencia?.[posicao - 1] : undefined;
+  const proxima = posicao >= 0 ? sequencia?.[posicao + 1] : undefined;
 
   return (
     <div className="portal-dashboard arcana-library arcana-page-editor">
@@ -110,7 +103,8 @@ export default async function EditorPagina({
         <Link href={base} className="arcana-back-link">Voltar ao capítulo</Link>
       </p>
 
-      <nav className="arcana-page-sequence" aria-label="Navegação entre páginas na ordem de criação">
+      {posicao >= 0 && (
+      <nav className="arcana-page-sequence" aria-label="Navegação entre páginas na ordem do capítulo">
         {anterior ? (
           <a href={`${base}/paginas/${anterior.id}`} className="arcana-page-sequence-link">
             <span>← Página anterior</span><strong>{anterior.title}</strong>
@@ -126,6 +120,7 @@ export default async function EditorPagina({
           <span className="arcana-page-sequence-empty">Última página do capítulo</span>
         )}
       </nav>
+      )}
 
       <section className="portal-panel">
         <h1>Editor de página</h1>
