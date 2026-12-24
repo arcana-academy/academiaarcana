@@ -23,6 +23,7 @@ Mudança pequena de texto ou documentação dispensa o grafo e o navegador.
 - `npm run typecheck`
 - `npm test`: testes de `scripts/`
 - `npm run test:e2e`: Playwright, com configuração fictícia do Supabase
+- `npm run test:e2e:login`: telas com login, em um Supabase local descartável (exige Docker aberto)
 - `npm run build`
 - `graphify extract . --code-only`: refaz o grafo local, sem rede e sem IA
 
