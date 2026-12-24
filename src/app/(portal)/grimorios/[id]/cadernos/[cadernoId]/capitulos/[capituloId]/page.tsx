@@ -2,6 +2,7 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../lib/supabase/server";
+import { carregarSequencia } from "../../../../../sequencia-paginas";
 import { criarPagina, renomearCapitulo } from "../../../../../workspace-actions";
 
 type Props = {
@@ -30,7 +31,7 @@ export default async function CapituloPage({
     ? buscaParam.trim().slice(0, 80)
     : "";
   const ordem = typeof ordemParam === "string" &&
-    ["recentes", "antigas", "alfabetica", "atualizadas"].includes(ordemParam)
+    ["capitulo", "recentes", "antigas", "alfabetica", "atualizadas"].includes(ordemParam)
     ? ordemParam
     : "recentes";
 
@@ -79,10 +80,27 @@ export default async function CapituloPage({
   const colunaOrdem = ordem === "alfabetica" ? "title"
     : ordem === "atualizadas" ? "updated_at"
     : "created_at";
-  const { data: paginas, error, count } = await consultaPaginas
-    .order(colunaOrdem, { ascending: ordem === "antigas" || ordem === "alfabetica" })
-    .order("id", { ascending: false })
-    .limit(100);
+
+  async function listarNaOrdemDoCapitulo(userId: string) {
+    const sequencia = await carregarSequencia(supabase, userId, capituloId);
+    const termo = busca.toLowerCase();
+    const encontradas = sequencia?.filter(
+      (pagina) => pagina.title.toLowerCase().includes(termo)
+    );
+
+    return {
+      data: encontradas?.slice(0, 100) ?? null,
+      error: !encontradas,
+      count: encontradas?.length ?? null,
+    };
+  }
+
+  const { data: paginas, error, count } = ordem === "capitulo"
+    ? await listarNaOrdemDoCapitulo(user.id)
+    : await consultaPaginas
+        .order(colunaOrdem, { ascending: ordem === "antigas" || ordem === "alfabetica" })
+        .order("id", { ascending: false })
+        .limit(100);
 
   const base =
     `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${capituloId}`;
@@ -115,6 +133,7 @@ export default async function CapituloPage({
         <a href="#lista-paginas">Ver páginas</a>
         <a href="#nova-pagina">+ Criar página</a>
         <Link href={`${base}/ler`}>Ler capítulo</Link>
+        <Link href={`${base}/ordenar`}>Organizar páginas</Link>
         <Link href={`${base}/mover`}>Mover capítulo</Link>
       </nav>
 
@@ -205,6 +224,12 @@ export default async function CapituloPage({
           </p>
         )}
 
+        {estado === "ordem-salva" && (
+          <p role="status" className="auth-success">
+            Ordem das páginas salva.
+          </p>
+        )}
+
         <form method="get" action={base} className="arcana-page-filter-form" role="search">
           <div className="arcana-filter-field">
             <label htmlFor="buscar-pagina-capitulo">Buscar por título</label>
@@ -214,6 +239,7 @@ export default async function CapituloPage({
           <div className="arcana-filter-field">
             <label htmlFor="ordenar-pagina-capitulo">Ordenar páginas</label>
             <select id="ordenar-pagina-capitulo" name="ordem" defaultValue={ordem}>
+              <option value="capitulo">Ordem do capítulo</option>
               <option value="recentes">Criação: mais recentes</option>
               <option value="antigas">Criação: mais antigas</option>
               <option value="alfabetica">Título: A–Z</option>

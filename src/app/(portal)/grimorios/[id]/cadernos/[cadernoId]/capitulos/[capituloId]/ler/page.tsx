@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import ArcanaBreadcrumbs from "../../../../../../breadcrumbs";
 import BotaoImprimir from "../../../../../../botao-imprimir";
+import { carregarSequencia } from "../../../../../../sequencia-paginas";
 import LeitorPagina from "../../../../../../../../../components/editor/leitor-pagina";
 import { listarImagensConteudo } from "../../../../../../../../../lib/editor/image-storage";
 import { listarImagensArmazenadas } from "../../../../../../../../../lib/editor/image-storage-server";
+import { ordenarPelaLista } from "../../../../../../../../../lib/ordem-paginas";
 import { createClient } from "../../../../../../../../../lib/supabase/server";
 
 type Props = {
@@ -60,32 +62,30 @@ export default async function LerCapitulo({ params, searchParams }: Props) {
 
   if (!caderno || !capitulo) notFound();
 
-  const { count, error: erroTotal } = await supabase
-    .from("pages")
-    .select("id", { count: "exact", head: true })
-    .eq("chapter_id", capituloId)
-    .eq("user_id", user.id);
+  const sequencia = await carregarSequencia(supabase, user.id, capituloId);
 
-  if (erroTotal) throw new Error("Não foi possível carregar as páginas.");
+  if (!sequencia) throw new Error("Não foi possível carregar as páginas.");
 
-  const total = count ?? 0;
-  const partes = Math.max(1, Math.ceil(total / PAGINAS_POR_PARTE));
+  const partes = Math.max(1, Math.ceil(sequencia.length / PAGINAS_POR_PARTE));
 
   if (parte > partes) notFound();
 
   const inicio = (parte - 1) * PAGINAS_POR_PARTE;
 
-  // Mesma ordem dos botões de página anterior e próxima do editor.
-  const { data: paginas, error } = await supabase
+  const ids = sequencia
+    .slice(inicio, inicio + PAGINAS_POR_PARTE)
+    .map((pagina) => pagina.id);
+
+  const { data, error } = await supabase
     .from("pages")
     .select("id, title, content")
     .eq("chapter_id", capituloId)
     .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true })
-    .range(inicio, inicio + PAGINAS_POR_PARTE - 1);
+    .in("id", ids);
 
   if (error) throw new Error("Não foi possível carregar as páginas.");
+
+  const paginas = ordenarPelaLista(data, ids);
 
   const imagens = await Promise.all(
     paginas.map(async (pagina) =>
