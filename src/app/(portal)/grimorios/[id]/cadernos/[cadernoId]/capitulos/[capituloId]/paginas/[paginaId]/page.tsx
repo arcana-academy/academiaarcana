@@ -125,6 +125,14 @@ export default async function EditorPagina({
       <section className="portal-panel">
         <h1>Editor de página</h1>
         <p>Capítulo: {capitulo.title}</p>
+        <p>
+          <a
+            href={`${base}/paginas/${pagina.id}/versoes`}
+            className="arcana-link-secundario"
+          >
+            Versões anteriores
+          </a>
+        </p>
 
         {pagina.archived_at && (
           <p className="arcana-aviso-arquivada">
@@ -138,6 +146,13 @@ export default async function EditorPagina({
         {estado === "salvo" && (
           <p role="status" className="auth-success">
             Página salva com sucesso.
+          </p>
+        )}
+
+        {estado === "versao-recuperada" && (
+          <p role="status" className="auth-success">
+            Versão recuperada. O texto que estava aqui foi para &quot;Versões
+            anteriores&quot;.
           </p>
         )}
 

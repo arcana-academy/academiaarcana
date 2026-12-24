@@ -2279,3 +2279,28 @@ body {
   border: 1px solid #e2c483;
   border-radius: 12px;
 }
+
+/* AA-ET17.12D.7A.4.19 - Versoes anteriores da pagina */
+.arcana-versao-aberta { margin-bottom: 32px; }
+.arcana-versao-aberta .auth-form { margin: 16px 0 24px; max-width: 460px; }
+.arcana-versoes-lista { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.arcana-versoes-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 4px 16px;
+  border: 1px solid #826893;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.arcana-versoes-lista a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: #e2c483;
+  font-weight: 700;
+}
+.arcana-versoes-lista a[aria-current] { color: #f3e9d7; }
