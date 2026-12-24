@@ -114,6 +114,7 @@ export default async function CapituloPage({
       <nav className="arcana-quick-nav" aria-label="Atalhos do capítulo">
         <a href="#lista-paginas">Ver páginas</a>
         <a href="#nova-pagina">+ Criar página</a>
+        <Link href={`${base}/ler`}>Ler capítulo</Link>
         <Link href={`${base}/mover`}>Mover capítulo</Link>
       </nav>
 
