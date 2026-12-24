@@ -24,7 +24,7 @@ export function lerBusca(valor: string | string[] | undefined): string {
   return typeof valor === "string" ? valor.trim().slice(0, 80) : "";
 }
 
-/** Páginas da conta pelo título ou texto visível, em todos os capítulos ou só nos informados. */
+/** Páginas não arquivadas da conta pelo título ou texto visível, em todos os capítulos ou só nos informados. */
 export async function buscarPaginas(
   supabase: Cliente,
   userId: string,
@@ -40,6 +40,7 @@ export async function buscarPaginas(
     .from("pages")
     .select("id, title, chapter_id")
     .eq("user_id", userId)
+    .is("archived_at", null)
     .ilike("title", `%${termoSeguro}%`);
 
   if (idsCapitulos) porTitulo = porTitulo.in("chapter_id", idsCapitulos);
@@ -72,7 +73,8 @@ export async function buscarPaginas(
     let consulta = supabase
       .from("pages")
       .select("id, title, chapter_id, content")
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .is("archived_at", null);
 
     if (idsCapitulos) consulta = consulta.in("chapter_id", idsCapitulos);
 

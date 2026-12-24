@@ -59,7 +59,7 @@ export default async function EditorPagina({
 
   const { data: pagina, error } = await supabase
     .from("pages")
-    .select("id, title, content, updated_at")
+    .select("id, title, content, updated_at, archived_at")
     .eq("id", paginaId)
     .eq("chapter_id", capituloId)
     .eq("user_id", user.id)
@@ -125,6 +125,15 @@ export default async function EditorPagina({
       <section className="portal-panel">
         <h1>Editor de página</h1>
         <p>Capítulo: {capitulo.title}</p>
+
+        {pagina.archived_at && (
+          <p className="arcana-aviso-arquivada">
+            Esta página está arquivada.{" "}
+            <Link href={`${base}/arquivadas`}>
+              Ver páginas arquivadas para restaurar
+            </Link>
+          </p>
+        )}
 
         {estado === "salvo" && (
           <p role="status" className="auth-success">
