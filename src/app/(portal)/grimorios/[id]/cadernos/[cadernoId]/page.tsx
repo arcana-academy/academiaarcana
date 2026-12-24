@@ -5,6 +5,7 @@ import { createClient } from "../../../../../../lib/supabase/server";
 import { criarCapitulo, editarCaderno } from "../../../workspace-actions";
 import { buscarPaginas, lerBusca } from "../../../buscar-paginas";
 import ResultadosBusca from "../../../resultados-busca";
+import { ordenarPelaLista } from "../../../../../../lib/ordem-paginas";
 
 type Props = {
   params: Promise<{ id: string; cadernoId: string }>;
@@ -43,7 +44,7 @@ export default async function CadernoPage({
   const { data: caderno, error: cadernoError } =
     await supabase
       .from("notebooks")
-      .select("id, title, description")
+      .select("id, title, description, chapter_order")
       .eq("id", cadernoId)
       .eq("grimoire_id", id)
       .eq("user_id", user.id)
@@ -57,13 +58,19 @@ export default async function CadernoPage({
     notFound();
   }
 
-  const { data: capitulos, error: capitulosError } =
+  const { data: recentes, error: capitulosError } =
     await supabase
       .from("chapters")
       .select("id, title, created_at")
       .eq("notebook_id", cadernoId)
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
+
+  const ordemManual = caderno.chapter_order as string[];
+  // Com ordem manual, capítulos novos entram no fim, do mais antigo ao mais novo.
+  const capitulos = ordemManual.length
+    ? recentes && ordenarPelaLista([...recentes].reverse(), ordemManual)
+    : recentes;
 
   const capitulosPorId = new Map(
     (capitulos ?? []).map((capitulo) => [capitulo.id, capitulo.title])
@@ -104,6 +111,9 @@ export default async function CadernoPage({
       <nav className="arcana-quick-nav" aria-label="Atalhos do caderno">
         <a href="#lista-capitulos">Ver capítulos</a>
         <a href="#novo-capitulo">+ Criar capítulo</a>
+        <Link href={`/grimorios/${id}/cadernos/${cadernoId}/ordenar`}>
+          Organizar capítulos
+        </Link>
         <a href="#buscar-paginas">Buscar páginas</a>
         <a href="#editar-caderno">Editar caderno</a>
       </nav>
@@ -263,6 +273,12 @@ export default async function CadernoPage({
         {estado === "capitulo-movido" && (
           <p role="status" className="auth-success">
             Capítulo movido para este caderno.
+          </p>
+        )}
+
+        {estado === "ordem-salva" && (
+          <p role="status" className="auth-success">
+            Ordem dos capítulos salva.
           </p>
         )}
 

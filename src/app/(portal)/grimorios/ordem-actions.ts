@@ -4,56 +4,73 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { LIMITE_ORDEM } from "../../../lib/ordem-paginas";
 import { createClient } from "../../../lib/supabase/server";
-import { carregarSequencia } from "./sequencia-paginas";
+import {
+  carregarSequencia,
+  carregarSequenciaCapitulos,
+  type ItemDaSequencia,
+} from "./sequencia-paginas";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function salvarOrdemPaginas(formData: FormData) {
-  const [grimoireId, notebookId, chapterId] = [
-    "grimoire_id",
-    "notebook_id",
-    "chapter_id",
-  ].map((nome) => {
-    const valor = formData.get(nome);
+function lerId(formData: FormData, nome: string) {
+  const valor = formData.get(nome);
 
-    return typeof valor === "string" && uuidPattern.test(valor) ? valor : null;
-  });
+  return typeof valor === "string" && uuidPattern.test(valor) ? valor : null;
+}
+
+/** Ordem enviada pela tela, ou null quando vazia, repetida ou inválida. */
+function lerOrdem(formData: FormData) {
+  const ordem = formData.getAll("item");
+
+  return ordem.length > 0 &&
+    ordem.length <= LIMITE_ORDEM &&
+    new Set(ordem).size === ordem.length &&
+    ordem.every((id) => typeof id === "string" && uuidPattern.test(id))
+    ? (ordem as string[])
+    : null;
+}
+
+/** Guarda só itens que ainda estão no mesmo lugar. */
+function manterAtuais(ordem: string[], sequencia: ItemDaSequencia[]) {
+  const atuais = new Set(sequencia.map((item) => item.id));
+
+  return ordem.filter((id) => atuais.has(id));
+}
+
+async function exigirConta() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+
+  if (error || !user) redirect("/login");
+
+  return { supabase, userId: user.id };
+}
+
+export async function salvarOrdemPaginas(formData: FormData) {
+  const grimoireId = lerId(formData, "grimoire_id");
+  const notebookId = lerId(formData, "notebook_id");
+  const chapterId = lerId(formData, "chapter_id");
 
   if (!grimoireId || !notebookId || !chapterId) redirect("/grimorios");
 
   const base =
     `/grimorios/${grimoireId}/cadernos/${notebookId}/capitulos/${chapterId}`;
-  const ordem = formData.getAll("pagina");
+  const ordem = lerOrdem(formData);
 
-  if (
-    !ordem.length ||
-    ordem.length > LIMITE_ORDEM ||
-    new Set(ordem).size !== ordem.length ||
-    !ordem.every((id) => typeof id === "string" && uuidPattern.test(id))
-  ) {
-    redirect(`${base}/ordenar?estado=erro`);
-  }
+  if (!ordem) redirect(`${base}/ordenar?estado=erro`);
 
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-  if (authError || !user) redirect("/login");
-
-  const sequencia = await carregarSequencia(supabase, user.id, chapterId);
+  const { supabase, userId } = await exigirConta();
+  const sequencia = await carregarSequencia(supabase, userId, chapterId);
 
   if (!sequencia) redirect(`${base}/ordenar?estado=erro`);
 
-  // Guarda só páginas que ainda estão neste capítulo.
-  const atuais = new Set(sequencia.map((pagina) => pagina.id));
   const { data: salvo, error } = await supabase
     .from("chapters")
-    .update({
-      page_order: (ordem as string[]).filter((id) => atuais.has(id)),
-    })
+    .update({ page_order: manterAtuais(ordem, sequencia) })
     .eq("id", chapterId)
     .eq("notebook_id", notebookId)
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .select("id")
     .maybeSingle();
 
@@ -61,4 +78,36 @@ export async function salvarOrdemPaginas(formData: FormData) {
 
   revalidatePath(base, "layout");
   redirect(`${base}?ordem=capitulo&estado=ordem-salva#lista-paginas`);
+}
+
+export async function salvarOrdemCapitulos(formData: FormData) {
+  const grimoireId = lerId(formData, "grimoire_id");
+  const notebookId = lerId(formData, "notebook_id");
+
+  if (!grimoireId || !notebookId) redirect("/grimorios");
+
+  const base = `/grimorios/${grimoireId}/cadernos/${notebookId}`;
+  const ordem = lerOrdem(formData);
+
+  if (!ordem) redirect(`${base}/ordenar?estado=erro`);
+
+  const { supabase, userId } = await exigirConta();
+  const sequencia =
+    await carregarSequenciaCapitulos(supabase, userId, notebookId);
+
+  if (!sequencia) redirect(`${base}/ordenar?estado=erro`);
+
+  const { data: salvo, error } = await supabase
+    .from("notebooks")
+    .update({ chapter_order: manterAtuais(ordem, sequencia) })
+    .eq("id", notebookId)
+    .eq("grimoire_id", grimoireId)
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !salvo) redirect(`${base}/ordenar?estado=erro`);
+
+  revalidatePath(base, "layout");
+  redirect(`${base}?estado=ordem-salva#lista-capitulos`);
 }
