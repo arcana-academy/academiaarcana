@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import type { Editor } from "@tiptap/react";
+import { Selection } from "@tiptap/pm/state";
 
 import {
   LIMITES_IMAGEM,
@@ -246,7 +247,13 @@ export default function EditorImageControls({
       // Uma transação pode afetar o histórico do editor.
       encaminhadaAoEditor = true;
 
-      const inserida = editor.commands.insertContent({
+      // Com uma imagem selecionada, insertContent a substituiria.
+      const { selection } = editor.state;
+      const posicao = editor.isActive("image")
+        ? selection.to
+        : { from: selection.from, to: selection.to };
+
+      const inserida = editor.commands.insertContentAt(posicao, {
         type: "image",
         attrs: atributos,
       });
@@ -257,6 +264,20 @@ export default function EditorImageControls({
       ) {
         throw new Error(
           "Não foi possível inserir a imagem nesta posição."
+        );
+      }
+
+      // Cursor no texto seguinte: com a imagem selecionada, a próxima
+      // tecla a apagaria.
+      const textoSeguinte = Selection.findFrom(
+        editor.state.doc.resolve(editor.state.selection.to),
+        1,
+        true
+      );
+
+      if (textoSeguinte) {
+        editor.view.dispatch(
+          editor.state.tr.setSelection(textoSeguinte)
         );
       }
 
