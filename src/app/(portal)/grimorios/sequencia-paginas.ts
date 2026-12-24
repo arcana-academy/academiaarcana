@@ -23,11 +23,18 @@ const CAPITULOS = {
   chave: "notebook_id",
 } as const;
 
+const CADERNOS = {
+  pai: "grimoires",
+  ordem: "notebook_order",
+  itens: "notebooks",
+  chave: "grimoire_id",
+} as const;
+
 async function carregar(
   supabase: SupabaseClient,
   userId: string,
   paiId: string,
-  origem: typeof PAGINAS | typeof CAPITULOS,
+  origem: typeof PAGINAS | typeof CAPITULOS | typeof CADERNOS,
   comArquivados: boolean
 ): Promise<ItemDaSequencia[] | null> {
   const { data: pai, error } = await supabase
@@ -87,4 +94,14 @@ export function carregarSequenciaCapitulos(
   comArquivados = false
 ) {
   return carregar(supabase, userId, cadernoId, CAPITULOS, comArquivados);
+}
+
+/** O mesmo que carregarSequencia, para os cadernos não arquivados de um grimório. */
+export function carregarSequenciaCadernos(
+  supabase: SupabaseClient,
+  userId: string,
+  grimorioId: string,
+  comArquivados = false
+) {
+  return carregar(supabase, userId, grimorioId, CADERNOS, comArquivados);
 }
