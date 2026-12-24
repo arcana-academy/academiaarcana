@@ -1117,19 +1117,19 @@ body {
   padding-inline-start: 0;
 }
 
-.arcana-editor-documento li[data-type="taskItem"] {
+.arcana-editor-documento ul[data-type="taskList"] > li {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   margin: 8px 0;
 }
 
-.arcana-editor-documento li[data-type="taskItem"] > div {
+.arcana-editor-documento ul[data-type="taskList"] > li > div {
   flex: 1;
   min-width: 0;
 }
 
-.arcana-editor-documento li[data-type="taskItem"] p {
+.arcana-editor-documento ul[data-type="taskList"] > li p {
   margin: 0;
 }
 
@@ -2180,4 +2180,52 @@ body {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* AA-ET17.12D.7A.4.15 - Leitura e impressao do capitulo */
+.arcana-leitura div.arcana-leitura-controle { margin-bottom: 24px; }
+.arcana-leitura-pagina { margin-bottom: 32px; }
+.arcana-leitura-pagina > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
+.arcana-leitura-pagina > header h2 {
+  margin: 0;
+  min-width: 0;
+  color: #e2c483;
+  overflow-wrap: anywhere;
+}
+.arcana-leitura .arcana-editor-documento { min-height: 0; opacity: 1; }
+.arcana-leitura input[type="checkbox"] { cursor: default; }
+
+@media print {
+  html:has(.arcana-leitura),
+  body:has(.arcana-leitura) { background: #fff; }
+  .portal-shell:has(.arcana-leitura) { display: block; }
+  .portal-shell:has(.arcana-leitura) .portal-sidebar,
+  .arcana-leitura .arcana-leitura-controle,
+  .arcana-leitura > nav { display: none; }
+  .portal-main:has(.arcana-leitura) { padding: 0; }
+  .arcana-leitura .portal-page-header,
+  .arcana-leitura .arcana-editor-documento {
+    padding: 0;
+    background: #fff;
+    border: 0;
+    box-shadow: none;
+  }
+  .arcana-leitura .portal-page-header h1,
+  .arcana-leitura .portal-page-header p,
+  .arcana-leitura-pagina > header h2 { color: #1e1528; }
+  .arcana-leitura-pagina > header,
+  .arcana-leitura h2,
+  .arcana-leitura h3,
+  .arcana-leitura h4 { break-after: avoid; }
+  .portal-shell:has(.arcana-leitura) { min-height: 0; }
+  .arcana-leitura-pagina:last-child { margin-bottom: 0; }
+  .arcana-leitura .auth-error { color: #8a1f1f; }
+  .arcana-leitura figure,
+  .arcana-leitura tr { break-inside: avoid; }
 }
