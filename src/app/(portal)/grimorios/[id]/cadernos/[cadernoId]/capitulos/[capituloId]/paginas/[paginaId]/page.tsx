@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AvisoPaisArquivados from "../../../../../../../aviso-pais-arquivados";
 import ArcanaBreadcrumbs from "../../../../../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../../../../../lib/supabase/server";
@@ -39,11 +40,16 @@ export default async function EditorPagina({
 
   const { data: caderno } = await supabase
     .from("notebooks")
-    .select("id, title")
+    .select("id, title, archived_at, grimorio:grimoires!inner(archived_at)")
     .eq("id", cadernoId)
     .eq("grimoire_id", id)
     .eq("user_id", user.id)
-    .maybeSingle();
+    .maybeSingle<{
+      id: string;
+      title: string;
+      archived_at: string | null;
+      grimorio: { archived_at: string | null };
+    }>();
 
   if (!caderno) notFound();
 
@@ -133,6 +139,13 @@ export default async function EditorPagina({
             Versões anteriores
           </a>
         </p>
+
+        <AvisoPaisArquivados
+          grimorioId={id}
+          grimorioArquivado={Boolean(caderno.grimorio.archived_at)}
+          cadernoId={cadernoId}
+          cadernoArquivado={Boolean(caderno.archived_at)}
+        />
 
         {pagina.archived_at && (
           <p className="arcana-aviso-arquivada">

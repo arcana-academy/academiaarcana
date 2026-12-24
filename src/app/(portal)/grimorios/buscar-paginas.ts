@@ -24,7 +24,7 @@ export function lerBusca(valor: string | string[] | undefined): string {
   return typeof valor === "string" ? valor.trim().slice(0, 80) : "";
 }
 
-/** Páginas da conta, fora de arquivo (página e capítulo), pelo título ou texto visível, em todos os cadernos ou só no informado. */
+/** Páginas da conta, fora de arquivo, pelo título ou texto visível, em todos os cadernos ou só no informado (mesmo que ele esteja arquivado). */
 export async function buscarPaginas(
   supabase: Cliente,
   userId: string,
@@ -38,13 +38,17 @@ export async function buscarPaginas(
   const termoSeguro = busca.replace(/[\\%_]/g, "\\$&");
   let porTitulo = supabase
     .from("pages")
-    .select("id, title, chapter_id, chapters!inner()")
+    .select("id, title, chapter_id, chapters!inner(notebooks!inner(grimoires!inner()))")
     .eq("user_id", userId)
     .is("archived_at", null)
     .is("chapters.archived_at", null)
     .ilike("title", `%${termoSeguro}%`);
 
-  if (cadernoId) porTitulo = porTitulo.eq("chapters.notebook_id", cadernoId);
+  porTitulo = cadernoId
+    ? porTitulo.eq("chapters.notebook_id", cadernoId)
+    : porTitulo
+        .is("chapters.notebooks.archived_at", null)
+        .is("chapters.notebooks.grimoires.archived_at", null);
 
   const titulos = await porTitulo
     .order("updated_at", { ascending: false })
@@ -73,12 +77,16 @@ export async function buscarPaginas(
 
     let consulta = supabase
       .from("pages")
-      .select("id, title, chapter_id, content, chapters!inner()")
+      .select("id, title, chapter_id, content, chapters!inner(notebooks!inner(grimoires!inner()))")
       .eq("user_id", userId)
       .is("archived_at", null)
       .is("chapters.archived_at", null);
 
-    if (cadernoId) consulta = consulta.eq("chapters.notebook_id", cadernoId);
+    consulta = cadernoId
+      ? consulta.eq("chapters.notebook_id", cadernoId)
+      : consulta
+          .is("chapters.notebooks.archived_at", null)
+          .is("chapters.notebooks.grimoires.archived_at", null);
 
     for (const parte of partes) {
       const parteSegura = parte.replace(/[%_]/g, "\\$&");

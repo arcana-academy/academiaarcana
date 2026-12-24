@@ -10,12 +10,14 @@ async function carregarCadernos(supabase: Cliente, userId: string) {
       .from("grimoires")
       .select("id, title, created_at")
       .eq("user_id", userId)
+      .is("archived_at", null)
       .order("title")
       .order("id"),
     supabase
       .from("notebooks")
       .select("id, title, created_at, grimoire_id")
       .eq("user_id", userId)
+      .is("archived_at", null)
       .order("title")
       .order("id"),
   ]);
@@ -25,7 +27,7 @@ async function carregarCadernos(supabase: Cliente, userId: string) {
   return { grimorios: grimorios.data, cadernos: cadernos.data };
 }
 
-/** Cadernos da conta, por grimório, sem o caderno atual. */
+/** Cadernos não arquivados da conta, por grimório, sem o caderno atual. */
 export async function listarCadernosDestino(
   supabase: Cliente,
   userId: string,

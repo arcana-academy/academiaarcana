@@ -2,7 +2,8 @@ import Link from "next/link";
 import ArcanaBreadcrumbs from "../../../breadcrumbs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../lib/supabase/server";
-import { arquivarCapitulo } from "../../../arquivar-actions";
+import { arquivarCapitulo, restaurarCaderno } from "../../../arquivar-actions";
+import AvisoPaisArquivados from "../../../aviso-pais-arquivados";
 import PaginaAcaoForm from "../../../pagina-acao-form";
 import { criarCapitulo, editarCaderno } from "../../../workspace-actions";
 import { buscarPaginas, lerBusca } from "../../../buscar-paginas";
@@ -46,11 +47,20 @@ export default async function CadernoPage({
   const { data: caderno, error: cadernoError } =
     await supabase
       .from("notebooks")
-      .select("id, title, description, chapter_order")
+      .select(
+        "id, title, description, chapter_order, archived_at, grimorio:grimoires!inner(archived_at)"
+      )
       .eq("id", cadernoId)
       .eq("grimoire_id", id)
       .eq("user_id", user.id)
-      .maybeSingle();
+      .maybeSingle<{
+        id: string;
+        title: string;
+        description: string;
+        chapter_order: string[];
+        archived_at: string | null;
+        grimorio: { archived_at: string | null };
+      }>();
 
   if (cadernoError) {
     throw new Error("Erro ao carregar o caderno.");
@@ -69,14 +79,14 @@ export default async function CadernoPage({
       .is("archived_at", null)
       .order("created_at", { ascending: false });
 
-  const { count: arquivados } = await supabase
+  const { count: arquivados, error: erroArquivo } = await supabase
     .from("chapters")
     .select("id", { count: "exact", head: true })
     .eq("notebook_id", cadernoId)
     .eq("user_id", user.id)
     .not("archived_at", "is", null);
 
-  const ordemManual = caderno.chapter_order as string[];
+  const ordemManual = caderno.chapter_order;
   // Com ordem manual, capítulos novos entram no fim, do mais antigo ao mais novo.
   const capitulos = ordemManual.length
     ? recentes && ordenarPelaLista([...recentes].reverse(), ordemManual)
@@ -112,6 +122,28 @@ export default async function CadernoPage({
           <p className="arcana-descricao">{caderno.description}</p>
         )}
       </header>
+
+      <AvisoPaisArquivados
+        grimorioId={id}
+        grimorioArquivado={Boolean(caderno.grimorio.archived_at)}
+      />
+
+      {caderno.archived_at && (
+        <section className="arcana-aviso-arquivada">
+          <p>
+            Este caderno está arquivado: ele e tudo o que está dentro dele não
+            aparecem nas listas nem na busca. Tudo continua guardado.
+          </p>
+          <PaginaAcaoForm
+            action={restaurarCaderno}
+            campos={{ grimoire_id: id, notebook_id: cadernoId }}
+            acao="Restaurar"
+            enviando="Restaurando..."
+            titulo={caderno.title}
+            tipo="caderno"
+          />
+        </section>
+      )}
 
       <nav className="arcana-quick-nav" aria-label="Atalhos do caderno">
         <a href="#lista-capitulos">Ver capítulos</a>
@@ -300,6 +332,12 @@ export default async function CadernoPage({
           </p>
         )}
 
+        {erroArquivo && (
+          <p role="alert" className="auth-error">
+            Não foi possível verificar se há capítulos arquivados.
+          </p>
+        )}
+
         {!!arquivados && (
           <p>
             <Link
@@ -353,7 +391,9 @@ export default async function CadernoPage({
             <p>
               {arquivados
                 ? "Todos os capítulos deste caderno estão arquivados."
-                : "Nenhum capítulo criado ainda."}
+                : erroArquivo
+                  ? "Nenhum capítulo para mostrar."
+                  : "Nenhum capítulo criado ainda."}
             </p>
           </div>
         )}

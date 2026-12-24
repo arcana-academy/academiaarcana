@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
+import { arquivarGrimorio } from "./arquivar-actions";
 import { buscarPaginas, lerBusca } from "./buscar-paginas";
 import { localizarPaginas } from "./localizar-paginas";
+import PaginaAcaoForm from "./pagina-acao-form";
 import ResultadosBusca from "./resultados-busca";
 
 type Props = {
@@ -33,8 +35,15 @@ export default async function GrimoriosPage({
     .from("grimoires")
     .select("id, title, description, created_at")
     .eq("user_id", user.id)
+    .is("archived_at", null)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false });
+
+  const { count: arquivados, error: erroArquivo } = await supabase
+    .from("grimoires")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .not("archived_at", "is", null);
 
   const encontradas = busca
     ? await buscarPaginas(supabase, user.id, busca)
@@ -124,6 +133,35 @@ export default async function GrimoriosPage({
         </section>
       )}
 
+      <div id="lista-grimorios">
+      {estado === "arquivado" && (
+        <p role="status" className="auth-success">
+          Grimório arquivado. Você pode restaurá-lo em &quot;Grimórios
+          arquivados&quot;.
+        </p>
+      )}
+
+      {estado === "arquivar-erro" && (
+        <p role="alert" className="auth-error">
+          Não foi possível arquivar o grimório.
+        </p>
+      )}
+
+      {erroArquivo && (
+        <p role="alert" className="auth-error">
+          Não foi possível verificar se há grimórios arquivados.
+        </p>
+      )}
+
+      {!!arquivados && (
+        <p>
+          <Link href="/grimorios/arquivados" className="arcana-link-secundario">
+            Grimórios arquivados ({arquivados})
+          </Link>
+        </p>
+      )}
+      </div>
+
       {error ? (
         <p role="alert" className="auth-error">
           Não foi possível carregar seus grimórios.
@@ -149,6 +187,15 @@ export default async function GrimoriosPage({
               >
                 Abrir grimório
               </Link>
+
+              <PaginaAcaoForm
+                action={arquivarGrimorio}
+                campos={{ grimoire_id: grimorio.id }}
+                acao="Arquivar"
+                enviando="Arquivando..."
+                titulo={grimorio.title}
+                tipo="grimório"
+              />
             </article>
           ))}
 
@@ -158,8 +205,11 @@ export default async function GrimoriosPage({
           <h2>Seus grimórios</h2>
 
           <p>
-            Você ainda não possui nenhum grimório.
-            Crie o primeiro para organizar seus estudos.
+            {arquivados
+              ? "Todos os seus grimórios estão arquivados."
+              : erroArquivo
+                ? "Nenhum grimório para mostrar."
+                : "Você ainda não possui nenhum grimório. Crie o primeiro para organizar seus estudos."}
           </p>
         </section>
       )}

@@ -2,12 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { LIMITE_ORDEM } from "../../../lib/ordem-paginas";
+import { LIMITE_ORDEM, montarOrdem } from "../../../lib/ordem-paginas";
 import { createClient } from "../../../lib/supabase/server";
 import {
   carregarSequencia,
   carregarSequenciaCapitulos,
-  type ItemDaSequencia,
 } from "./sequencia-paginas";
 
 const uuidPattern =
@@ -29,13 +28,6 @@ function lerOrdem(formData: FormData) {
     ordem.every((id) => typeof id === "string" && uuidPattern.test(id))
     ? (ordem as string[])
     : null;
-}
-
-/** Guarda só itens que ainda estão no mesmo lugar. */
-function manterAtuais(ordem: string[], sequencia: ItemDaSequencia[]) {
-  const atuais = new Set(sequencia.map((item) => item.id));
-
-  return ordem.filter((id) => atuais.has(id));
 }
 
 async function exigirConta() {
@@ -61,13 +53,13 @@ export async function salvarOrdemPaginas(formData: FormData) {
   if (!ordem) redirect(`${base}/ordenar?estado=erro`);
 
   const { supabase, userId } = await exigirConta();
-  const sequencia = await carregarSequencia(supabase, userId, chapterId);
+  const sequencia = await carregarSequencia(supabase, userId, chapterId, true);
 
   if (!sequencia) redirect(`${base}/ordenar?estado=erro`);
 
   const { data: salvo, error } = await supabase
     .from("chapters")
-    .update({ page_order: manterAtuais(ordem, sequencia) })
+    .update({ page_order: montarOrdem(ordem, sequencia) })
     .eq("id", chapterId)
     .eq("notebook_id", notebookId)
     .eq("user_id", userId)
@@ -93,13 +85,13 @@ export async function salvarOrdemCapitulos(formData: FormData) {
 
   const { supabase, userId } = await exigirConta();
   const sequencia =
-    await carregarSequenciaCapitulos(supabase, userId, notebookId);
+    await carregarSequenciaCapitulos(supabase, userId, notebookId, true);
 
   if (!sequencia) redirect(`${base}/ordenar?estado=erro`);
 
   const { data: salvo, error } = await supabase
     .from("notebooks")
-    .update({ chapter_order: manterAtuais(ordem, sequencia) })
+    .update({ chapter_order: montarOrdem(ordem, sequencia) })
     .eq("id", notebookId)
     .eq("grimoire_id", grimoireId)
     .eq("user_id", userId)

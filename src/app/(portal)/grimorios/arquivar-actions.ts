@@ -7,96 +7,118 @@ import { createClient } from "../../../lib/supabase/server";
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Marca ou desmarca a página como arquivada. Repetir o envio não muda nada. */
-async function marcarPagina(formData: FormData, arquivar: boolean) {
-  const ids = ["grimoire_id", "notebook_id", "chapter_id", "page_id"].map(
-    (nome) => formData.get(nome)
-  );
+// Caminho até o item: o último campo é o próprio item e o anterior, o que o contém.
+const CAMINHOS = {
+  grimoires: ["grimoire_id"],
+  notebooks: ["grimoire_id", "notebook_id"],
+  chapters: ["grimoire_id", "notebook_id", "chapter_id"],
+  pages: ["grimoire_id", "notebook_id", "chapter_id", "page_id"],
+};
 
-  if (!ids.every((id) => typeof id === "string" && uuidPattern.test(id))) {
+/** Marca ou desmarca o item como arquivado. Repetir o envio não muda nada. */
+async function marcar(
+  formData: FormData,
+  tabela: keyof typeof CAMINHOS,
+  arquivar: boolean
+) {
+  const campos = CAMINHOS[tabela];
+  const valores = campos.map((nome) => formData.get(nome));
+
+  if (!valores.every((id) => typeof id === "string" && uuidPattern.test(id))) {
     redirect("/grimorios");
   }
 
-  const [grimoireId, notebookId, chapterId, pageId] = ids as string[];
-  const base =
-    `/grimorios/${grimoireId}/cadernos/${notebookId}/capitulos/${chapterId}`;
+  const ids = valores as string[];
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
   if (authError || !user) redirect("/login");
 
-  const { data, error } = await supabase
-    .from("pages")
+  let alteracao = supabase
+    .from(tabela)
     .update({ archived_at: arquivar ? new Date().toISOString() : null })
-    .eq("id", pageId)
-    .eq("chapter_id", chapterId)
-    .eq("user_id", user.id)
-    .select("id")
-    .maybeSingle();
+    .eq("id", ids[ids.length - 1])
+    .eq("user_id", user.id);
 
-  const ok = !error && data;
-
-  if (ok) revalidatePath("/", "layout");
-
-  return { base, ok };
-}
-
-/** O mesmo que marcarPagina, para um capítulo do caderno. */
-async function marcarCapitulo(formData: FormData, arquivar: boolean) {
-  const ids = ["grimoire_id", "notebook_id", "chapter_id"].map((nome) =>
-    formData.get(nome)
-  );
-
-  if (!ids.every((id) => typeof id === "string" && uuidPattern.test(id))) {
-    redirect("/grimorios");
+  if (ids.length > 1) {
+    alteracao = alteracao.eq(campos[ids.length - 2], ids[ids.length - 2]);
   }
 
-  const [grimoireId, notebookId, chapterId] = ids as string[];
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-  if (authError || !user) redirect("/login");
-
-  const { data, error } = await supabase
-    .from("chapters")
-    .update({ archived_at: arquivar ? new Date().toISOString() : null })
-    .eq("id", chapterId)
-    .eq("notebook_id", notebookId)
-    .eq("user_id", user.id)
-    .select("id")
-    .maybeSingle();
-
+  const { data, error } = await alteracao.select("id").maybeSingle();
   const ok = !error && data;
 
   if (ok) revalidatePath("/", "layout");
 
-  return { base: `/grimorios/${grimoireId}/cadernos/${notebookId}`, ok };
+  return { ids, ok };
 }
 
 export async function arquivarPagina(formData: FormData) {
-  const { base, ok } = await marcarPagina(formData, true);
+  const { ids: [grimorio, caderno, capitulo], ok } =
+    await marcar(formData, "pages", true);
 
   redirect(
-    `${base}?estado=${ok ? "pagina-arquivada" : "arquivar-erro"}#lista-paginas`
+    `/grimorios/${grimorio}/cadernos/${caderno}/capitulos/${capitulo}` +
+      `?estado=${ok ? "pagina-arquivada" : "arquivar-erro"}#lista-paginas`
   );
 }
 
 export async function restaurarPagina(formData: FormData) {
-  const { base, ok } = await marcarPagina(formData, false);
+  const { ids: [grimorio, caderno, capitulo], ok } =
+    await marcar(formData, "pages", false);
 
-  redirect(`${base}/arquivadas?estado=${ok ? "restaurada" : "erro"}`);
+  redirect(
+    `/grimorios/${grimorio}/cadernos/${caderno}/capitulos/${capitulo}` +
+      `/arquivadas?estado=${ok ? "restaurada" : "erro"}`
+  );
 }
 
 export async function arquivarCapitulo(formData: FormData) {
-  const { base, ok } = await marcarCapitulo(formData, true);
+  const { ids: [grimorio, caderno], ok } =
+    await marcar(formData, "chapters", true);
 
   redirect(
-    `${base}?estado=${ok ? "capitulo-arquivado" : "arquivar-erro"}#lista-capitulos`
+    `/grimorios/${grimorio}/cadernos/${caderno}` +
+      `?estado=${ok ? "capitulo-arquivado" : "arquivar-erro"}#lista-capitulos`
   );
 }
 
 export async function restaurarCapitulo(formData: FormData) {
-  const { base, ok } = await marcarCapitulo(formData, false);
+  const { ids: [grimorio, caderno], ok } =
+    await marcar(formData, "chapters", false);
 
-  redirect(`${base}/arquivados?estado=${ok ? "restaurado" : "erro"}`);
+  redirect(
+    `/grimorios/${grimorio}/cadernos/${caderno}` +
+      `/arquivados?estado=${ok ? "restaurado" : "erro"}`
+  );
+}
+
+export async function arquivarCaderno(formData: FormData) {
+  const { ids: [grimorio], ok } = await marcar(formData, "notebooks", true);
+
+  redirect(
+    `/grimorios/${grimorio}` +
+      `?estado=${ok ? "caderno-arquivado" : "arquivar-erro"}#lista-cadernos`
+  );
+}
+
+export async function restaurarCaderno(formData: FormData) {
+  const { ids: [grimorio], ok } = await marcar(formData, "notebooks", false);
+
+  redirect(
+    `/grimorios/${grimorio}/arquivados?estado=${ok ? "restaurado" : "erro"}`
+  );
+}
+
+export async function arquivarGrimorio(formData: FormData) {
+  const { ok } = await marcar(formData, "grimoires", true);
+
+  redirect(
+    `/grimorios?estado=${ok ? "arquivado" : "arquivar-erro"}#lista-grimorios`
+  );
+}
+
+export async function restaurarGrimorio(formData: FormData) {
+  const { ok } = await marcar(formData, "grimoires", false);
+
+  redirect(`/grimorios/arquivados?estado=${ok ? "restaurado" : "erro"}`);
 }

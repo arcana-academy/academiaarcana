@@ -59,9 +59,11 @@ export async function moverPagina(formData: FormData) {
   const { data: caderno } = capitulo
     ? await supabase
         .from("notebooks")
-        .select("id, grimoire_id")
+        .select("id, grimoire_id, grimoires!inner()")
         .eq("id", capitulo.notebook_id)
         .eq("user_id", user.id)
+        .is("archived_at", null)
+        .is("grimoires.archived_at", null)
         .maybeSingle()
     : { data: null };
 
@@ -129,9 +131,11 @@ export async function moverCapitulo(formData: FormData) {
 
   const { data: caderno } = await supabase
     .from("notebooks")
-    .select("id, grimoire_id")
+    .select("id, grimoire_id, grimoires!inner()")
     .eq("id", destino)
     .eq("user_id", user.id)
+    .is("archived_at", null)
+    .is("grimoires.archived_at", null)
     .maybeSingle();
 
   if (!caderno) {
