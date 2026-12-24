@@ -38,3 +38,5 @@ Thumbs.db
 # Ferramentas
 .vercel/
 .turbo/
+graphify-out/
+.claude/settings.local.json

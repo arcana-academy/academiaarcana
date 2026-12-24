@@ -1,0 +1,8 @@
+# O .gitignore também é respeitado. Aqui, o que nunca deve entrar no grafo local.
+.env*
+node_modules/
+.next/
+test-results/
+playwright-report/
+graphify-out/
+package-lock.json
