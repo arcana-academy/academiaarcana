@@ -3,9 +3,13 @@ import { crc32, deflateSync } from "node:zlib";
 import test from "node:test";
 
 import { criarCopiaCaderno } from "../src/lib/editor/caderno-backup.ts";
+import {
+  lerCopiaCaderno,
+  recuperarCaderno,
+} from "../src/lib/editor/caderno-recovery.ts";
 import { codificarDocumentoV2 } from "../src/lib/editor/document-format.ts";
 import { lerBackupCompleto } from "../src/lib/editor/image-backup-recovery.ts";
-import { criarZip } from "../src/lib/zip.ts";
+import { criarZip, lerZip } from "../src/lib/zip.ts";
 
 const IMAGEM = "33333333-3333-4333-8333-333333333333";
 const VERSAO = "2026-12-25T12:00:00.123456+00:00";
@@ -226,4 +230,168 @@ test("o ZIP aceita nomes com acento e arquivos vazios", async () => {
   );
   assert.equal(arquivos.get("poções/lua.txt").toString(), "ç");
   assert.equal(arquivos.get("vazio.txt").length, 0);
+});
+
+async function criarCopia(t) {
+  servirImagem(t, comPng);
+  const { arquivo } = await criarCopiaCaderno(
+    caderno,
+    async (pagina) => paginas[pagina],
+    undefined,
+    { decodificador }
+  );
+  return arquivo;
+}
+
+/** Destino de mentira, que pode falhar em uma gravação escolhida. */
+function criarDestino(falharEm = "") {
+  const gravado = [];
+  const anotar = (nome, dados, resposta) => {
+    if (nome === falharEm) {
+      falharEm = "";
+      throw new Error("Falha de comunicação.");
+    }
+    gravado.push([nome, dados]);
+    return resposta;
+  };
+
+  return {
+    gravado,
+    criarCaderno: async (d) => anotar("caderno", d, "novo"),
+    criarCapitulo: async (d) =>
+      anotar(`capitulo ${d.posicao}`, d, `cap${d.posicao}`),
+    criarPagina: async (d) =>
+      anotar(`pagina ${d.capituloId} ${d.posicao}`, d, {
+        id: `${d.capituloId}-${d.posicao}`,
+        versao: "v1",
+      }),
+    enviarImagem: async (paginaId, { id, arquivo }) =>
+      anotar(`imagem ${paginaId}`, {
+        id,
+        dados: Buffer.from(await arquivo.arrayBuffer()),
+      }),
+    salvarPagina: async (d) => anotar(`salvar ${d.paginaId}`, d),
+    concluir: async (d) => anotar("fim", d),
+  };
+}
+
+const ETAPAS = [
+  "caderno",
+  "capitulo 0",
+  "pagina cap0 0",
+  "imagem cap0-0",
+  "salvar cap0-0",
+  "pagina cap0 1",
+  "capitulo 1",
+  "capitulo 2",
+  "pagina cap2 0",
+  "salvar cap2-0",
+  "fim",
+];
+
+test("a cópia volta como caderno novo, com tudo e na ordem", async (t) => {
+  const copia = await lerCopiaCaderno(await criarCopia(t));
+  assert.equal(copia.titulo, "Botânica");
+  assert.equal(copia.paginas, 3);
+  assert.equal(copia.imagens, 1);
+
+  const destino = criarDestino();
+  assert.equal(await recuperarCaderno(copia, destino, new Map()), "novo");
+  // A imagem sempre vai antes do texto que a usa, e página vazia não é salva.
+  assert.deepEqual(destino.gravado.map(([nome]) => nome), ETAPAS);
+
+  const dados = Object.fromEntries(destino.gravado);
+  assert.deepEqual(dados.caderno, {
+    titulo: "Botânica",
+    descricao: "Plantas noturnas",
+    imagens: 1,
+  });
+  assert.equal(dados["pagina cap0 1"].arquivado, true);
+  assert.equal(dados["capitulo 2"].arquivado, true);
+  assert.deepEqual(dados["imagem cap0-0"], { id: IMAGEM, dados: png });
+  assert.equal(dados["salvar cap0-0"].conteudo, comImagem);
+  assert.equal(dados["salvar cap2-0"].conteudo, "Texto antigo");
+  assert.deepEqual(dados.fim.ordem, ["cap0", "cap1", "cap2"]);
+});
+
+test("uma queda em qualquer etapa continua sem repetir nada", async (t) => {
+  const copia = await lerCopiaCaderno(await criarCopia(t));
+
+  for (const etapa of ETAPAS) {
+    const destino = criarDestino(etapa);
+    const feito = new Map();
+    await assert.rejects(recuperarCaderno(copia, destino, feito), /Falha/);
+    await recuperarCaderno(copia, destino, feito);
+    assert.deepEqual(destino.gravado.map(([nome]) => nome), ETAPAS, etapa);
+  }
+});
+
+test("cópia alterada, incompleta ou de outro tipo é recusada", async (t) => {
+  const original = Buffer.from(await (await criarCopia(t)).arrayBuffer());
+  const zip = await abrirZip(new Blob([original]));
+  const montar = (mudar) => {
+    const arquivos = new Map(zip);
+    const indice = JSON.parse(arquivos.get("caderno.json").toString());
+    mudar(indice, arquivos);
+    if (arquivos.has("caderno.json")) {
+      arquivos.set("caderno.json", JSON.stringify(indice));
+    }
+    return criarZip(
+      Array.from(arquivos, ([nome, dados]) => ({
+        nome,
+        arquivo: new Blob([dados]),
+      }))
+    );
+  };
+
+  await lerCopiaCaderno(await montar(() => {}));
+
+  // Um byte trocado em qualquer trecho não passa despercebido.
+  for (let i = 0; i < original.length; i += 97) {
+    const alterado = Buffer.from(original);
+    alterado[i] ^= 1;
+    await lerCopiaCaderno(new Blob([alterado])).then(
+      ({ titulo, paginas }) => {
+        // Só data, versão do ZIP e o leia-me não mudam o que é recuperado.
+        assert.equal(titulo, "Botânica");
+        assert.equal(paginas, 3);
+      },
+      (erro) => assert.match(erro.message, /ZIP original|índice|danificada|cópia/)
+    );
+  }
+
+  for (const corte of [0, 10, 21, 22, 500, original.length - 1]) {
+    await assert.rejects(
+      lerCopiaCaderno(new Blob([original.subarray(0, corte)])),
+      /ZIP original/
+    );
+  }
+
+  const casos = [
+    [(_, a) => a.delete("caderno.json"), /não é a cópia de um caderno/],
+    [(i) => (i.versao = 2), /índice/],
+    [(i) => (i.caderno.titulo = "x".repeat(121)), /índice/],
+    [(i) => (i.capitulos = {}), /índice/],
+    [(i) => (i.capitulos[0].paginas[0].arquivo = "outro.arcana"), /índice/],
+    [(i) => (i.capitulos[0].paginas[1] = i.capitulos[0].paginas[0]), /índice/],
+    [(i) => (i.capitulos[0].paginas[0].titulo = "Outra"), /índice/],
+    [(i) => (i.capitulos[0].paginas[0].id = id(7)), /danificada/],
+    [(i) => (i.capitulos = []), /não tem páginas/],
+  ];
+
+  for (const [mudar, erro] of casos) {
+    await assert.rejects(montar(mudar).then((c) => lerCopiaCaderno(c)), erro);
+  }
+});
+
+test("o ZIP recusa índice com nomes repetidos ou tamanho falso", async () => {
+  const nome = (texto) => ({ nome: texto, arquivo: new Blob(["abc"]) });
+  await assert.rejects(
+    criarZip([nome("a"), nome("a")]).then(lerZip),
+    /ZIP original/
+  );
+
+  const dados = Buffer.from(await (await criarZip([nome("a")])).arrayBuffer());
+  dados.writeUInt32LE(0x7fffffff, dados.length - 22 - 47 + 24);
+  await assert.rejects(lerZip(new Blob([dados])), /ZIP original/);
 });

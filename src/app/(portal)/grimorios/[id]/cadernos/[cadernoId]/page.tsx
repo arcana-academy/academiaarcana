@@ -408,7 +408,8 @@ export default async function CadernoPage({
         <h2>Cópia de segurança</h2>
         <p>
           Baixe este caderno em um arquivo ZIP, com todos os capítulos, páginas
-          e imagens, inclusive os arquivados. Nada muda no caderno.
+          e imagens, inclusive os arquivados. Nada muda no caderno. Para usar a
+          cópia, abra um grimório e escolha &quot;Recuperar caderno&quot;.
         </p>
         <BaixarCaderno cadernoId={cadernoId} />
       </section>

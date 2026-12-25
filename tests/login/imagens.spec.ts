@@ -437,3 +437,151 @@ test("o caderno inteiro é baixado, e cada página dele volta ao editor", async 
     expect((await page.request.get(alvo)).status()).toBe(404);
   }
 });
+
+test("a cópia do caderno volta como caderno novo, e continua após uma queda", async ({
+  page,
+}) => {
+  await entrar(page);
+  const { titulos, endereco } = await criarPagina(page);
+  const original = await gerarImagem(page, "image/png", "#5b3a6e");
+  await escrever(page, "Raiz de mandrágora");
+  await inserir(page, original);
+  await salvar(page);
+
+  // Um segundo capítulo, vazio, para conferir a ordem.
+  const [caderno, capituloId] = endereco.split("/capitulos/");
+  const grimorio = caderno.split("/cadernos/")[0];
+  await page.goto(caderno);
+  const segundo = titulos.capitulo + " B";
+  await page.getByLabel("Nome do capítulo").fill(segundo);
+  await page.getByRole("button", { name: "Criar capítulo" }).click();
+  await expect(page.getByText("Capítulo criado com sucesso.")).toBeVisible();
+
+  const baixado = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar caderno completo" }).click();
+  const copia = {
+    name: "caderno.zip",
+    mimeType: "application/zip",
+    buffer: await readFile(await (await baixado).path()),
+  };
+
+  await page.goto(grimorio);
+  const campo = page.getByLabel("Arquivo da cópia do caderno");
+  const abrir = page.getByRole("link", { name: /^Abrir caderno: / });
+  await expect(abrir).toHaveCount(1);
+
+  // Alterada ou recusada na pergunta: nada é criado.
+  const alterada = Buffer.from(copia.buffer);
+  alterada[alterada.length >> 1] ^= 1;
+  await campo.setInputFiles({ ...copia, buffer: alterada });
+  await expect(page.getByText("Nada foi criado.")).toBeVisible();
+  let pergunta = "";
+  page.once("dialog", (aviso) => {
+    pergunta = aviso.message();
+    return aviso.dismiss();
+  });
+  await campo.setInputFiles(copia);
+  await expect.poll(() => pergunta).toContain("2 capítulos, 1 página e 1 imagem");
+  await page.reload();
+  await expect(abrir).toHaveCount(1);
+
+  // A internet cai no envio da imagem; depois a pessoa continua.
+  await page.route("**/grimorios/imagens/**", (rota) => rota.abort());
+  page.once("dialog", (aviso) => aviso.accept());
+  await campo.setInputFiles(copia);
+  await expect(
+    page.getByText("Você pode continuar de onde parou.")
+  ).toBeVisible();
+  await page.unroute("**/grimorios/imagens/**");
+  await page.getByRole("button", { name: "Continuar recuperação" }).click();
+  await expect(
+    page.getByText("Caderno recuperado com 1 página e 1 imagem.")
+  ).toBeVisible();
+
+  // Só um caderno a mais, ao lado do original.
+  await expect(abrir).toHaveCount(2);
+  await expect(
+    page.getByRole("link", { name: `Abrir caderno: ${titulos.caderno}`, exact: true })
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Abrir caderno recuperado" }).click();
+  await expect(
+    page.getByRole("heading", { name: `${titulos.caderno} (recuperado)` })
+  ).toBeVisible();
+  const novo = new URL(page.url()).pathname;
+  expect(novo).not.toBe(caderno);
+  await expect(
+    page.getByRole("link", { name: /^Abrir capítulo: / })
+  ).toHaveText(["Abrir capítulo", "Abrir capítulo"]);
+  await expect(page.locator("#lista-capitulos h3")).toHaveText([
+    titulos.capitulo,
+    segundo,
+  ]);
+
+  await page
+    .getByRole("link", { name: `Abrir capítulo: ${titulos.capitulo}`, exact: true })
+    .click();
+  await page
+    .getByRole("link", { name: `Abrir página: ${titulos.pagina}` })
+    .click();
+  await expect(editor(page)).toContainText("Raiz de mandrágora");
+  const src = await enderecoGuardado(page);
+  expect(src).not.toContain(capituloId.split("/").pop()!);
+  expect(
+    (await (await page.request.get(src)).body()).equals(original.buffer)
+  ).toBe(true);
+
+  // Outra conta não grava aqui, e pedido inválido é recusado.
+  const pedir = (dados: object) =>
+    page.request.put("/grimorios/recuperar-caderno", { data: dados });
+  const pedido = {
+    etapa: "caderno",
+    grimorioId: grimorio.split("/").pop(),
+    titulo: "Intruso",
+    descricao: "",
+    imagens: 0,
+  };
+  expect((await pedir({ ...pedido, titulo: "x" })).status()).toBe(400);
+  expect((await pedir({ etapa: "apagar" })).status()).toBe(400);
+  const cheio = await pedir({ ...pedido, imagens: 200 });
+  expect(cheio.status()).toBe(409);
+
+  // Resposta perdida: repetir devolve o mesmo item, e o arquivado continua.
+  const repetir = async (dados: object) => {
+    const [um, dois] = [await pedir(dados), await pedir(dados)];
+    const { id } = await um.json();
+    expect((await dois.json()).id).toBe(id);
+    return id as string;
+  };
+  const { id: cadernoId } = await (
+    await pedir({ ...pedido, titulo: "T".repeat(120) })
+  ).json();
+  const comum = { posicao: 0, arquivado: true };
+  const capituloNovo = await repetir({
+    ...comum, etapa: "capitulo", cadernoId, titulo: "Antigo",
+  });
+  await repetir({
+    ...comum, etapa: "pagina", capituloId: capituloNovo, titulo: "Velha",
+  });
+  await page.goto(`${grimorio}/cadernos/${cadernoId}/arquivados`);
+  await expect(page.getByText("(recuperação incompleta)").first()).toBeAttached();
+  await expect(page.locator("article h3")).toHaveText(["Antigo"]);
+  await page.goto(
+    `${grimorio}/cadernos/${cadernoId}/capitulos/${capituloNovo}/arquivadas`
+  );
+  await expect(page.locator("article h3")).toHaveText(["Velha"]);
+  await page.getByRole("button", { name: "Sair da conta" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  expect((await pedir(pedido)).status()).toBe(401);
+  await entrar(page, BIA);
+  expect((await pedir(pedido)).status()).toBe(404);
+  const alheio = {
+    cadernoId: caderno.split("/").pop(),
+    titulo: "Intruso",
+    posicao: 0,
+    arquivado: false,
+  };
+  expect((await pedir({ ...alheio, etapa: "capitulo" })).status()).toBe(502);
+  expect(
+    (await pedir({ ...alheio, etapa: "concluir", ordem: [] })).status()
+  ).toBe(502);
+});

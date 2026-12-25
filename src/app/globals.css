@@ -794,7 +794,8 @@ body {
   scroll-margin-top: 20px;
 }
 .arcana-workspace .arcana-form-panel[id] { scroll-margin-top: 20px; }
-.arcana-library #editar-grimorio { margin-top: 32px; scroll-margin-top: 20px; }
+.arcana-library #editar-grimorio,
+.arcana-library #recuperar-caderno { margin-top: 32px; scroll-margin-top: 20px; }
 .arcana-library .arcana-descricao { white-space: pre-line; overflow-wrap: anywhere; }
 .arcana-workspace .arcana-collection > h2 { margin-bottom: 16px; }
 .arcana-workspace .arcana-form-panel .auth-form button[type="submit"] {

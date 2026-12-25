@@ -27,6 +27,9 @@ export type PaginaCaderno = Readonly<{
   versao: string;
 }>;
 
+export const FORMATO_COPIA_CADERNO = "arcana-caderno";
+export const VERSAO_COPIA_CADERNO = 1;
+
 /** O arquivo inteiro fica na memória do navegador até ser baixado. */
 export const LIMITE_COPIA_CADERNO = 300 * 1024 * 1024;
 
@@ -125,8 +128,8 @@ export async function criarCopiaCaderno(
   aoAvancar(feitas, total);
 
   const indice = {
-    formato: "arcana-caderno",
-    versao: 1,
+    formato: FORMATO_COPIA_CADERNO,
+    versao: VERSAO_COPIA_CADERNO,
     exportadoEm: agora.toISOString(),
     caderno: {
       id: caderno.id,
@@ -143,11 +146,13 @@ export async function criarCopiaCaderno(
     "Cada pasta é um capítulo e cada arquivo .arcana é uma página, com o texto",
     "e as imagens. Os arquivos .arcana só abrem na Academia Arcana.",
     "",
-    "Para usar um deles, abra a mesma página no editor e escolha \"Recuperar",
-    "cópia de segurança\". Se a página mudou depois desta cópia, o editor recusa",
-    "o arquivo para proteger o texto atual.",
+    "Para recuperar o caderno inteiro, abra um grimório e escolha \"Recuperar",
+    "caderno\". Use este arquivo ZIP como foi baixado, sem descompactar nem",
+    "alterar. A recuperação cria um caderno novo e não muda os que já existem.",
     "",
-    "Guarde também o arquivo caderno.json: ele registra os títulos e a ordem.",
+    "Para recuperar só uma página, abra a mesma página no editor, escolha",
+    "\"Recuperar cópia de segurança\" e use o arquivo .arcana dela. Se a página",
+    "mudou depois desta cópia, o editor recusa o arquivo para proteger o texto.",
     ...lista,
     "",
   ].join("\r\n");

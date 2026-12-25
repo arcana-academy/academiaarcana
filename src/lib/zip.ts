@@ -81,3 +81,100 @@ export async function criarZip(
 
   return new Blob([...corpo, ...indice, fim], { type: "application/zip" });
 }
+
+/**
+ * Lê um ZIP criado por criarZip, que pode ter sido alterado: confere a
+ * estrutura toda e só entrega um arquivo depois de conferir o CRC dele.
+ */
+export async function lerZip(
+  arquivo: Blob
+): Promise<ReadonlyMap<string, () => Promise<Blob>>> {
+  const recusar = (): never => {
+    throw new Error(
+      "Este não é o arquivo ZIP original ou ele está incompleto. " +
+        "Use o arquivo como foi baixado, sem descompactar nem alterar."
+    );
+  };
+  const ler = async (inicio: number, tamanho: number) => {
+    if (inicio < 0 || inicio + tamanho > arquivo.size) recusar();
+    return new DataView(
+      await arquivo.slice(inicio, inicio + tamanho).arrayBuffer()
+    );
+  };
+
+  const fim = await ler(arquivo.size - 22, 22);
+  const quantidade = fim.getUint16(10, true);
+  const tamanhoIndice = fim.getUint32(12, true);
+  const inicioIndice = fim.getUint32(16, true);
+
+  if (
+    fim.getUint32(0, true) !== 0x06054b50 ||
+    inicioIndice + tamanhoIndice !== arquivo.size - 22
+  ) {
+    recusar();
+  }
+
+  const indice = await ler(inicioIndice, tamanhoIndice);
+  const entradas = new Map<string, () => Promise<Blob>>();
+  let posicao = 0;
+  let total = 0;
+
+  for (let i = 0; i < quantidade; i++) {
+    if (
+      posicao + 46 > tamanhoIndice ||
+      indice.getUint32(posicao, true) !== 0x02014b50 ||
+      indice.getUint16(posicao + 10, true) !== 0
+    ) {
+      recusar();
+    }
+
+    const crc = indice.getUint32(posicao + 16, true);
+    const tamanho = indice.getUint32(posicao + 24, true);
+    const letras = indice.getUint16(posicao + 28, true);
+    const extras =
+      indice.getUint16(posicao + 30, true) + indice.getUint16(posicao + 32, true);
+    const local = indice.getUint32(posicao + 42, true);
+
+    total += tamanho;
+
+    if (
+      extras !== 0 ||
+      posicao + 46 + letras > tamanhoIndice ||
+      total > inicioIndice
+    ) {
+      recusar();
+    }
+
+    const nome = new TextDecoder().decode(
+      new Uint8Array(indice.buffer, posicao + 46, letras)
+    );
+
+    if (entradas.has(nome)) recusar();
+
+    entradas.set(nome, async () => {
+      const cabecalho = await ler(local, 30);
+      const inicio = local + 30 + letras;
+
+      if (
+        cabecalho.getUint32(0, true) !== 0x04034b50 ||
+        cabecalho.getUint16(26, true) !== letras ||
+        cabecalho.getUint16(28, true) !== 0 ||
+        inicio + tamanho > inicioIndice
+      ) {
+        recusar();
+      }
+
+      const conteudo = arquivo.slice(inicio, inicio + tamanho);
+      const dados = new Uint8Array(await conteudo.arrayBuffer());
+
+      if (calcularCrc32(dados) !== crc) recusar();
+
+      return conteudo;
+    });
+    posicao += 46 + letras;
+  }
+
+  if (posicao !== tamanhoIndice) recusar();
+
+  return entradas;
+}
