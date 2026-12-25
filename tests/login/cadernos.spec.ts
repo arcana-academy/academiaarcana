@@ -269,7 +269,9 @@ test("localizar e substituir mantém a formatação, desfaz e salva", async ({
   await expect(editor(page).locator("strong")).toHaveText("estrela forte");
 });
 
-test("organizar cadernos abre na mesma ordem da lista", async ({ page }) => {
+test("organizar cadernos abre na ordem da lista e guarda a nova", async ({
+  page,
+}, { project }) => {
   await entrar(page);
   const { titulos, endereco } = await criarPagina(page);
   const grimorio = endereco.split("/").slice(0, 3).join("/");
@@ -289,4 +291,43 @@ test("organizar cadernos abre na mesma ordem da lista", async ({ page }) => {
     `1. ${segundo}`,
     `2. ${titulos.caderno}`,
   ]);
+
+  // Depois de mudar a ordem, salvar fica visível e a ordem nova permanece.
+  await page.getByRole("button", { name: `Descer: ${segundo}` }).click();
+  const salvarOrdem = page.getByRole("button", { name: "Salvar ordem" });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  if (project.name === "celular") {
+    await page.setViewportSize({ width: 390, height: 560 });
+    await expect(salvarOrdem).toBeInViewport({ ratio: 1 });
+  }
+  await salvarOrdem.click();
+  await expect(page).not.toHaveURL(/\/ordenar/);
+  await expect(abrir.first()).toHaveAccessibleName(
+    `Abrir caderno: ${titulos.caderno}`
+  );
+});
+
+test("a versão anterior abre legível e pode ser recuperada", async ({
+  page,
+}) => {
+  await entrar(page);
+  const { endereco } = await criarPagina(page);
+  await escrever(page, "Primeiro texto");
+  await salvar(page);
+  await page.goto(endereco);
+  await escrever(page, "Acréscimo");
+  await salvar(page);
+
+  await page.goto(`${endereco}/versoes`);
+  await page.getByRole("link", { name: /^Usada até/ }).first().click();
+  const aberta = page.getByRole("region", { name: "Versão aberta" });
+  await expect(aberta.locator(".arcana-editor-documento")).toHaveCSS(
+    "opacity",
+    "1"
+  );
+
+  await aberta.getByRole("button", { name: "Recuperar esta versão" }).click();
+  await expect(page).not.toHaveURL(/\/versoes/);
+  await expect(editor(page)).toContainText("Primeiro texto");
+  await expect(editor(page)).not.toContainText("Acréscimo");
 });

@@ -2669,3 +2669,49 @@ body {
   .arcana-editor-footer > span,
   .arcana-visual-status span:nth-child(n + 3) { display: none; }
 }
+
+/* AA-ET17.12D.7A.4.32 - Ler, organizar, mover e versoes */
+.arcana-library > .portal-page-header > :last-child,
+.arcana-workspace > .arcana-form-panel > :last-child { margin-bottom: 0; }
+.arcana-workspace > .arcana-form-panel > :first-child { margin-top: 0; }
+
+.arcana-leitura-pagina > header { flex-wrap: nowrap; margin-bottom: 8px; }
+.arcana-leitura-pagina > header a { flex: none; }
+
+.arcana-ordem-form [role="status"],
+.arcana-versao-aberta .auth-form p { margin: 0; }
+
+/* A versao aberta e so para ler, mas precisa do contraste normal. */
+.arcana-versao-aberta .arcana-editor-documento { min-height: 0; opacity: 1; }
+.arcana-versoes-lista li { padding-block: 8px; }
+.arcana-versoes-lista a { display: inline-block; padding-block: 10px; }
+
+@media screen and (min-width: 769px) {
+  .arcana-workspace > .arcana-form-panel:has(.arcana-ordem-lista) { grid-column: 1 / -1; }
+  .arcana-ordem-lista li { flex-wrap: nowrap; }
+  .arcana-ordem-acoes { flex: none; }
+
+  /* Linhas de ate 72 caracteres cansam menos na leitura. */
+  .arcana-leitura .arcana-editor-documento {
+    padding-inline: max(24px, calc((100% - 72ch) / 2));
+  }
+}
+
+@media (max-width: 768px) {
+  .arcana-page-sequence-empty { display: none; }
+
+  .arcana-ordem-acoes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+  .arcana-ordem-acoes button { padding-inline: 2px; }
+
+  /* Lista longa: salvar fica ao alcance depois de mudar a ordem. */
+  .arcana-ordem-form[data-alterado="true"] button[type="submit"] {
+    position: sticky;
+    bottom: 8px;
+    z-index: 20;
+    box-shadow: 0 4px 16px rgba(9, 5, 14, .6);
+  }
+}
