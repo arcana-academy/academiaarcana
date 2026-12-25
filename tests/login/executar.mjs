@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 const PROJETO = "academia-arcana-e2e";
 // Abaixo das portas que o sistema empresta a outros programas (32768 em diante).
 const PORTA_API = 25321;
+const PORTA_EMAIL = 25324;
 const CLI = "supabase@3.8.0";
 const raiz = fileURLToPath(new URL("../../", import.meta.url));
 const pasta = mkdtempSync(join(tmpdir(), `${PROJETO}-`));
@@ -44,6 +45,11 @@ function prepararPasta() {
     recursive: true,
   });
 
+  // Os mesmos modelos que a Fundadora cola no painel do Supabase.
+  cpSync(join(raiz, "database/emails"), join(pasta, "supabase/emails"), {
+    recursive: true,
+  });
+
   const desligado = { enabled: false };
   writeFileSync(
     join(pasta, "supabase/config.jsonc"),
@@ -67,11 +73,26 @@ function prepararPasta() {
         enabled: true,
         site_url: "http://localhost:3101",
         minimum_password_length: 12,
-        email: { enable_confirmations: true },
+        // Como no banco real: sem isto, o cadastro repetido revela a conta.
+        sms: { enable_confirmations: true },
+        email: {
+          enable_confirmations: true,
+          template: {
+            confirmation: {
+              subject: "Confirme sua conta",
+              content_path: "./supabase/emails/confirmacao.html",
+            },
+            recovery: {
+              subject: "Recuperação de senha",
+              content_path: "./supabase/emails/recuperacao.html",
+            },
+          },
+        },
       },
       realtime: desligado,
       studio: desligado,
-      local_smtp: desligado,
+      // Guarda os e-mails neste computador; nada é enviado.
+      local_smtp: { enabled: true, port: PORTA_EMAIL },
       edge_runtime: desligado,
       analytics: desligado,
     })
@@ -177,6 +198,7 @@ try {
         E2E_SUPABASE_URL: API_URL,
         E2E_SUPABASE_CHAVE: PUBLISHABLE_KEY,
         E2E_SENHA: senha,
+        E2E_CAIXA_EMAIL: `http://127.0.0.1:${PORTA_EMAIL}`,
       },
     }
   );

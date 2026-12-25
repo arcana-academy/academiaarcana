@@ -6,6 +6,7 @@ const porta = 3101;
 const env = {
   NEXT_PUBLIC_SUPABASE_URL: process.env.E2E_SUPABASE_URL ?? "",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.E2E_SUPABASE_CHAVE ?? "",
+  SITE_URL: `http://localhost:${porta}`,
 };
 
 if (!/^https:\/\/127\.0\.0\.1:\d+$/.test(env.NEXT_PUBLIC_SUPABASE_URL)) {

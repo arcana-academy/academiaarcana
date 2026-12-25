@@ -18,6 +18,9 @@ export default async function CadastroPage({ searchParams }: Props) {
         {estado === "verifique-email" && (
           <p className="auth-success" role="status">
             Verifique sua caixa de entrada para confirmar o cadastro.
+            Se este e-mail já tiver uma conta, nenhuma mensagem será
+            enviada: <Link href="/login">entre</Link> ou{" "}
+            <Link href="/recuperar-senha">recupere a senha</Link>.
           </p>
         )}
 
