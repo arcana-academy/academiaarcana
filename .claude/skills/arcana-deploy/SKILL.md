@@ -1,6 +1,6 @@
 ---
 name: arcana-deploy
-description: Use quando for avaliar se a Academia Arcana está pronta para publicar, preparar build de produção, conferir Render ou variáveis de ambiente, ou planejar deploy e volta atrás.
+description: Use quando for avaliar se a Academia Arcana está pronta para publicar, preparar build de produção, conferir Render, Campos Cloud ou variáveis de ambiente, ou planejar deploy e volta atrás.
 ---
 
 # Publicação
@@ -45,10 +45,32 @@ Configuração atual do serviço, conferida na hora, `package.json` e `.env.exam
 5. Pedir a decisão GO, com commit, efeito e volta.
 6. Depois de autorizado e publicado: abrir o site, entrar, salvar, recarregar e recuperar senha.
 
+Campos Cloud, provedor prioritário em avaliação:
+
+- Site: `https://camposcloud.com/`. Plano, limites e recursos: UNVERIFIED até conferir no painel, com a data.
+- Conferir: Node 24, memória, CPU, disco, GitHub, Docker, variáveis no build e na execução, porta, domínio, HTTPS, registros, reinício, volta de versão e o que gera cobrança.
+- Render e Dado Cloud ficam como estão. Não alterar, desligar nem apagar.
+- Dockerfile só se o provedor exigir.
+
+O que a aplicação precisa, em qualquer provedor:
+
+| Item | Valor |
+|---|---|
+| Instalar, construir, iniciar | `npm ci`, `npm run build`, `npm start` |
+| Porta | Variável `PORT`, lida pelo Next.js |
+| Variáveis `NEXT_PUBLIC_*` | Presentes já no build; mudou o valor, novo build |
+| Verificação de saúde | `/`, que não depende do banco |
+| Memória do servidor | Cerca de 175 MB após 50 acessos sem login; uso real será maior |
+| Memória no build | Pico de cerca de 570 MB |
+| Disco | Cerca de 433 MB de dependências e 29 MB de build |
+
+Medidas de 25/12/2026, na nuvem, com Next.js 16.5.3. Repetir antes de decidir.
+
 ## 7. Restrições
 
 - Nunca publicar automaticamente nem ligar o deploy automático.
 - Merge não é autorização de publicação.
+- Não contratar nem aumentar plano, nem criar serviço pago.
 - Não mostrar valor de variável em relatório.
 - Estado atual: publicação NOT_RUN e NO-GO.
 

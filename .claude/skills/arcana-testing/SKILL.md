@@ -35,6 +35,14 @@ Node 24 e dependências instaladas por `npm ci`. Docker para telas com login.
 | Tela, rota ou estilo | As anteriores e `npm run test:e2e` |
 | Editor, salvamento, sessão ou banco | Todas, mais `npm run test:e2e:login` |
 
+Validação incremental:
+
+1. Durante o trabalho, rodar só o teste do que mudou.
+2. Antes de relatar, enviar ou unir, rodar a linha inteira da tabela.
+3. Reaproveitar um PASS só se código, dependências e ambiente forem os mesmos, citando o commit. Mudou um deles, rodar de novo.
+4. Branch atrás da main: validar também a junção das duas.
+5. Verificações independentes podem rodar juntas, em cópias separadas: o build e `npm run test:e2e` usam a mesma pasta `.next`.
+
 Teste isolado: `node --import ./scripts/editor-test-resolver.mjs scripts/test-<assunto>.mjs`. Sem o `--import`, vários falham por não achar o módulo.
 
 Playwright:
