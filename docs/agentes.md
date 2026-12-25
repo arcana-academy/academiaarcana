@@ -58,7 +58,5 @@ Assim há uma só cópia das regras. Copiar as Skills para `.agents/skills/` cri
 | Valores de XP, níveis, conquistas e missões | HOLD | Fundadora |
 | Intervalos de revisão, rubricas e conteúdo das trilhas | HOLD | Fundadora |
 | Backup completo sem botão na tela e sem leitor na main | PARTIAL | Etapa própria |
-| `SITE_URL` usada na recuperação de senha e ausente do `.env.example` | PARTIAL | Etapa própria |
-| Sem cabeçalho CSP geral, lint ou integração contínua; TypeScript sem modo estrito | PARTIAL | Etapa própria |
 | Hospedagem ainda aponta para comandos que não existem neste repositório | BLOCKED | Antes de publicar |
 | Comportamento de agentes ao seguir cada Skill | NOT_RUN | Uso nas próximas etapas |
