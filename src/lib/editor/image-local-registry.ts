@@ -159,8 +159,10 @@ export class RegistroLocalImagens {
     }
   }
 
+  /** O identificador só é informado ao recuperar uma cópia de segurança. */
   async registrar(
-    arquivo: Blob
+    arquivo: Blob,
+    idOriginal?: string
   ): Promise<ImagemRegistrada> {
     this.verificarAtivo();
 
@@ -206,7 +208,7 @@ export class RegistroLocalImagens {
 
       this.verificarAtivo();
 
-      const id = this.gerarId();
+      const id = idOriginal ?? this.gerarId();
 
       if (
         !identificadorImagemPermitido(id) ||

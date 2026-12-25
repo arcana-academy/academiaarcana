@@ -16,8 +16,8 @@ import {
 } from "./image-backup-manifest";
 
 import type {
-  RegistroLocalImagens,
-} from "./image-local-registry";
+  FonteImagensBackup,
+} from "./image-backup-collect";
 
 import { lerDocumento } from "./document-format";
 import { validarConteudoSalvamento } from "./save-validation";
@@ -59,7 +59,7 @@ export function nomeArquivoBackupCompleto(
 
 export async function criarBackupCompleto(
   dados: DadosExportacaoBackupCompleto,
-  registro: RegistroLocalImagens
+  registro: FonteImagensBackup
 ): Promise<ResultadoExportacaoBackupCompleto> {
   const pagina = Object.freeze({
     id: dados.paginaId,

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
@@ -236,4 +237,123 @@ test("a imagem é particular e não pode ser trocada nem apagada", async ({
   const depois = await page.request.get(src);
   expect(depois.status()).toBe(200);
   expect((await depois.body()).equals(original.buffer)).toBe(true);
+});
+
+test("a cópia com imagens leva os arquivos idênticos, ou não é criada", async ({
+  page,
+}) => {
+  await entrar(page);
+  const { endereco } = await criarPagina(page);
+  const guardada = await gerarImagem(page, "image/png", "#5b3a6e");
+  const nova = await gerarImagem(page, "image/webp", "#c9a227");
+  const botao = page.getByRole("button", { name: "Baixar cópia com imagens" });
+  await expect(botao).toHaveCount(0);
+
+  await inserir(page, guardada);
+  await salvar(page);
+  await page.goto(endereco);
+  await enderecoGuardado(page);
+  // A segunda só existe neste navegador: ainda não foi salva.
+  await inserir(page, nova);
+
+  const baixado = page.waitForEvent("download");
+  await botao.click();
+  const download = await baixado;
+  expect(download.suggestedFilename()).toMatch(/^arcana-.+-backup\.arcana$/);
+  await expect(page.getByText("Cópia criada com o texto e 2 imagens")).toBeVisible();
+
+  const bytes = await readFile(await download.path());
+  expect(bytes.subarray(0, 8).toString()).toBe("ARCANAB1");
+  let posicao = 12 + bytes.readUInt32BE(8);
+  const { imagens: entradas } = JSON.parse(
+    bytes.subarray(12, posicao).toString()
+  ) as { imagens: { bytes: number }[] };
+  const arquivos = entradas.map((entrada) => {
+    const inicio = posicao;
+    posicao += entrada.bytes;
+    return bytes.subarray(inicio, posicao).toString("base64");
+  });
+  expect(posicao).toBe(bytes.length);
+  expect(arquivos.sort()).toEqual(
+    [guardada, nova].map(({ buffer }) => buffer.toString("base64")).sort()
+  );
+
+  // Sem uma das imagens, nada é baixado.
+  await page.route("**/grimorios/imagens/**", (rota) =>
+    rota.fulfill({ status: 404 })
+  );
+  let baixou = false;
+  page.on("download", () => (baixou = true));
+  await botao.click();
+  await expect(
+    page.getByText("A cópia não foi criada e a página continua aberta.")
+  ).toBeVisible();
+  expect(baixou).toBe(false);
+});
+
+test("a cópia com imagens volta ao editor e pode ser salva", async ({ page }) => {
+  await entrar(page);
+  const { endereco } = await criarPagina(page);
+  const guardada = await gerarImagem(page, "image/png", "#5b3a6e");
+  const nova = await gerarImagem(page, "image/webp", "#c9a227");
+  await inserir(page, guardada);
+  await salvar(page);
+  await inserir(page, nova);
+
+  const baixado = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar cópia com imagens" }).click();
+  const copia = {
+    name: "copia.arcana",
+    mimeType: "application/octet-stream",
+    buffer: await readFile(await (await baixado).path()),
+  };
+  const recuperar = async (arquivo: Arquivo) => {
+    const escolha = page.waitForEvent("filechooser");
+    await page
+      .getByRole("button", { name: "Recuperar copia de seguranca" })
+      .click();
+    await (await escolha).setFiles(arquivo);
+  };
+
+  // Sair sem salvar perde a segunda imagem, que só existia no navegador.
+  page.once("dialog", (aviso) => aviso.accept());
+  await page.goto(endereco);
+  await expect(imagens(page)).toHaveCount(1);
+
+  // Alterada: recusada, e a página fica como estava.
+  const alterada = Buffer.from(copia.buffer);
+  alterada[alterada.length - 20] ^= 1;
+  await recuperar({ ...copia, buffer: alterada });
+  await expect(page.getByText("danificada ou foi alterada")).toBeVisible();
+  await expect(imagens(page)).toHaveCount(1);
+
+  // Desistir na confirmação também não muda nada.
+  page.once("dialog", (aviso) => aviso.dismiss());
+  await recuperar(copia);
+  await expect(
+    page.getByRole("button", { name: "Recuperar copia de seguranca" })
+  ).toBeEnabled();
+  await expect(imagens(page)).toHaveCount(1);
+
+  let pergunta = "";
+  page.once("dialog", (aviso) => {
+    pergunta = aviso.message();
+    return aviso.accept();
+  });
+  await recuperar(copia);
+  await expect(page.getByText("Copia recuperada no editor.")).toBeVisible();
+  expect(pergunta).toContain("Imagens: 2");
+  await expect(imagens(page)).toHaveCount(2);
+  await expect(page.getByText("Alterações não salvas")).toBeVisible();
+
+  await salvar(page);
+  await page.goto(endereco);
+  const vistas = [];
+  for (const indice of [0, 1]) {
+    const resposta = await page.request.get(await enderecoGuardado(page, indice));
+    vistas.push((await resposta.body()).toString("base64"));
+  }
+  expect(vistas.sort()).toEqual(
+    [guardada, nova].map(({ buffer }) => buffer.toString("base64")).sort()
+  );
 });
