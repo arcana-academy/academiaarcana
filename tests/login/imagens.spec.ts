@@ -103,6 +103,10 @@ test("PNG, JPEG e WebP salvos reabrem iguais, no editor e na leitura", async ({
     expect(resposta.status()).toBe(200);
     expect(resposta.headers()["content-type"]).toBe(arquivo.mimeType);
     expect(resposta.headers()["cache-control"]).toContain("no-store");
+    // A regra da imagem é mais rígida que a das páginas e precisa valer.
+    expect(resposta.headers()["content-security-policy"]).toBe(
+      "default-src 'none'; sandbox"
+    );
     expect((await resposta.body()).equals(arquivo.buffer)).toBe(true);
   }
   expect(new Set(enderecos).size).toBe(3);
