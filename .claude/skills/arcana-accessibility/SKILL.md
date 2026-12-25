@@ -49,7 +49,7 @@ Todas as ações da tela funcionam pelo teclado, com nome acessível, contraste 
 
 ## 9. Validações obrigatórias
 
-`npm run test:e2e`, localizando por `getByRole` e `getByLabel`, e percurso manual pelo teclado. Leitor de tela: registrar PASS só se foi usado.
+`npm run test:e2e`, localizando por `getByRole` e `getByLabel`, e percurso manual pelo teclado. Tela ou janela nova entra em `acessibilidade.spec.ts`, de `tests/e2e/` ou `tests/login/`; ela não mede contraste sobre degradê, que continua manual. Leitor de tela: registrar PASS só se foi usado.
 
 ## 10. Tratamento de erros
 
