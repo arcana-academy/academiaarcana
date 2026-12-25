@@ -2,11 +2,6 @@ import { expect, test } from "@playwright/test";
 import { verificarAcessibilidade } from "../acessibilidade";
 import { criarPagina, editor, entrar, escrever, salvar } from "./apoio";
 
-// O nome lido em voz alta não contém o sinal escrito no botão (WCAG 2.5.3).
-const SINAIS_DA_JANELA = ["Fração", "Potência", "Índice"].map(
-  (nome) => `label-content-name-mismatch: button[title="${nome}"]`
-);
-
 test("as telas da conta passam na verificação de acessibilidade", async ({
   page,
 }) => {
@@ -67,5 +62,5 @@ test("as janelas do editor passam na verificação de acessibilidade", async ({
   const janela = page.getByRole("dialog");
   await janela.getByLabel("Fórmula em LaTeX").fill("x^2");
   await expect(janela.locator(".katex")).toBeVisible();
-  await verificarAcessibilidade(page, "janela de fórmulas", SINAIS_DA_JANELA);
+  await verificarAcessibilidade(page, "janela de fórmulas");
 });

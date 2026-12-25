@@ -20,12 +20,37 @@ type Props = {
 };
 
 /** O texto selecionado entra entre `antes` e `depois`. */
-type Modelo = { nome: string; sinal: string; antes: string; depois?: string };
+type Modelo = {
+  nome: string;
+  sinal: string;
+  antes: string;
+  depois?: string;
+  /** Sinal com letras entra no nome, para o comando de voz achar o botão. */
+  sinalNoNome?: boolean;
+};
 
 const ESTRUTURAS: Modelo[] = [
-  { nome: "Fração", sinal: "a/b", antes: "\\frac{", depois: "}{}" },
-  { nome: "Potência", sinal: "xⁿ", antes: "^{", depois: "}" },
-  { nome: "Índice", sinal: "xₙ", antes: "_{", depois: "}" },
+  {
+    nome: "Fração",
+    sinal: "a/b",
+    antes: "\\frac{",
+    depois: "}{}",
+    sinalNoNome: true,
+  },
+  {
+    nome: "Potência",
+    sinal: "xⁿ",
+    antes: "^{",
+    depois: "}",
+    sinalNoNome: true,
+  },
+  {
+    nome: "Índice",
+    sinal: "xₙ",
+    antes: "_{",
+    depois: "}",
+    sinalNoNome: true,
+  },
   { nome: "Raiz quadrada", sinal: "√", antes: "\\sqrt{", depois: "}" },
   { nome: "Soma", sinal: "∑", antes: "\\sum_{", depois: "}^{} " },
   { nome: "Integral", sinal: "∫", antes: "\\int_{", depois: "}^{} " },
@@ -211,7 +236,9 @@ function JanelaFormula({ editor }: Props) {
           key={modelo.nome}
           type="button"
           title={modelo.nome}
-          aria-label={modelo.nome}
+          aria-label={
+            modelo.sinalNoNome ? `${modelo.nome}, ${modelo.sinal}` : modelo.nome
+          }
           onClick={() => usarModelo(modelo)}
         >
           {modelo.sinal}
