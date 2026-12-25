@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 
+import { getSchema } from "@tiptap/core";
+import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import katex from "katex";
 
 const { codificarDocumentoV2, lerDocumento, PREFIXO_V2 } = await import(
@@ -14,6 +16,13 @@ const { validarConteudoSalvamento } = await import(
 const { validarDocumento } = await import("../src/lib/editor/validation.ts");
 const { extrairTexto, extrairTrecho } = await import(
   "../src/app/(portal)/grimorios/busca-conteudo.ts"
+);
+
+const { formulaSelecionada, gravarFormula } = await import(
+  "../src/lib/editor/formula.ts"
+);
+const { criarExtensoesArcana } = await import(
+  "../src/components/editor/editor-extensions.ts"
 );
 
 let aprovados = 0;
@@ -172,6 +181,91 @@ teste("Acentos são aceitos e tamanho exagerado é limitado", () => {
     katex.renderToString("\\rule{900em}{900em}", OPCOES_KATEX),
     /:900em/
   );
+});
+
+const esquema = getSchema(criarExtensoesArcana());
+
+/** Grava a fórmula e devolve o documento, sempre válido para salvar. */
+function gravar(documento, selecionar, formula) {
+  const doc = esquema.nodeFromJSON(documento);
+  const estado = EditorState.create({ doc, selection: selecionar(doc) });
+  const novo = gravarFormula(estado.tr, formula).doc;
+  novo.check();
+  assert.equal(
+    validarConteudoSalvamento(codificarDocumentoV2(novo.toJSON())).valido,
+    true
+  );
+  return JSON.parse(JSON.stringify(novo)).content;
+}
+const trecho = (de, ate) => (doc) => TextSelection.create(doc, de, ate);
+const no = (posicao) => (doc) => NodeSelection.create(doc, posicao);
+
+teste("Inserir não apaga o texto selecionado", () => {
+  const frase = doc(paragrafo(texto("ab")));
+  assert.deepEqual(gravar(frase, trecho(1, 2), { latex: "x", emBloco: false }), [
+    paragrafo(texto("a"), linha("x"), texto("b")),
+  ]);
+  assert.deepEqual(gravar(frase, trecho(2, 2), { latex: "x", emBloco: true }), [
+    paragrafo(texto("a")),
+    bloco("x"),
+    paragrafo(texto("b")),
+  ]);
+});
+
+teste("Em linha vazia, a fórmula em bloco ocupa o lugar dela", () => {
+  assert.deepEqual(
+    gravar(doc({ type: "paragraph" }), trecho(1, 1), {
+      latex: "x",
+      emBloco: true,
+    }),
+    [bloco("x")]
+  );
+});
+
+teste("Editar troca o texto e a posição sem perder o que está em volta", () => {
+  const frase = doc(paragrafo(texto("a"), linha("x"), texto("b")));
+  assert.deepEqual(gravar(frase, no(2), { latex: "y", emBloco: false }), [
+    paragrafo(texto("a"), linha("y"), texto("b")),
+  ]);
+  assert.deepEqual(gravar(frase, no(2), { latex: "y", emBloco: true }), [
+    paragrafo(texto("a")),
+    bloco("y"),
+    paragrafo(texto("b")),
+  ]);
+  assert.deepEqual(gravar(doc(bloco("x")), no(0), { latex: "y", emBloco: false }), [
+    paragrafo(linha("y")),
+  ]);
+  assert.deepEqual(gravar(doc(paragrafo(linha("x"))), no(1), { latex: "x", emBloco: true }), [
+    bloco("x"),
+  ]);
+});
+
+teste("Em lista de tarefas, tudo o que estava escrito continua", () => {
+  const tarefas = doc({
+    type: "taskList",
+    content: ["um", "dois"].map((item) => ({
+      type: "taskItem",
+      attrs: { checked: false },
+      content: [paragrafo(texto(item))],
+    })),
+  });
+  for (const posicao of [3, 4, 5]) {
+    const salvo = JSON.stringify(
+      gravar(tarefas, trecho(posicao, posicao), { latex: "x", emBloco: true })
+    );
+    const escrito = [...salvo.matchAll(/"text":"([^"]*)"/g)].map((m) => m[1]);
+    assert.equal(escrito.join(""), "umdois");
+    assert.equal(salvo.split('"blockMath"').length, 2);
+  }
+});
+
+teste("Só fórmula conta como fórmula selecionada", () => {
+  const nos = esquema.nodeFromJSON(doc(bloco("x"), { type: "horizontalRule" }));
+  assert.deepEqual(formulaSelecionada(NodeSelection.create(nos, 0)), {
+    latex: "x",
+    emBloco: true,
+  });
+  assert.equal(formulaSelecionada(NodeSelection.create(nos, 1)), null);
 });
 
 console.log(`\nFórmulas: ${aprovados} testes aprovados.`);
