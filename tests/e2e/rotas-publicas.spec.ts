@@ -66,3 +66,44 @@ test("o login pode ser preenchido e enviado só com o teclado", async ({
   );
   await expect(page).toHaveURL(/\/login\?estado=erro$/);
 });
+
+for (const rota of ["/login", "/cadastro"]) {
+  test(`${rota} mostra e oculta a senha sem apagar nem enviar`, async ({
+    page,
+  }) => {
+    await page.goto(rota);
+    const campo = page.getByLabel("Senha", { exact: true });
+    await campo.fill("senha-ficticia-123");
+    await expect(campo).toHaveAttribute("type", "password");
+
+    await campo.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Mostrar senha" })
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(campo).toHaveAttribute("type", "text");
+    await expect(campo).toHaveValue("senha-ficticia-123");
+
+    await page.getByRole("button", { name: "Ocultar senha" }).click();
+    await expect(campo).toHaveAttribute("type", "password");
+    await expect(page).toHaveURL((url) => url.pathname === rota && !url.search);
+  });
+}
+
+test("a senha visível volta a ficar oculta ao enviar", async ({ page }) => {
+  await page.goto("/login");
+  const campo = page.getByLabel("Senha", { exact: true });
+  await page.getByLabel("E-mail").fill("estudante@exemplo.invalid");
+  await campo.fill("senha-ficticia-123");
+  await page.getByRole("button", { name: "Mostrar senha" }).click();
+
+  // Segura o envio para ver o campo antes da troca de tela.
+  await page.route("**/login", async (rota) => {
+    if (rota.request().method() !== "POST") return rota.continue();
+    await expect(campo).toHaveAttribute("type", "password");
+    return rota.continue();
+  });
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/login\?estado=erro$/);
+  await expect(campo).toHaveAttribute("type", "password");
+});

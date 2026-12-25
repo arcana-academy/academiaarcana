@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CampoSenha from "../../components/campo-senha";
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 import { redefinirSenha } from "../auth/password-actions";
@@ -58,10 +59,10 @@ export default async function RedefinirSenhaPage({
         <form action={redefinirSenha} className="auth-form">
           <label htmlFor="password">Nova senha</label>
 
-          <input
+          <CampoSenha
             id="password"
             name="password"
-            type="password"
+            descricao="nova senha"
             autoComplete="new-password"
             minLength={12}
             maxLength={128}
@@ -72,10 +73,10 @@ export default async function RedefinirSenhaPage({
             Confirmar nova senha
           </label>
 
-          <input
+          <CampoSenha
             id="confirmation"
             name="confirmation"
-            type="password"
+            descricao="confirmação"
             autoComplete="new-password"
             minLength={12}
             maxLength={128}

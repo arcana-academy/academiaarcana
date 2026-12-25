@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CampoSenha from "../../components/campo-senha";
 import { cadastrar } from "../auth/actions";
 
 type Props = {
@@ -51,10 +52,9 @@ export default async function CadastroPage({ searchParams }: Props) {
 
           <label htmlFor="password">Senha</label>
 
-          <input
+          <CampoSenha
             id="password"
             name="password"
-            type="password"
             autoComplete="new-password"
             minLength={12}
             maxLength={128}

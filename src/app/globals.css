@@ -123,6 +123,22 @@ body {
   cursor: pointer;
 }
 
+/* AA-ET17.12D.7A.4.31 - Mostrar senha */
+.arcana-campo-senha { position: relative; }
+.arcana-campo-senha input { padding-right: 96px; }
+.arcana-campo-senha button {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  min-width: 84px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--accent);
+  font-size: .9rem;
+}
+.arcana-campo-senha button:hover { text-decoration: underline; }
+/* O Edge ja traz um botao proprio: fica so o da Academia. */
+.arcana-campo-senha input::-ms-reveal { display: none; }
+
 .auth-button.arcana-botao-discreto,
 .portal-signout {
   background: transparent;
