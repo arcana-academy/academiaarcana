@@ -77,6 +77,8 @@ function prepararPasta() {
         sms: { enable_confirmations: true },
         email: {
           enable_confirmations: true,
+          // Como no banco real: um e-mail por minuto para cada conta.
+          max_frequency: "60s",
           template: {
             confirmation: {
               subject: "Confirme sua conta",

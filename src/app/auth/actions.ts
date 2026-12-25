@@ -54,6 +54,13 @@ export async function cadastrar(formData: FormData) {
     password,
   });
 
+  // O limite de envios só aparece para e-mail sem conta confirmada. Um aviso
+  // próprio revelaria quem já tem conta; por isso a tela é a mesma.
+  if (error?.code === "over_email_send_rate_limit") {
+    console.warn("SIGNUP_EMAIL_LIMIT", error.status);
+    redirect("/cadastro?estado=verifique-email");
+  }
+
   if (error) {
     redirect("/cadastro?estado=erro");
   }

@@ -78,6 +78,24 @@ test("cadastro e recuperação funcionam com o link aberto em outro navegador", 
   await expect(page).toHaveURL(/estado=link-invalido$/);
 });
 
+test("limite de envios no cadastro não revela quem já tem conta", async ({
+  page,
+}) => {
+  const aviso = page.getByRole("status");
+  const email = `nova-${randomUUID()}@exemplo.invalid`;
+
+  await cadastrar(page, email);
+  // Pedido repetido em menos de um minuto: o Supabase recusa o envio.
+  await cadastrar(page, email);
+  await expect(aviso).toContainText("espere cerca de uma hora");
+  const noLimite = await aviso.innerText();
+
+  // Conta que já existe: o Supabase aceita e não envia nada.
+  await cadastrar(page, ANA);
+  expect(await aviso.innerText()).toBe(noLimite);
+  await expect(page).toHaveURL(/estado=verifique-email$/);
+});
+
 test("recuperação funciona com o modelo de e-mail padrão do Supabase", async ({
   page,
   browser,
