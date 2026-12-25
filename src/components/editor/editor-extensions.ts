@@ -1,4 +1,5 @@
 import { ArcanaImage } from "./image-extension";
+import { ArcanaFormulaBloco, ArcanaFormulaLinha } from "./formula-extension";
 import { ArcanaImageProtection } from "./image-protection-extension";
 import { ArcanaTableProtection } from "./table-protection-extension";
 import {
@@ -142,6 +143,8 @@ export function criarExtensoesArcana() {
     ArcanaTableProtection,
     ArcanaImage,
     ArcanaImageProtection,
+    ArcanaFormulaLinha,
+    ArcanaFormulaBloco,
 
     TextStyle,
 

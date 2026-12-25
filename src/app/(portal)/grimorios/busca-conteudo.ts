@@ -17,6 +17,8 @@ const CONTEXTO = 60;
 function juntarTexto(no: JSONContent): string {
   if (no.type === "text") return no.text ?? "";
   if (no.type === "hardBreak") return "\n";
+  if (no.type === "inlineMath") return no.attrs?.latex ?? "";
+  if (no.type === "blockMath") return (no.attrs?.latex ?? "") + "\n";
 
   const texto = (no.content ?? []).map(juntarTexto).join("");
 

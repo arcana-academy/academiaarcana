@@ -2385,3 +2385,38 @@ body {
 @media print {
   .arcana-localizar { display: none; }
 }
+
+/* AA-ET17.12D.7A.4.24 - Exibicao de formulas */
+.arcana-editor-documento .arcana-formula {
+  /* Formula larga rola dentro do proprio espaco, sem cobrir a pagina. */
+  overflow: auto hidden;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.arcana-editor-documento .arcana-formula-linha {
+  /* inline-flex mantem a linha de base do texto mesmo com rolagem. */
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0 2px;
+}
+.arcana-editor-documento .arcana-formula-bloco {
+  margin: 20px 0;
+  padding: 4px 0;
+  text-align: center;
+}
+.arcana-editor-documento .arcana-formula .katex-display { margin: 0; }
+.arcana-editor-documento .arcana-formula-invalida {
+  overflow-wrap: anywhere;
+  color: #8a1f1f;
+}
+.arcana-editor-documento .arcana-formula.ProseMirror-selectednode {
+  outline: 2px solid #6b4a78;
+  outline-offset: 1px;
+}
+@media print {
+  /* No papel nao ha rolagem: a formula larga quebra entre os sinais. */
+  .arcana-editor-documento .arcana-formula { overflow: visible; }
+  .arcana-editor-documento .arcana-formula .katex-display > .katex {
+    white-space: normal;
+  }
+}
