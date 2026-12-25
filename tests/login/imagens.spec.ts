@@ -357,3 +357,83 @@ test("a cópia com imagens volta ao editor e pode ser salva", async ({ page }) =
     [guardada, nova].map(({ buffer }) => buffer.toString("base64")).sort()
   );
 });
+
+test("o caderno inteiro é baixado, e cada página dele volta ao editor", async ({
+  page,
+}) => {
+  await entrar(page);
+  const { titulos, endereco } = await criarPagina(page);
+  await inserir(page, await gerarImagem(page, "image/png", "#5b3a6e"));
+  await salvar(page);
+
+  const caderno = endereco.split("/capitulos/")[0];
+  const copia = `/grimorios/copia/${caderno.split("/").pop()}`;
+  const paginaId = endereco.split("/").pop();
+  const botao = page.getByRole("button", { name: "Baixar caderno completo" });
+
+  await page.goto(caderno);
+  const baixado = page.waitForEvent("download");
+  await botao.click();
+  const download = await baixado;
+  expect(download.suggestedFilename()).toMatch(/^arcana-.+-caderno\.zip$/);
+  await expect(
+    page.getByText("Cópia criada com 1 página e 1 imagem.")
+  ).toBeVisible();
+
+  // Sem compactação, a página aparece inteira dentro do ZIP.
+  const zip = await readFile(await download.path());
+  expect(zip.includes(JSON.stringify(titulos.capitulo))).toBe(true);
+  const nome = /01-[a-z0-9-]+\/01-[a-z0-9-]+\.arcana/.exec(
+    zip.toString("latin1")
+  )![0];
+  const local = zip.indexOf(Buffer.concat([
+    Buffer.from([nome.length, 0, 0, 0]),
+    Buffer.from(nome),
+  ]));
+  const inicio = local + 4 + nome.length;
+  const arcana = zip.subarray(inicio, inicio + zip.readUInt32LE(local - 4));
+  expect(arcana.subarray(0, 8).toString()).toBe("ARCANAB1");
+
+  await page.goto(endereco);
+  await expect(imagens(page)).toHaveCount(1);
+  page.once("dialog", (aviso) => aviso.accept());
+  const escolha = page.waitForEvent("filechooser");
+  await page
+    .getByRole("button", { name: "Recuperar cópia de segurança" })
+    .click();
+  await (await escolha).setFiles({
+    name: "pagina.arcana",
+    mimeType: "application/octet-stream",
+    buffer: arcana,
+  });
+  await expect(page.getByText("Cópia recuperada no editor.")).toBeVisible();
+
+  // Sem uma das imagens, nada é baixado.
+  page.once("dialog", (aviso) => aviso.accept());
+  await page.goto(caderno);
+  await page.route("**/grimorios/imagens/**", (rota) =>
+    rota.fulfill({ status: 404 })
+  );
+  let baixou = false;
+  page.on("download", () => (baixou = true));
+  await botao.click();
+  await expect(
+    page.getByText("A cópia não foi criada e o caderno continua como estava.")
+  ).toBeVisible();
+  expect(baixou).toBe(false);
+
+  // Nem outra pessoa, nem quem não entrou, lê o caderno.
+  const enderecos = [copia, `${copia}?pagina=${paginaId}`];
+  for (const alvo of enderecos) {
+    expect((await page.request.get(alvo)).status()).toBe(200);
+  }
+  await page.getByRole("button", { name: "Sair da conta" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  for (const alvo of enderecos) {
+    expect((await page.request.get(alvo)).status()).toBe(401);
+  }
+  await entrar(page, BIA);
+  for (const alvo of enderecos) {
+    expect((await page.request.get(alvo)).status()).toBe(404);
+  }
+});

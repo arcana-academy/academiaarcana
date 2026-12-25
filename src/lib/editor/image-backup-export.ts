@@ -37,21 +37,27 @@ export type ResultadoExportacaoBackupCompleto =
     manifesto: ManifestoBackupCompleto;
   }>;
 
-export function nomeArquivoBackupCompleto(
-  titulo: string
+/** Título reduzido a letras sem acento, números e hífens. */
+export function simplificarNome(
+  titulo: string,
+  reserva: string
 ): string {
-  const nome = titulo
+  return titulo
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 80)
     .replace(/-+$/g, "")
-    .toLowerCase();
+    .toLowerCase() || reserva;
+}
 
+export function nomeArquivoBackupCompleto(
+  titulo: string
+): string {
   return (
     "arcana-" +
-    (nome || "pagina") +
+    simplificarNome(titulo, "pagina") +
     "-backup" +
     EXTENSAO_BACKUP_COMPLETO
   );

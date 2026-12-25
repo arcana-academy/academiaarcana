@@ -10,6 +10,7 @@ import {
   nomeArquivoBackup,
 } from "../../../lib/editor/document-backup";
 
+import { baixarArquivo } from "../../../lib/baixar-arquivo";
 import { criarBackupCompleto } from "../../../lib/editor/image-backup-export";
 import { reunirImagensBackup } from "../../../lib/editor/image-backup-collect";
 import {
@@ -53,20 +54,6 @@ type Props = {
   initialUpdatedAt: string;
   imagensArmazenadas: string[];
 };
-
-function baixarArquivo(arquivo: Blob, nome: string) {
-  const endereco = URL.createObjectURL(arquivo);
-  const link = document.createElement("a");
-
-  link.href = endereco;
-  link.download = nome;
-
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-
-  window.setTimeout(() => URL.revokeObjectURL(endereco), 1000);
-}
 
 type Formato = "titulo" | "negrito" | "italico" | "lista" | "sublinhado" | "tachado" | "destaque" | "subtitulo" | "numerada" | "citacao" | "separador" | "codigo" | "checklist";
 

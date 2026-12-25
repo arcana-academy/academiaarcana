@@ -27,6 +27,7 @@ Conferir em qual formato o arquivo está e se a etapa correspondente já existe 
 |---|---|---|
 | Página, `arcana-backup` v1, JSON | `document-backup.ts`, `document-recovery.ts` | Em uso no editor |
 | Completo, `arcana-backup-completo` v1, `.arcana` | `image-backup-format.ts`, `image-backup-manifest.ts`, `image-backup-collect.ts`, `image-backup-export.ts`, `image-backup-recovery.ts` | Em uso no editor, quando a página tem imagens |
+| Caderno, ZIP com `caderno.json` v1 e um `.arcana` por página | `caderno-backup.ts`, `src/lib/zip.ts` | Só baixa; ainda não há recuperação do caderno inteiro |
 | Versões anteriores | `page_versions`, SQL 011 | Em uso: até 30 por página, uma a cada 5 minutos |
 
 Conferir de novo antes de afirmar: a situação muda a cada etapa.

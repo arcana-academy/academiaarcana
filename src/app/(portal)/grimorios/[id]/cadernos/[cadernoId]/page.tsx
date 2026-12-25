@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../../lib/supabase/server";
 import { arquivarCapitulo, restaurarCaderno } from "../../../arquivar-actions";
 import AvisoPaisArquivados from "../../../aviso-pais-arquivados";
+import BaixarCaderno from "../../../baixar-caderno";
 import PaginaAcaoForm from "../../../pagina-acao-form";
 import { criarCapitulo, editarCaderno } from "../../../workspace-actions";
 import { buscarPaginas, lerBusca } from "../../../buscar-paginas";
@@ -153,6 +154,7 @@ export default async function CadernoPage({
         </Link>
         <a href="#buscar-paginas">Buscar páginas</a>
         <a href="#editar-caderno">Editar caderno</a>
+        <a href="#copia-caderno">Baixar cópia</a>
       </nav>
 
       <section id="lista-capitulos" className="arcana-collection">
@@ -397,6 +399,18 @@ export default async function CadernoPage({
             erro={encontradas.erro}
           />
         )}
+      </section>
+
+      <section
+        id="copia-caderno"
+        className="portal-panel arcana-form-panel arcana-painel-largo"
+      >
+        <h2>Cópia de segurança</h2>
+        <p>
+          Baixe este caderno em um arquivo ZIP, com todos os capítulos, páginas
+          e imagens, inclusive os arquivados. Nada muda no caderno.
+        </p>
+        <BaixarCaderno cadernoId={cadernoId} />
       </section>
     </div>
   );

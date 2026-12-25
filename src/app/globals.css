@@ -2728,3 +2728,6 @@ body {
 .arcana-collection > p { line-height: 1.6; }
 .arcana-collection > .portal-panel > :first-child { margin-top: 0; }
 .arcana-collection > .portal-panel > :last-child { margin-bottom: 0; }
+
+/* AA-ET17.12D.7A.4.34 - Copia do caderno */
+.arcana-workspace > .arcana-painel-largo { grid-column: 1 / -1; }
