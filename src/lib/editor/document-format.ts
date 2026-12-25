@@ -1,3 +1,4 @@
+import { verificarFormulasDocumento } from "./formula-security";
 import { verificarImagensDocumento } from "./image-security";
 import { completarAtributosCompativeis } from "./document-compatibility";
 import { lerJsonSeguro } from "./strict-json";
@@ -108,9 +109,10 @@ export function normalizarDocumento(
     throw new Error("Documento Arcano invalido.");
   }
 
-  // Validar referencias de imagem antes que o schema
+  // Validar imagens e formulas antes que o schema
   // possa descartar atributos desconhecidos.
   verificarImagensDocumento(documento);
+  verificarFormulasDocumento(documento);
 
   const compativel = completarAtributosCompativeis(documento);
   const no = esquema.nodeFromJSON(compativel);
