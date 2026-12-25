@@ -155,155 +155,6 @@ export default async function CadernoPage({
         <a href="#editar-caderno">Editar caderno</a>
       </nav>
 
-      <section id="buscar-paginas" className="portal-panel arcana-search-panel">
-        <h2>Buscar páginas neste caderno</h2>
-        <p>Pesquise pelo título ou pelo texto de uma página, em qualquer capítulo deste caderno.</p>
-        <form method="get" action={`/grimorios/${id}/cadernos/${cadernoId}`}
-          className="arcana-page-filter-form" role="search">
-          <div className="arcana-filter-field">
-            <label htmlFor="busca-no-caderno">Título ou conteúdo</label>
-            <input id="busca-no-caderno" type="search" name="busca"
-              defaultValue={busca} maxLength={80} placeholder="Ex.: Anotações" required />
-          </div>
-          <button type="submit">Buscar páginas</button>
-          {busca && (
-            <Link className="arcana-filter-reset"
-              href={`/grimorios/${id}/cadernos/${cadernoId}#buscar-paginas`}>
-              Limpar busca
-            </Link>
-          )}
-        </form>
-
-        {busca && (
-          <ResultadosBusca
-            itens={encontradas.resultados.map((pagina) => ({
-              id: pagina.id,
-              titulo: pagina.title,
-              local: `Capítulo: ${capitulosPorId.get(pagina.chapter_id) ?? "Sem título"}`,
-              href: `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${pagina.chapter_id}/paginas/${pagina.id}`,
-              trecho: pagina.trecho,
-            }))}
-            limitada={encontradas.limitada}
-            erro={encontradas.erro}
-          />
-        )}
-      </section>
-
-      <section
-        id="editar-caderno"
-        className="portal-panel arcana-form-panel"
-      >
-        <h2>Editar caderno</h2>
-
-        {estado === "caderno-editado" && (
-          <p role="status" className="auth-success">
-            Alterações do caderno salvas.
-          </p>
-        )}
-
-        {estado === "caderno-invalido" && (
-          <p role="alert" className="auth-error">
-            Use um nome de 2 a 120 caracteres e uma
-            descrição de até 2000 caracteres.
-          </p>
-        )}
-
-        {estado === "caderno-erro" && (
-          <p role="alert" className="auth-error">
-            Não foi possível salvar as alterações do caderno.
-          </p>
-        )}
-
-        <form action={editarCaderno} className="auth-form">
-          <input type="hidden" name="grimoire_id" value={id} />
-          <input type="hidden" name="notebook_id" value={cadernoId} />
-
-          <label htmlFor="editar-caderno-nome">
-            Nome do caderno
-          </label>
-
-          <input
-            id="editar-caderno-nome"
-            name="title"
-            key={`nome-${caderno.title}`}
-            defaultValue={caderno.title}
-            minLength={2}
-            maxLength={120}
-            pattern=".*\S.*\S.*"
-            title="Use pelo menos 2 caracteres"
-            required
-          />
-
-          <label htmlFor="editar-caderno-descricao">
-            Descrição (opcional)
-          </label>
-
-          <textarea
-            id="editar-caderno-descricao"
-            name="description"
-            key={`descricao-${caderno.description}`}
-            defaultValue={caderno.description}
-            rows={4}
-            maxLength={2000}
-          />
-
-          <button type="submit">Salvar alterações</button>
-        </form>
-      </section>
-
-      <section id="novo-capitulo" className="portal-panel arcana-form-panel">
-        <h2>Novo capítulo</h2>
-
-        {estado === "capitulo-criado" && (
-          <p role="status" className="auth-success">
-            Capítulo criado com sucesso.
-          </p>
-        )}
-
-        {estado === "invalido" && (
-          <p role="alert" className="auth-error">
-            Informe um título de 2 a 120 caracteres.
-          </p>
-        )}
-
-        {estado === "erro" && (
-          <p role="alert" className="auth-error">
-            Não foi possível criar o capítulo.
-          </p>
-        )}
-
-        <form action={criarCapitulo} className="auth-form">
-          <input
-            type="hidden"
-            name="grimoire_id"
-            value={id}
-          />
-
-          <input
-            type="hidden"
-            name="notebook_id"
-            value={cadernoId}
-          />
-
-          <label htmlFor="title">
-            Nome do capítulo
-          </label>
-
-          <input
-            id="title"
-            name="title"
-            placeholder="Ex.: Minhas primeiras anotações"
-            minLength={2}
-            maxLength={120}
-            required
-          />
-
-          <button type="submit">
-            Criar capítulo
-          </button>
-        </form>
-      </section>
-
       <section id="lista-capitulos" className="arcana-collection">
         <h2>Capítulos do caderno</h2>
 
@@ -396,6 +247,155 @@ export default async function CadernoPage({
                   : "Nenhum capítulo criado ainda."}
             </p>
           </div>
+        )}
+      </section>
+
+      <section id="novo-capitulo" className="portal-panel arcana-form-panel">
+        <h2>Novo capítulo</h2>
+
+        {estado === "capitulo-criado" && (
+          <p role="status" className="auth-success">
+            Capítulo criado com sucesso.
+          </p>
+        )}
+
+        {estado === "invalido" && (
+          <p role="alert" className="auth-error">
+            Informe um título de 2 a 120 caracteres.
+          </p>
+        )}
+
+        {estado === "erro" && (
+          <p role="alert" className="auth-error">
+            Não foi possível criar o capítulo.
+          </p>
+        )}
+
+        <form action={criarCapitulo} className="auth-form">
+          <input
+            type="hidden"
+            name="grimoire_id"
+            value={id}
+          />
+
+          <input
+            type="hidden"
+            name="notebook_id"
+            value={cadernoId}
+          />
+
+          <label htmlFor="title">
+            Nome do capítulo
+          </label>
+
+          <input
+            id="title"
+            name="title"
+            placeholder="Ex.: Minhas primeiras anotações"
+            minLength={2}
+            maxLength={120}
+            required
+          />
+
+          <button type="submit">
+            Criar capítulo
+          </button>
+        </form>
+      </section>
+
+      <section
+        id="editar-caderno"
+        className="portal-panel arcana-form-panel"
+      >
+        <h2>Editar caderno</h2>
+
+        {estado === "caderno-editado" && (
+          <p role="status" className="auth-success">
+            Alterações do caderno salvas.
+          </p>
+        )}
+
+        {estado === "caderno-invalido" && (
+          <p role="alert" className="auth-error">
+            Use um nome de 2 a 120 caracteres e uma
+            descrição de até 2000 caracteres.
+          </p>
+        )}
+
+        {estado === "caderno-erro" && (
+          <p role="alert" className="auth-error">
+            Não foi possível salvar as alterações do caderno.
+          </p>
+        )}
+
+        <form action={editarCaderno} className="auth-form">
+          <input type="hidden" name="grimoire_id" value={id} />
+          <input type="hidden" name="notebook_id" value={cadernoId} />
+
+          <label htmlFor="editar-caderno-nome">
+            Nome do caderno
+          </label>
+
+          <input
+            id="editar-caderno-nome"
+            name="title"
+            key={`nome-${caderno.title}`}
+            defaultValue={caderno.title}
+            minLength={2}
+            maxLength={120}
+            pattern=".*\S.*\S.*"
+            title="Use pelo menos 2 caracteres"
+            required
+          />
+
+          <label htmlFor="editar-caderno-descricao">
+            Descrição (opcional)
+          </label>
+
+          <textarea
+            id="editar-caderno-descricao"
+            name="description"
+            key={`descricao-${caderno.description}`}
+            defaultValue={caderno.description}
+            rows={4}
+            maxLength={2000}
+          />
+
+          <button type="submit">Salvar alterações</button>
+        </form>
+      </section>
+
+      <section id="buscar-paginas" className="portal-panel arcana-search-panel">
+        <h2>Buscar páginas neste caderno</h2>
+        <p>Pesquise pelo título ou pelo texto de uma página, em qualquer capítulo deste caderno.</p>
+        <form method="get" action={`/grimorios/${id}/cadernos/${cadernoId}`}
+          className="arcana-page-filter-form" role="search">
+          <div className="arcana-filter-field">
+            <label htmlFor="busca-no-caderno">Título ou conteúdo</label>
+            <input id="busca-no-caderno" type="search" name="busca"
+              defaultValue={busca} maxLength={80} placeholder="Ex.: Anotações" required />
+          </div>
+          <button type="submit">Buscar páginas</button>
+          {busca && (
+            <Link className="arcana-filter-reset"
+              href={`/grimorios/${id}/cadernos/${cadernoId}#buscar-paginas`}>
+              Limpar busca
+            </Link>
+          )}
+        </form>
+
+        {busca && (
+          <ResultadosBusca
+            itens={encontradas.resultados.map((pagina) => ({
+              id: pagina.id,
+              titulo: pagina.title,
+              local: `Capítulo: ${capitulosPorId.get(pagina.chapter_id) ?? "Sem título"}`,
+              href: `/grimorios/${id}/cadernos/${cadernoId}/capitulos/${pagina.chapter_id}/paginas/${pagina.id}`,
+              trecho: pagina.trecho,
+            }))}
+            limitada={encontradas.limitada}
+            erro={encontradas.erro}
+          />
         )}
       </section>
     </div>

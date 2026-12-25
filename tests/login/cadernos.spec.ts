@@ -60,6 +60,44 @@ test("o texto salvo continua na página, no Início e na busca", async ({
   expect(erros).toEqual([]);
 });
 
+test("em página longa, as ferramentas cabem na tela e ficam ao alcance", async ({
+  page,
+}, { project }) => {
+  await entrar(page);
+  await criarPagina(page);
+  const barra = page.getByRole("group", { name: "Ferramentas de formatação" });
+  const salvarPagina = page.getByRole("button", { name: "Salvar página" });
+  const sobra = () =>
+    barra.evaluate((item) => {
+      const { left, right } = item.getBoundingClientRect();
+      return [...item.querySelectorAll("button, select")].filter((controle) => {
+        const caixa = controle.getBoundingClientRect();
+        return caixa.left < left || caixa.right > right;
+      }).length;
+    });
+
+  expect(await sobra()).toBe(0);
+  const tabelas = barra.getByRole("button", { name: /tabela/i }).first();
+  await tabelas.click();
+  expect(await sobra()).toBe(0);
+  await tabelas.click();
+
+  await editor(page).click();
+  for (let linha = 0; linha < 40; linha += 1) {
+    await page.keyboard.press("Enter");
+  }
+
+  if (project.name === "celular") {
+    await editor(page).evaluate((item) => item.scrollIntoView());
+    await expect(salvarPagina).toBeInViewport({ ratio: 1 });
+  } else {
+    await editor(page).evaluate((item) => item.scrollIntoView(false));
+    await expect(barra).toBeInViewport({ ratio: 1 });
+  }
+  await salvarPagina.click();
+  await expect(page.getByText("Página salva com sucesso.")).toBeVisible();
+});
+
 test("duas abas: a segunda não apaga o que a primeira salvou", async ({
   page,
   context,

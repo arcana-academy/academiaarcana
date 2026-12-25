@@ -109,7 +109,7 @@ export default async function EditorPagina({
         <Link href={base} className="arcana-back-link">Voltar ao capítulo</Link>
       </p>
 
-      {posicao >= 0 && (
+      {(anterior || proxima) && (
       <nav className="arcana-page-sequence" aria-label="Navegação entre páginas na ordem do capítulo">
         {anterior ? (
           <a href={`${base}/paginas/${anterior.id}`} className="arcana-page-sequence-link">

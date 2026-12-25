@@ -58,8 +58,8 @@ export default function EditorImageProperties({
 
     const confirmado = window.confirm(
       "Remover esta imagem do documento? " +
-      "O arquivo local sera preservado " +
-      "para permitir a recuperacao pelo historico."
+      "O arquivo local será preservado " +
+      "para permitir a recuperação pelo histórico."
     );
 
     if (!confirmado) return;
@@ -253,11 +253,11 @@ export default function EditorImageProperties({
       </div>
 
       <small>
-        Dimensoes originais:{" "}
+        Dimensões originais:{" "}
         {atributos.originalWidth}
         {" x "}
         {atributos.originalHeight} px.
-        Proporcao original preservada.
+        Proporção original preservada.
       </small>
     </fieldset>
   );

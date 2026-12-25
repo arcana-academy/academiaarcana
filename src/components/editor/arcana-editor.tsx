@@ -162,11 +162,6 @@ function ArcanaEditorInterno({
       className="arcana-editor-visual"
       aria-label="Editor Visual Arcano"
     >
-      <div className="arcana-editor-visual-cabecalho">
-        <strong>Editor Visual Arcano</strong>
-        <span>Modo de edição</span>
-      </div>
-
       <EditorToolbar editor={editor} />
 
       <EditorImageControls

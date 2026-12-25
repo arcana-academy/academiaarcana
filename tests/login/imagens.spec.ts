@@ -310,7 +310,7 @@ test("a cópia com imagens volta ao editor e pode ser salva", async ({ page }) =
   const recuperar = async (arquivo: Arquivo) => {
     const escolha = page.waitForEvent("filechooser");
     await page
-      .getByRole("button", { name: "Recuperar copia de seguranca" })
+      .getByRole("button", { name: "Recuperar cópia de segurança" })
       .click();
     await (await escolha).setFiles(arquivo);
   };
@@ -331,7 +331,7 @@ test("a cópia com imagens volta ao editor e pode ser salva", async ({ page }) =
   page.once("dialog", (aviso) => aviso.dismiss());
   await recuperar(copia);
   await expect(
-    page.getByRole("button", { name: "Recuperar copia de seguranca" })
+    page.getByRole("button", { name: "Recuperar cópia de segurança" })
   ).toBeEnabled();
   await expect(imagens(page)).toHaveCount(1);
 
@@ -341,7 +341,7 @@ test("a cópia com imagens volta ao editor e pode ser salva", async ({ page }) =
     return aviso.accept();
   });
   await recuperar(copia);
-  await expect(page.getByText("Copia recuperada no editor.")).toBeVisible();
+  await expect(page.getByText("Cópia recuperada no editor.")).toBeVisible();
   expect(pergunta).toContain("Imagens: 2");
   await expect(imagens(page)).toHaveCount(2);
   await expect(page.getByText("Alterações não salvas")).toBeVisible();

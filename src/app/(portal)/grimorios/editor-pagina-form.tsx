@@ -445,14 +445,14 @@ function EditorPaginaFormInterno({
         podeEditarTextualmente(resultado.conteudo)
       ) {
         throw new Error(
-          "Uma copia legada nao pode substituir um documento V2."
+          "Uma cópia legada não pode substituir um documento V2."
         );
       }
 
       if (resultado.versaoOriginal !== versaoAtual) {
         throw new Error(
-          "Esta copia pertence a outra revisao da pagina. " +
-          "A recuperacao direta foi bloqueada para proteger " +
+          "Esta cópia pertence a outra revisão da página. " +
+          "A recuperação direta foi bloqueada para proteger " +
           "o documento atual. Preserve o arquivo original."
         );
       }
@@ -470,11 +470,11 @@ function EditorPaginaFormInterno({
       }
 
       const confirmado = window.confirm(
-        "Recuperar as anotacoes desta copia?\n" +
+        "Recuperar as anotações desta cópia?\n" +
         "Titulo: " + resultado.titulo + "\n" +
         (completo ? `Imagens: ${completo.imagens.length}\n` : "") +
-        "O conteudo aberto sera substituido no editor." +
-        "\nNenhuma gravacao sera realizada automaticamente."
+        "O conteúdo aberto será substituído no editor." +
+        "\nNenhuma gravação será realizada automaticamente."
       );
 
       if (!confirmado) return;
@@ -503,7 +503,7 @@ function EditorPaginaFormInterno({
       setErroSalvamento(false);
 
       setMensagemSalvamento(
-        "Copia recuperada no editor. " +
+        "Cópia recuperada no editor. " +
         "Revise as anotacoes antes de salvar."
       );
     } catch (erro) {
@@ -512,7 +512,7 @@ function EditorPaginaFormInterno({
       setMensagemSalvamento(
         erro instanceof Error
           ? erro.message
-          : "Nao foi possivel recuperar a copia."
+          : "Não foi possível recuperar a cópia."
       );
     } finally {
       desfazerImagens();
@@ -541,7 +541,7 @@ function EditorPaginaFormInterno({
       baixarArquivo(arquivo, nomeArquivoBackup(titulo));
     } catch {
       window.alert(
-        "Nao foi possivel iniciar a exportacao. " +
+        "Não foi possível iniciar a exportação. " +
         "Seu documento continua aberto."
       );
     }
@@ -804,6 +804,7 @@ function EditorPaginaFormInterno({
       ref={formRef}
 
       className="auth-form arcana-editor-form"
+      data-alterado={alterado}
       onSubmit={async (evento) => {
         evento.preventDefault();
 
@@ -825,9 +826,9 @@ function EditorPaginaFormInterno({
           setErroSalvamento(true);
           setMensagemSalvamento(
             verificacao.motivo === "imagens-pendentes"
-              ? "Existem imagens sem arquivo nesta pagina. " +
-                "Suas alteracoes continuam abertas."
-              : "Documento invalido para salvamento."
+              ? "Existem imagens sem arquivo nesta página. " +
+                "Suas alterações continuam abertas."
+              : "Documento inválido para salvamento."
           );
           return;
         }
@@ -913,8 +914,8 @@ function EditorPaginaFormInterno({
           switch (resultado.estado) {
             case "imagens-pendentes":
               setMensagemSalvamento(
-                "O armazenamento das imagens ainda nao foi confirmado. " +
-                "Nenhuma alteracao foi salva. " +
+                "O armazenamento das imagens ainda não foi confirmado. " +
+                "Nenhuma alteração foi salva. " +
                 "Seu documento continua aberto."
               );
               break;
@@ -1084,7 +1085,7 @@ function EditorPaginaFormInterno({
           <strong>Salvamento temporariamente bloqueado.</strong>
           <p>{erroVisual}</p>
           <p>
-            Desfaca a ultima alteracao ou ajuste a formatacao.
+            Desfaça a última alteração ou ajuste a formatação.
             Seu documento continua aberto no editor.
           </p>
         </div>
@@ -1094,12 +1095,12 @@ function EditorPaginaFormInterno({
         <div className="arcana-editor-alerta" role="alert">
           <strong>Documento protegido.</strong>
           <p>
-            Este documento possui um formato invalido ou
-            uma versao ainda nao suportada.
+            Este documento possui um formato inválido ou
+            uma versão ainda não suportada.
           </p>
           <p>
-            O conteudo original foi preservado.
-            A edicao e o salvamento estao bloqueados.
+            O conteúdo original foi preservado.
+            A edição e o salvamento estão bloqueados.
           </p>
         </div>
       ) : modoVisual ? (
@@ -1293,8 +1294,8 @@ function EditorPaginaFormInterno({
 
             if (alterado) {
               const confirmado = window.confirm(
-                "Existem alteracoes nao salvas. " +
-                "Exporte uma copia antes de recuperar outro documento. " +
+                "Existem alterações não salvas. " +
+                "Exporte uma cópia antes de recuperar outro documento. " +
                 "Deseja continuar?"
               );
 
@@ -1306,18 +1307,18 @@ function EditorPaginaFormInterno({
         >
           {recuperando
             ? "Recuperando..."
-            : "Recuperar copia de seguranca"}
+            : "Recuperar cópia de segurança"}
         </button>
         <button
           type="button"
           className="arcana-editor-backup"
           onClick={exportarCopiaSeguranca}
           disabled={inserindoImagem || salvando || recuperando || Boolean(erroVisual)}
-          title="Exportar uma copia do documento atual"
+          title="Exportar uma cópia do documento atual"
         >
           {listarImagensConteudo(conteudo).length > 0
-            ? "Exportar texto e referencias"
-            : "Exportar copia de seguranca"}
+            ? "Exportar texto e referências"
+            : "Exportar cópia de segurança"}
         </button>
         {listarImagensConteudo(conteudo).length > 0 && (
           <button
