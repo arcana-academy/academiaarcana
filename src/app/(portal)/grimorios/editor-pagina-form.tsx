@@ -10,6 +10,14 @@ import {
   nomeArquivoBackup,
 } from "../../../lib/editor/document-backup";
 
+import { criarBackupCompleto } from "../../../lib/editor/image-backup-export";
+import { reunirImagensBackup } from "../../../lib/editor/image-backup-collect";
+import {
+  ehBackupCompleto,
+  lerBackupCompleto,
+  restaurarImagensBackup,
+} from "../../../lib/editor/image-backup-recovery";
+
 import {
   podeEditarVisualmente,
   prepararConteudoVisual,
@@ -45,6 +53,20 @@ type Props = {
   initialUpdatedAt: string;
   imagensArmazenadas: string[];
 };
+
+function baixarArquivo(arquivo: Blob, nome: string) {
+  const endereco = URL.createObjectURL(arquivo);
+  const link = document.createElement("a");
+
+  link.href = endereco;
+  link.download = nome;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  window.setTimeout(() => URL.revokeObjectURL(endereco), 1000);
+}
 
 type Formato = "titulo" | "negrito" | "italico" | "lista" | "sublinhado" | "tachado" | "destaque" | "subtitulo" | "numerada" | "citacao" | "separador" | "codigo" | "checklist";
 
@@ -296,6 +318,13 @@ function EditorPaginaFormInterno({
 
   const [progressoImagens, setProgressoImagens] = useState("");
 
+  const exportandoRef = useRef(false);
+
+  const [copiaCompleta, setCopiaCompleta] = useState<{
+    estado: "criando" | "pronta" | "falhou";
+    texto: string;
+  } | null>(null);
+
   const salvandoRef = useRef(false);
 
   // AA-ET17.12D.7A.4.10
@@ -377,6 +406,7 @@ function EditorPaginaFormInterno({
   async function recuperarCopiaSeguranca(arquivo: File) {
     if (
       inserindoImagemRef.current ||
+      exportandoRef.current ||
       salvandoRef.current ||
       recuperandoRef.current ||
       documentoProtegido ||
@@ -388,16 +418,23 @@ function EditorPaginaFormInterno({
 
     recuperandoRef.current = true;
     setRecuperando(true);
+    setCopiaCompleta(null);
+
+    // Retira da sessao as imagens da copia se ela nao chegar ao editor.
+    let desfazerImagens = () => {};
 
     try {
-      if (arquivo.size > LIMITE_BACKUP) {
+      const completo = (await ehBackupCompleto(arquivo))
+        ? await lerBackupCompleto(arquivo, pageId)
+        : null;
+
+      if (!completo && arquivo.size > LIMITE_BACKUP) {
         throw new Error("Arquivo acima do limite de 8 MiB.");
       }
 
-      const texto = await arquivo.text();
-
-      const resultado =
-        lerBackupDocumento(texto, pageId);
+      const resultado = completo
+        ? { valido: true as const, ...completo.manifesto.pagina }
+        : lerBackupDocumento(await arquivo.text(), pageId);
 
       if (resultado.valido === false) {
         throw new Error(resultado.erro);
@@ -420,14 +457,29 @@ function EditorPaginaFormInterno({
         );
       }
 
+      if (completo && completo.imagens.length > 0) {
+        if (!registroImagens) {
+          throw new Error("O editor ainda está abrindo. Tente novamente.");
+        }
+
+        desfazerImagens = await restaurarImagensBackup(
+          completo.imagens,
+          registroImagens,
+          armazenadas
+        );
+      }
+
       const confirmado = window.confirm(
         "Recuperar as anotacoes desta copia?\n" +
         "Titulo: " + resultado.titulo + "\n" +
+        (completo ? `Imagens: ${completo.imagens.length}\n` : "") +
         "O conteudo aberto sera substituido no editor." +
         "\nNenhuma gravacao sera realizada automaticamente."
       );
 
       if (!confirmado) return;
+
+      desfazerImagens = () => {};
 
       setTitulo(resultado.titulo);
 
@@ -463,6 +515,7 @@ function EditorPaginaFormInterno({
           : "Nao foi possivel recuperar a copia."
       );
     } finally {
+      desfazerImagens();
       recuperandoRef.current = false;
       setRecuperando(false);
     }
@@ -485,26 +538,63 @@ function EditorPaginaFormInterno({
         { type: "application/json;charset=utf-8" }
       );
 
-      const endereco = URL.createObjectURL(arquivo);
-
-      const link = document.createElement("a");
-
-      link.href = endereco;
-      link.download = nomeArquivoBackup(titulo);
-
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      window.setTimeout(
-        () => URL.revokeObjectURL(endereco),
-        1000
-      );
+      baixarArquivo(arquivo, nomeArquivoBackup(titulo));
     } catch {
       window.alert(
         "Nao foi possivel iniciar a exportacao. " +
         "Seu documento continua aberto."
       );
+    }
+  }
+
+  // AA-ET17.12D.7A.4.26
+  async function exportarCopiaCompleta() {
+    if (
+      inserindoImagemRef.current ||
+      exportandoRef.current ||
+      salvandoRef.current ||
+      recuperandoRef.current ||
+      erroVisualRef.current
+    ) {
+      return;
+    }
+
+    exportandoRef.current = true;
+    setCopiaCompleta({ estado: "criando", texto: "Reunindo as imagens..." });
+
+    try {
+      const imagens = await reunirImagensBackup(
+        pageId,
+        conteudo,
+        registroImagens
+      );
+
+      const { arquivo, nome, manifesto } = await criarBackupCompleto(
+        { paginaId: pageId, titulo, conteudo, versao: versaoAtual },
+        imagens
+      ).catch(() => {
+        throw new Error("O conteúdo da página não pôde ser conferido.");
+      });
+
+      baixarArquivo(arquivo, nome);
+
+      const quantidade = manifesto.imagens.length;
+      setCopiaCompleta({
+        estado: "pronta",
+        texto:
+          "Cópia criada com o texto e " +
+          (quantidade === 1 ? "1 imagem" : `${quantidade} imagens`) +
+          `. Guarde o arquivo ${nome}.`,
+      });
+    } catch (erro) {
+      setCopiaCompleta({
+        estado: "falhou",
+        texto:
+          (erro instanceof Error ? erro.message : "Ocorreu um erro.") +
+          " A cópia não foi criada e a página continua aberta.",
+      });
+    } finally {
+      exportandoRef.current = false;
     }
   }
 
@@ -1152,12 +1242,25 @@ function EditorPaginaFormInterno({
         </>
       )}
 
+      {copiaCompleta && (
+        <div
+          role={copiaCompleta.estado === "falhou" ? "alert" : "status"}
+          className={
+            copiaCompleta.estado === "falhou"
+              ? "arcana-editor-alerta"
+              : "auth-success"
+          }
+        >
+          {copiaCompleta.texto}
+        </div>
+      )}
+
       <div className="arcana-editor-footer">
 
         <input
           ref={arquivoBackupRef}
           type="file"
-          accept=".json,application/json"
+          accept=".json,.arcana,application/json,application/octet-stream"
           hidden
           onChange={(evento) => {
             const arquivo = evento.target.files?.[0];
@@ -1176,6 +1279,7 @@ function EditorPaginaFormInterno({
             inserindoImagem ||
             salvando ||
             recuperando ||
+            copiaCompleta?.estado === "criando" ||
             documentoProtegido ||
             Boolean(erroVisual) ||
             conflitoSalvamento
@@ -1215,6 +1319,22 @@ function EditorPaginaFormInterno({
             ? "Exportar texto e referencias"
             : "Exportar copia de seguranca"}
         </button>
+        {listarImagensConteudo(conteudo).length > 0 && (
+          <button
+            type="button"
+            className="arcana-editor-backup"
+            onClick={() => void exportarCopiaCompleta()}
+            disabled={
+              copiaCompleta?.estado === "criando" ||
+              inserindoImagem ||
+              salvando ||
+              recuperando ||
+              Boolean(erroVisual)
+            }
+          >
+            Baixar cópia com imagens
+          </button>
+        )}
         <span>Use Ctrl + S (ou ⌘ + S) para salvar.</span>
         <button
           type="submit"

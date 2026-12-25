@@ -26,7 +26,7 @@ Conferir em qual formato o arquivo está e se a etapa correspondente já existe 
 | Recurso | Fonte | Situação na main |
 |---|---|---|
 | Página, `arcana-backup` v1, JSON | `document-backup.ts`, `document-recovery.ts` | Em uso no editor |
-| Completo, `arcana-backup-completo` v1, `.arcana` | `image-backup-format.ts`, `image-backup-manifest.ts`, `image-backup-export.ts` | Só com testes, sem botão na tela e sem leitor |
+| Completo, `arcana-backup-completo` v1, `.arcana` | `image-backup-format.ts`, `image-backup-manifest.ts`, `image-backup-collect.ts`, `image-backup-export.ts`, `image-backup-recovery.ts` | Em uso no editor, quando a página tem imagens |
 | Versões anteriores | `page_versions`, SQL 011 | Em uso: até 30 por página, uma a cada 5 minutos |
 
 Conferir de novo antes de afirmar: a situação muda a cada etapa.
