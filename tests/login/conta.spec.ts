@@ -64,6 +64,14 @@ test("cadastro e recuperação funcionam com o link aberto em outro navegador", 
   await expect(recuperacao).toHaveURL(/\/redefinir-senha$/);
   await recuperacao.getByLabel("Nova senha", { exact: true }).fill(novaSenha);
   await recuperacao.getByLabel("Confirmar nova senha").fill(novaSenha);
+  await recuperacao.getByRole("button", { name: "Mostrar confirmação" }).click();
+  await expect(recuperacao.getByLabel("Confirmar nova senha")).toHaveAttribute(
+    "type",
+    "text"
+  );
+  await expect(
+    recuperacao.getByLabel("Nova senha", { exact: true })
+  ).toHaveAttribute("type", "password");
   await recuperacao.getByRole("button", { name: "Salvar nova senha" }).click();
   await expect(recuperacao).toHaveURL(/estado=senha-alterada$/);
 

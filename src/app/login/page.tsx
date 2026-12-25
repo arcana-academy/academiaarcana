@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CampoSenha from "../../components/campo-senha";
 import { login } from "../auth/actions";
 
 type Props = {
@@ -56,10 +57,9 @@ export default async function LoginPage({
 
           <label htmlFor="password">Senha</label>
 
-          <input
+          <CampoSenha
             id="password"
             name="password"
-            type="password"
             autoComplete="current-password"
             required
           />
