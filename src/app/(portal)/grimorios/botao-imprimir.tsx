@@ -26,7 +26,7 @@ export default function BotaoImprimir() {
   return (
     <button
       type="button"
-      className="auth-button"
+      className="auth-button arcana-botao-discreto"
       onClick={imprimir}
       disabled={preparando}
     >

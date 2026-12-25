@@ -33,7 +33,11 @@ export default function OrdenarForm({ action, campos, itens }: Props) {
   }
 
   return (
-    <form action={action} className="auth-form">
+    <form
+      action={action}
+      className="auth-form arcana-ordem-form"
+      data-alterado={aviso !== ""}
+    >
       {Object.entries(campos).map(([nome, valor]) => (
         <input key={nome} type="hidden" name={nome} value={valor} />
       ))}
