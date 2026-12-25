@@ -172,7 +172,7 @@ export default async function GrimoriosPage({
           {grimorios.map((grimorio) => (
             <article
               key={grimorio.id}
-              className="portal-panel grimorio-card arcana-item-card"
+              className="portal-panel grimorio-card arcana-item-card arcana-livro"
             >
               <span className="arcana-card-kind">Grimório</span>
               <h2>{grimorio.title}</h2>

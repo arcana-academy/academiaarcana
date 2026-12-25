@@ -22,14 +22,47 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  gap: 24px;
+  padding: 24px 16px;
   text-align: center;
 }
 
+.home-portal {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 460px);
+  padding: 200px 48px 56px;
+}
+
+.home-arco {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #947c9e;
+}
+
+.home-arco path { vector-effect: non-scaling-stroke; }
+.home-arco path + path { stroke: var(--accent); }
+
 .home h1 {
   color: var(--accent);
-  font-size: clamp(2rem, 6vw, 4rem);
-  margin: 0 0 16px;
+  font-size: clamp(2.2rem, 9vw, 3.4rem);
+  line-height: 1.05;
+  text-wrap: balance;
+  margin: 0 0 12px;
+}
+
+.home .home-conceito {
+  margin-bottom: 20px;
+  font-size: 1.2rem;
+}
+
+.home .home-assinatura {
+  color: #d2c2d8;
+  font-style: italic;
 }
 
 .home p {
@@ -88,6 +121,18 @@ body {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+}
+
+.auth-button.arcana-botao-discreto,
+.portal-signout {
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid #947c9e;
+}
+
+.auth-button.arcana-botao-discreto:hover,
+.portal-signout:hover {
+  background: #382b46;
 }
 
 .auth-card a {
@@ -185,12 +230,8 @@ body {
 .portal-signout {
   width: 100%;
   padding: 12px;
-  color: var(--background);
-  background: var(--accent);
-  border: 0;
   border-radius: 8px;
   font: inherit;
-  font-weight: bold;
   cursor: pointer;
 }
 
@@ -246,19 +287,42 @@ body {
   .portal-sidebar {
     position: static;
     height: auto;
-    padding: 20px;
+    gap: 12px;
+    padding: 16px;
     border-right: 0;
     border-bottom: 1px solid #685373;
+  }
+
+  .portal-brand {
+    padding-bottom: 0;
+    border-bottom: 0;
   }
 
   .portal-navigation {
     display: flex;
     flex-wrap: wrap;
+    margin-inline: -6px;
   }
 
   .portal-sidebar-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
     margin-top: 0;
     padding-top: 12px;
+  }
+
+  .portal-account-email {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .portal-signout {
+    width: auto;
+    min-height: 44px;
+    padding: 8px 16px;
+    white-space: nowrap;
   }
 
   .portal-main {
@@ -462,7 +526,7 @@ body {
 }
 
 .arcana-library .grimorios-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(265px, 100%), 1fr));
   gap: 18px;
 }
 
@@ -488,6 +552,27 @@ body {
   border-radius: 99px;
   background: var(--arcana-gold);
   opacity: .85;
+}
+
+/* O grimório é um livro: lombada com nervuras no lugar do traço. */
+.arcana-library .grimorio-card.arcana-livro {
+  padding-left: 46px;
+  border-radius: 5px 14px 14px 5px;
+}
+
+.arcana-library .arcana-livro::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24px;
+  height: auto;
+  border-radius: 4px 0 0 4px;
+  opacity: 1;
+  background:
+    linear-gradient(var(--arcana-gold) 0 0) 0 26px / 100% 3px no-repeat,
+    linear-gradient(var(--arcana-gold) 0 0) 0 34px / 100% 1px no-repeat,
+    linear-gradient(var(--arcana-gold) 0 0) 0 calc(100% - 26px) / 100% 3px no-repeat,
+    linear-gradient(var(--arcana-gold) 0 0) 0 calc(100% - 34px) / 100% 1px no-repeat,
+    linear-gradient(90deg, #403044, #685373 55%, #403044);
 }
 
 .arcana-library .grimorio-card:hover,
@@ -647,9 +732,7 @@ body {
   display: inline-block;
   width: fit-content;
   color: #e2c483;
-  font: 700 .75rem/1.4 system-ui, sans-serif;
-  text-transform: uppercase;
-  letter-spacing: .1em;
+  font-size: .9rem;
 }
 
 .arcana-library .arcana-item-card .auth-button {

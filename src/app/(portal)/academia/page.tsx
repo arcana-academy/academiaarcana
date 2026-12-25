@@ -29,8 +29,8 @@ export default async function AcademiaPage() {
       <header className="portal-page-header">
         <h1>
           {profile?.display_name
-            ? `Bem-vinda, ${profile.display_name}!`
-            : "Bem-vinda à Academia Arcana"}
+            ? `Boas-vindas, ${profile.display_name}!`
+            : "Boas-vindas à Academia Arcana"}
         </h1>
       </header>
 
@@ -94,7 +94,7 @@ export default async function AcademiaPage() {
             : "Complete seu perfil na Academia."}
         </p>
 
-        <Link href="/perfil" className="auth-button">
+        <Link href="/perfil" className="auth-button arcana-botao-discreto">
           {profile ? "Editar perfil" : "Criar perfil"}
         </Link>
       </section>
