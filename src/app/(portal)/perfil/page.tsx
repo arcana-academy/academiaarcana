@@ -33,11 +33,15 @@ export default async function PerfilPage({
       .maybeSingle();
 
   return (
-    <div className="portal-content">
-      <section className="auth-card">
+    <div className="portal-content arcana-library">
+      <section className="auth-card portal-panel">
         <h1>Meu perfil</h1>
 
-        <p>E-mail da conta: {user.email}</p>
+        <p>
+          E-mail da conta:
+          <br />
+          {user.email}
+        </p>
 
         {estado === "salvo" && !profileError && (
           <p role="status" className="auth-success">
@@ -86,8 +90,8 @@ export default async function PerfilPage({
           </form>
         )}
 
-        <Link href="/academia">
-          Voltar à Academia
+        <Link href="/academia" className="arcana-link-secundario">
+          Voltar ao Início
         </Link>
       </section>
     </div>

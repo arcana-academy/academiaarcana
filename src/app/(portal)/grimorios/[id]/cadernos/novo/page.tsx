@@ -50,8 +50,8 @@ export default async function NovoCadernoPage({
   }
 
   return (
-    <div className="portal-content">
-      <section className="auth-card">
+    <div className="portal-content arcana-library">
+      <section className="auth-card portal-panel">
         <h1>Novo caderno</h1>
 
         <p>Grimório: {grimorio.title}</p>
@@ -108,7 +108,7 @@ export default async function NovoCadernoPage({
           </button>
         </form>
 
-        <Link href={`/grimorios/${id}`}>
+        <Link href={`/grimorios/${id}`} className="arcana-link-secundario">
           Cancelar e voltar
         </Link>
       </section>

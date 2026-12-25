@@ -2715,3 +2715,16 @@ body {
     box-shadow: 0 4px 16px rgba(9, 5, 14, .6);
   }
 }
+
+/* AA-ET17.12D.7A.4.33 - Inicio, perfil, criacao e arquivados */
+.arcana-library .auth-card h1 {
+  color: var(--arcana-gold);
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  line-height: 1.2;
+}
+.arcana-library .auth-card .auth-form { margin-block: 20px 12px; }
+.arcana-library .auth-card .auth-form button { min-height: 44px; }
+
+.arcana-collection > p { line-height: 1.6; }
+.arcana-collection > .portal-panel > :first-child { margin-top: 0; }
+.arcana-collection > .portal-panel > :last-child { margin-bottom: 0; }
