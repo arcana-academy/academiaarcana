@@ -25,7 +25,9 @@ export default async function RecuperarSenhaPage({
           <p role="status" className="auth-success">
             Se o e-mail estiver cadastrado e o envio estiver
             disponível, você receberá um link para redefinir sua senha.
-            Verifique também a caixa de spam.
+            Verifique também a caixa de spam. Se não chegar, espere
+            alguns minutos antes de pedir de novo e use sempre o
+            e-mail mais recente.
           </p>
         )}
 
