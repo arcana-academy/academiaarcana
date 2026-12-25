@@ -19,6 +19,7 @@ import {
   ArcanaImageVisual,
 } from "./image-visual-extension";
 import EditorToolbar from "./editor-toolbar";
+import { ArcanaLocalizar } from "./localizar-extension";
 import EditorImageControls from "./editor-image-controls";
 import EditorStatus from "./editor-status";
 import { lerDocumento } from "../../lib/editor/document-format";
@@ -80,12 +81,15 @@ function ArcanaEditorInterno({
       );
     }
 
-    return extensoesBase.map(
-      extensao =>
-        extensao.name === "image"
-          ? ArcanaImageVisual
-          : extensao
-    );
+    return [
+      ...extensoesBase.map(
+        extensao =>
+          extensao.name === "image"
+            ? ArcanaImageVisual
+            : extensao
+      ),
+      ArcanaLocalizar,
+    ];
   }, []);
 
   const documentoInicial = useMemo(

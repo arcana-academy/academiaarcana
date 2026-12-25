@@ -70,6 +70,9 @@ async function carregar(
     if (data.length < LOTE) break;
   }
 
+  // Sem ordem manual, o grimório mostra os cadernos mais novos primeiro.
+  if (origem === CADERNOS && !pai.ordem.length) itens.reverse();
+
   return ordenarPelaLista(itens, pai.ordem);
 }
 

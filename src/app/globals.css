@@ -2304,3 +2304,84 @@ body {
   font-weight: 700;
 }
 .arcana-versoes-lista a[aria-current] { color: #f3e9d7; }
+
+
+/* AA-ET17.12D.7A.4.23 - Localizar e substituir */
+
+/* Fixo na tela: o resultado pode estar longe da barra do editor. */
+.arcana-localizar {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 60;
+  display: grid;
+  gap: 8px;
+  width: min(420px, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid #8c7398;
+  border-radius: 10px;
+  background: #30203d;
+  color: #f3e9d7;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .4);
+}
+
+.arcana-localizar-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: .85rem;
+}
+
+.arcana-localizar input[type="text"] {
+  flex: 1 1 140px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #8c7398;
+  border-radius: 6px;
+  background: #1e1528;
+  color: #f3e9d7;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.arcana-localizar input::placeholder {
+  color: #cfc0d6;
+  opacity: 1;
+}
+
+.arcana-localizar input:focus-visible {
+  outline: 2px solid #e2c483;
+  outline-offset: 2px;
+}
+
+.arcana-localizar .arcana-localizar-linha label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-weight: 400;
+}
+
+.arcana-localizar .arcana-localizar-linha input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+}
+
+.arcana-localizar [role="status"] { margin-left: auto; }
+
+.arcana-localizado { background: #f5d77a; color: #291b36; }
+
+.arcana-localizado.is-atual {
+  background: #6b3f7d;
+  color: #fff;
+  outline: 2px solid #291b36;
+}
+
+@media print {
+  .arcana-localizar { display: none; }
+}
