@@ -183,84 +183,6 @@ export default async function CapituloPage({
         )}
       </nav>
 
-      <section className="portal-panel arcana-form-panel">
-        <h2>Renomear capítulo</h2>
-
-        {estado === "capitulo-renomeado" && (
-          <p role="status" className="auth-success">
-            Capítulo renomeado com sucesso.
-          </p>
-        )}
-
-        {estado === "capitulo-invalido" && (
-          <p role="alert" className="auth-error">
-            Use um nome de 2 a 120 caracteres.
-          </p>
-        )}
-
-        {estado === "capitulo-erro" && (
-          <p role="alert" className="auth-error">
-            Não foi possível renomear o capítulo.
-          </p>
-        )}
-
-        <form action={renomearCapitulo} className="auth-form">
-          <input type="hidden" name="grimoire_id" value={id} />
-          <input type="hidden" name="notebook_id" value={cadernoId} />
-          <input type="hidden" name="chapter_id" value={capituloId} />
-
-          <label htmlFor="rename-chapter-title">
-            Nome do capítulo
-          </label>
-
-          <input
-            id="rename-chapter-title"
-            name="title"
-            defaultValue={capitulo.title}
-            minLength={2}
-            maxLength={120}
-            required
-          />
-
-          <button type="submit">Salvar nome do capítulo</button>
-        </form>
-      </section>
-
-      <section id="nova-pagina" className="portal-panel arcana-form-panel">
-        <h2>Nova página</h2>
-
-        {estado === "invalido" && (
-          <p role="alert" className="auth-error">
-            Informe um título de 1 a 160 caracteres.
-          </p>
-        )}
-
-        {estado === "erro" && (
-          <p role="alert" className="auth-error">
-            Não foi possível criar a página.
-          </p>
-        )}
-
-        <form action={criarPagina} className="auth-form">
-          <input type="hidden" name="grimoire_id" value={id} />
-          <input type="hidden" name="notebook_id" value={cadernoId} />
-          <input type="hidden" name="chapter_id" value={capituloId} />
-
-          <label htmlFor="title">Título da página</label>
-
-          <input
-            id="title"
-            name="title"
-            placeholder="Ex.: Minha primeira página"
-            minLength={1}
-            maxLength={160}
-            required
-          />
-
-          <button type="submit">+ Nova página</button>
-        </form>
-      </section>
-
       <section id="lista-paginas" className="arcana-collection">
         <h2>Páginas do capítulo</h2>
 
@@ -389,6 +311,84 @@ export default async function CapituloPage({
             </p>
           </div>
         )}
+      </section>
+
+      <section id="nova-pagina" className="portal-panel arcana-form-panel">
+        <h2>Nova página</h2>
+
+        {estado === "invalido" && (
+          <p role="alert" className="auth-error">
+            Informe um título de 1 a 160 caracteres.
+          </p>
+        )}
+
+        {estado === "erro" && (
+          <p role="alert" className="auth-error">
+            Não foi possível criar a página.
+          </p>
+        )}
+
+        <form action={criarPagina} className="auth-form">
+          <input type="hidden" name="grimoire_id" value={id} />
+          <input type="hidden" name="notebook_id" value={cadernoId} />
+          <input type="hidden" name="chapter_id" value={capituloId} />
+
+          <label htmlFor="title">Título da página</label>
+
+          <input
+            id="title"
+            name="title"
+            placeholder="Ex.: Minha primeira página"
+            minLength={1}
+            maxLength={160}
+            required
+          />
+
+          <button type="submit">+ Nova página</button>
+        </form>
+      </section>
+
+      <section className="portal-panel arcana-form-panel">
+        <h2>Renomear capítulo</h2>
+
+        {estado === "capitulo-renomeado" && (
+          <p role="status" className="auth-success">
+            Capítulo renomeado com sucesso.
+          </p>
+        )}
+
+        {estado === "capitulo-invalido" && (
+          <p role="alert" className="auth-error">
+            Use um nome de 2 a 120 caracteres.
+          </p>
+        )}
+
+        {estado === "capitulo-erro" && (
+          <p role="alert" className="auth-error">
+            Não foi possível renomear o capítulo.
+          </p>
+        )}
+
+        <form action={renomearCapitulo} className="auth-form">
+          <input type="hidden" name="grimoire_id" value={id} />
+          <input type="hidden" name="notebook_id" value={cadernoId} />
+          <input type="hidden" name="chapter_id" value={capituloId} />
+
+          <label htmlFor="rename-chapter-title">
+            Nome do capítulo
+          </label>
+
+          <input
+            id="rename-chapter-title"
+            name="title"
+            defaultValue={capitulo.title}
+            minLength={2}
+            maxLength={120}
+            required
+          />
+
+          <button type="submit">Salvar nome do capítulo</button>
+        </form>
       </section>
     </div>
   );
