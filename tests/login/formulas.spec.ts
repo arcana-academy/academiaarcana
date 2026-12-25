@@ -49,7 +49,7 @@ test("fórmulas aparecem no editor, na leitura e na busca, e sobrevivem ao salva
   await page.waitForLoadState("networkidle");
   expect(recebidos).toEqual([]);
 
-  // Ainda não há botão: a página com fórmulas é gravada direto no banco isolado.
+  // Gravada direto no banco isolado, para incluir uma fórmula inválida.
   const { cabecalhos } = await sessaoDireta(request, ANA);
   const paginaId = endereco.split("/").pop();
   const alvo = `${process.env.E2E_SUPABASE_URL}/rest/v1/pages?id=eq.${paginaId}&select=content`;
@@ -131,4 +131,104 @@ test("fórmulas aparecem no editor, na leitura e na busca, e sobrevivem ao salva
   await expect(page.locator("mark").first()).toHaveText("\\frac{n(n+1)");
 
   expect(externos).toEqual([]);
+});
+
+test("inserir, corrigir, mover e remover fórmulas pela janela", async ({
+  page,
+  isMobile,
+}) => {
+  await entrar(page);
+  const { endereco } = await criarPagina(page);
+  const formulas = editor(page).locator(".arcana-formula");
+  const inserir = page.getByRole("button", { name: "Inserir fórmula" });
+  const janela = page.getByRole("dialog");
+  const campo = janela.getByLabel("Fórmula em LaTeX");
+  const aviso = janela.getByRole("alert");
+
+  await escrever(page, "Custa R$ 5 e $$x$$. Área: ");
+  await expect(formulas).toHaveCount(0);
+
+  // Vazia ou com erro não entra; Esc fecha e devolve o foco ao texto.
+  await inserir.click();
+  await expect(janela).toHaveAccessibleName("Inserir fórmula");
+  await expect(campo).toBeFocused();
+  await campo.press("Enter");
+  await expect(aviso).toHaveText("Escreva a fórmula antes de gravar.");
+  await campo.fill("\\frac{a");
+  await expect(janela.getByText("Fórmula incompleta ou com erro.")).toBeVisible();
+  await janela.getByRole("button", { name: "Inserir" }).click();
+  await expect(aviso).toHaveText("Corrija a fórmula antes de gravar.");
+  await campo.press("Escape");
+  await expect(janela).toHaveCount(0);
+  await expect(editor(page)).toBeFocused();
+  await expect(formulas).toHaveCount(0);
+
+  // Os botões completam o que está escrito.
+  await inserir.click();
+  await janela.getByRole("button", { name: "Pi", exact: true }).click();
+  await page.keyboard.type("r");
+  await janela.getByRole("button", { name: "Potência" }).click();
+  await page.keyboard.type("2");
+  await expect(campo).toHaveValue("\\pi r^{2}");
+  await expect(janela.locator(".arcana-formula-previa math")).toHaveCount(1);
+  expect(
+    await janela.evaluate((item) => item.scrollWidth - item.clientWidth)
+  ).toBeLessThanOrEqual(0);
+  await campo.press("Enter");
+  await expect(janela).toHaveCount(0);
+  await expect(formulas.locator("math")).toHaveCount(1);
+  await page.keyboard.type(" fim");
+  await expect(page.getByText("Página salva com sucesso.")).toHaveCount(0);
+
+  // Tocar abre para corrigir e pôr em linha própria.
+  await formulas.click();
+  await expect(janela).toHaveAccessibleName("Editar fórmula");
+  await expect(campo).toHaveValue("\\pi r^{2}");
+  await campo.fill("\\pi r^{3}");
+  await janela.getByLabel("Em linha própria").check();
+  await janela.getByRole("button", { name: "Gravar" }).click();
+  await expect(editor(page).locator(".arcana-formula-bloco math")).toHaveCount(1);
+  await expect(formulas).toHaveCount(1);
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(editor(page).locator(".arcana-formula-linha")).toHaveCount(1);
+  await page.getByRole("button", { name: "Refazer" }).click();
+  await expect(editor(page).locator(".arcana-formula-bloco")).toHaveCount(1);
+
+  await salvar(page);
+  await page.goto(endereco);
+  await expect(formulas.locator("annotation")).toHaveText("\\pi r^{3}");
+  await expect(editor(page)).toContainText("Custa R$ 5 e $$x$$. Área:");
+  await expect(editor(page)).toContainText("fim");
+
+  // Cancelar deixa o cursor depois da fórmula: digitar não a apaga.
+  await formulas.click();
+  await campo.press("Escape");
+  await page.keyboard.type("Z");
+  await expect(formulas).toHaveCount(1);
+  await page.keyboard.press("Backspace");
+
+  // Só com o teclado: a seta seleciona a fórmula e Enter abre a janela.
+  // No Android, o editor não recebe o Enter como tecla; ali basta tocar.
+  await page.keyboard.press("ArrowLeft");
+  if (!isMobile) {
+    await page.keyboard.press("Enter");
+    await expect(janela).toHaveAccessibleName("Editar fórmula");
+    await campo.press("Escape");
+    await page.keyboard.press("ArrowLeft");
+  }
+
+  // Recortar e colar mantém a fórmula.
+  await page.keyboard.press("ControlOrMeta+x");
+  await expect(formulas).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(formulas.locator("annotation")).toHaveText("\\pi r^{3}");
+
+  await formulas.click();
+  await janela.getByRole("button", { name: "Remover" }).click();
+  await expect(formulas).toHaveCount(0);
+  await salvar(page);
+
+  // Dentro de um bloco de código a fórmula não cabe.
+  await page.getByRole("button", { name: "Bloco de código" }).click();
+  await expect(inserir).toBeDisabled();
 });

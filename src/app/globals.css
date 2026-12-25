@@ -2420,3 +2420,101 @@ body {
     white-space: normal;
   }
 }
+
+/* AA-ET17.12D.7A.4.25 - Janela de formulas */
+.arcana-editor-documento[contenteditable="true"] .arcana-formula { cursor: pointer; }
+.arcana-formula-janela {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 18px;
+  overflow: auto;
+  border: 1px solid #8c7398;
+  border-radius: 10px;
+  background: #30203d;
+  color: #f3e9d7;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .4);
+}
+.arcana-formula-janela::backdrop { background: rgba(18, 10, 26, .7); }
+.arcana-formula-janela h2 { margin: 0 0 12px; color: #e2c483; font-size: 1.25rem; }
+.arcana-formula-janela textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid #8c7398;
+  border-radius: 6px;
+  background: #1e1528;
+  color: #f3e9d7;
+  font: 1rem/1.5 ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+.arcana-formula-janela textarea::placeholder { color: #cfc0d6; opacity: 1; }
+.arcana-formula-ajuda { margin: 6px 0 12px; color: #cfc0d6; font-size: .85rem; }
+.arcana-formula-modelos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+@media (min-width: 601px) {
+  .arcana-formula-modelos { grid-template-columns: repeat(12, 1fr); }
+}
+.arcana-formula-janela button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid #8c7398;
+  border-radius: 6px;
+  background: #1e1528;
+  color: #f3e9d7;
+  font: inherit;
+  cursor: pointer;
+}
+.arcana-formula-modelos button { padding: 0; font-size: 1.1rem; }
+.arcana-formula-janela button:hover { background: #4c395f; }
+.arcana-formula-janela button.is-principal {
+  border-color: #e2c483;
+  background: #e2c483;
+  color: #291b36;
+}
+.arcana-formula-janela :is(button, textarea, input):focus-visible {
+  outline: 2px solid #e2c483;
+  outline-offset: 2px;
+}
+.arcana-formula-janela fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+.arcana-formula-janela fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.arcana-formula-janela input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #e2c483;
+}
+.arcana-formula-previa {
+  display: grid;
+  align-items: center;
+  min-height: 72px;
+  padding: 8px 12px;
+  overflow: auto;
+  border-radius: 6px;
+  background: #f3e9d7;
+  color: #493d35;
+  text-align: center;
+}
+.arcana-formula-previa .katex-display { margin: 0; }
+.arcana-formula-aviso { min-height: 1.5em; margin: 8px 0; color: #ffc9c9; }
+.arcana-formula-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
