@@ -2346,6 +2346,11 @@ body {
   font-size: 1rem;
 }
 
+.arcana-localizar input::placeholder {
+  color: #cfc0d6;
+  opacity: 1;
+}
+
 .arcana-localizar input:focus-visible {
   outline: 2px solid #e2c483;
   outline-offset: 2px;

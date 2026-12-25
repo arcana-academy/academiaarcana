@@ -255,3 +255,75 @@ test("as telas da conta cabem na largura da tela", async ({ page }) => {
     expect(sobra, tela).toBeLessThanOrEqual(0);
   }
 });
+
+test("localizar e substituir mantém a formatação, desfaz e salva", async ({
+  page,
+}) => {
+  await entrar(page);
+  const { endereco } = await criarPagina(page);
+  await escrever(page, "A lua nova. Outra lua no lago. ");
+  await page.keyboard.press("Control+b");
+  await page.keyboard.type("LUA forte");
+  await salvar(page);
+  const original = await editor(page).innerText();
+
+  await editor(page).click();
+  await page.keyboard.press("Control+f");
+  const painel = page.getByRole("group", {
+    name: "Localizar e substituir",
+    exact: true,
+  });
+  const termo = painel.getByLabel("Localizar", { exact: true });
+  const aviso = painel.getByRole("status");
+  await expect(termo).toBeFocused();
+  await termo.fill("lua");
+  await expect(aviso).toHaveText(/de 3$/);
+
+  // Procurar não envia o formulário nem altera a página.
+  await termo.press("Enter");
+  await expect(page.getByText("Alterações não salvas")).toHaveCount(0);
+
+  await painel.getByLabel("Substituir por").fill("estrela");
+  await painel.getByRole("button", { name: "Substituir", exact: true }).click();
+  await expect(aviso).toHaveText(/^1 trecho substituído\. .* de 2$/);
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(editor(page)).toHaveText(original.replace(/\n/g, ""));
+
+  // A troca de todos volta com um só desfazer.
+  await painel.getByRole("button", { name: "Todos" }).click();
+  await expect(aviso).toContainText("3 trechos substituídos.");
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(aviso).toHaveText(/de 3$/);
+
+  await painel.getByRole("button", { name: "Todos" }).click();
+  await termo.press("Escape");
+  await expect(painel).toHaveCount(0);
+  await salvar(page);
+  await page.goto(endereco);
+  await expect(editor(page)).toHaveText(
+    "A estrela nova. Outra estrela no lago. estrela forte"
+  );
+  await expect(editor(page).locator("strong")).toHaveText("estrela forte");
+});
+
+test("organizar cadernos abre na mesma ordem da lista", async ({ page }) => {
+  await entrar(page);
+  const { titulos, endereco } = await criarPagina(page);
+  const grimorio = endereco.split("/").slice(0, 3).join("/");
+  const segundo = nome("Caderno");
+
+  await page.goto(grimorio);
+  await page.getByRole("link", { name: "+ Novo caderno" }).click();
+  await page.getByLabel("Nome do caderno").fill(segundo);
+  await page.getByRole("button", { name: "Criar caderno" }).click();
+
+  const abrir = page.getByRole("link", { name: /^Abrir caderno: / });
+  await expect(abrir).toHaveCount(2);
+  await expect(abrir.first()).toHaveAccessibleName(`Abrir caderno: ${segundo}`);
+
+  await page.goto(`${grimorio}/ordenar`);
+  await expect(page.locator(".arcana-ordem-titulo")).toHaveText([
+    `1. ${segundo}`,
+    `2. ${titulos.caderno}`,
+  ]);
+});
