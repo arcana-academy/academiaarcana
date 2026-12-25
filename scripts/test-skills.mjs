@@ -8,7 +8,7 @@ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pasta = join(raiz, ".claude", "skills");
 
 const CATALOGO = [
-  "governance", "orchestrator", "continuity", "cost-control",
+  "governance", "orchestrator", "continuity", "cost-control", "token-saver",
   "architecture", "frontend", "backend", "supabase", "editor", "grimorios", "backup",
   "design-system", "flonts", "learning", "gamification", "accessibility",
   "security", "testing", "debugging", "performance", "audit",
@@ -45,10 +45,10 @@ const documentos = [
   ),
 ].map((doc) => ({ ...doc, texto: ler(doc.onde, doc.nome) }));
 
-test("o catálogo tem as 24 Skills, sem sobra", () => {
+test("o catálogo tem as 25 Skills, sem sobra", () => {
   const encontradas = readdirSync(pasta).filter((nome) => nome.startsWith("arcana-"));
   assert.deepEqual(encontradas.sort(), [...CATALOGO].sort());
-  assert.equal(skills.length, 24);
+  assert.equal(skills.length, 25);
 });
 
 test("cabeçalho válido, com nome da pasta e descrição curta", () => {

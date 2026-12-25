@@ -47,7 +47,7 @@ Ficam em `.claude/skills/`. Usar as da área e `arcana-testing`, não todas.
 
 | Grupo | Skills |
 |---|---|
-| Governança | `arcana-governance`, `arcana-orchestrator`, `arcana-continuity`, `arcana-cost-control` |
+| Governança | `arcana-governance`, `arcana-orchestrator`, `arcana-continuity`, `arcana-cost-control`, `arcana-token-saver` |
 | Engenharia | `arcana-architecture`, `arcana-frontend`, `arcana-backend`, `arcana-supabase`, `arcana-editor`, `arcana-grimorios`, `arcana-backup` |
 | Experiência | `arcana-design-system`, `arcana-flonts`, `arcana-learning`, `arcana-gamification`, `arcana-accessibility` |
 | Qualidade | `arcana-security`, `arcana-testing`, `arcana-debugging`, `arcana-performance`, `arcana-audit` |
