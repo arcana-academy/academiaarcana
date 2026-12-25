@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { recuperarSenha } from "../auth/password-actions";
+import AbrirLink from "./abrir-link";
 
 type Props = {
   searchParams: Promise<{
@@ -11,6 +12,17 @@ export default async function RecuperarSenhaPage({
   searchParams,
 }: Props) {
   const { estado } = await searchParams;
+
+  if (estado === "conferindo") {
+    return (
+      <main className="auth-page">
+        <section className="auth-card">
+          <h1>Recuperar senha</h1>
+          <AbrirLink />
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="auth-page">

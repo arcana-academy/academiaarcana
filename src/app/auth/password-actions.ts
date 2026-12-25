@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { createClient as criarClienteSemSessao } from "@supabase/supabase-js";
+import { getSupabaseConfig } from "../../lib/supabase/config";
 import { createClient } from "../../lib/supabase/server";
 
 export async function recuperarSenha(formData: FormData) {
@@ -16,7 +18,17 @@ export async function recuperarSenha(formData: FormData) {
     redirect("/recuperar-senha?estado=invalido");
   }
 
-  const supabase = await createClient();
+  // Sem PKCE: com ele, o link só valeria no navegador que fez o pedido, e o
+  // aplicativo de e-mail costuma abrir outro.
+  const { url, key } = getSupabaseConfig();
+  const supabase = criarClienteSemSessao(url, key, {
+    auth: {
+      flowType: "implicit",
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
 
   const recoveryUrl = new URL(
     "/auth/recovery",
@@ -35,6 +47,29 @@ export async function recuperarSenha(formData: FormData) {
   }
 
   redirect("/recuperar-senha?estado=enviado");
+}
+
+/** Abre a sessão do link de recuperação. O Supabase confere os dois valores. */
+export async function abrirRecuperacao(
+  acesso: string,
+  renovacao: string
+): Promise<boolean> {
+  if (
+    typeof acesso !== "string" ||
+    typeof renovacao !== "string" ||
+    acesso.length > 8192 ||
+    renovacao.length > 1024
+  ) {
+    return false;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.setSession({
+    access_token: acesso,
+    refresh_token: renovacao,
+  });
+
+  return !error && Boolean(data.session);
 }
 
 export async function redefinirSenha(formData: FormData) {
