@@ -1,10 +1,22 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { verificarAcessibilidade } from "../acessibilidade";
 import { criarPagina, editor, entrar, escrever, salvar } from "./apoio";
+
+/** O que os cabeçalhos de segurança bloquearam enquanto a tela era usada. */
+function bloqueios(page: Page) {
+  const avisos: string[] = [];
+  page.on("console", (mensagem) => {
+    if (mensagem.text().includes("Content Security Policy")) {
+      avisos.push(mensagem.text());
+    }
+  });
+  return avisos;
+}
 
 test("as telas da conta passam na verificação de acessibilidade", async ({
   page,
 }) => {
+  const bloqueados = bloqueios(page);
   await entrar(page);
   const { endereco } = await criarPagina(page);
   await escrever(page, "Texto da página");
@@ -45,11 +57,14 @@ test("as telas da conta passam na verificação de acessibilidade", async ({
     // O endereço tem códigos sorteados; o nome da tela, não.
     await verificarAcessibilidade(page, tela.replace(/[0-9a-f-]{36}/g, "*"));
   }
+
+  expect(bloqueados).toEqual([]);
 });
 
 test("as janelas do editor passam na verificação de acessibilidade", async ({
   page,
 }) => {
+  const bloqueados = bloqueios(page);
   await entrar(page);
   await criarPagina(page);
   await expect(editor(page)).toBeVisible();
@@ -63,4 +78,5 @@ test("as janelas do editor passam na verificação de acessibilidade", async ({
   await janela.getByLabel("Fórmula em LaTeX").fill("x^2");
   await expect(janela.locator(".katex")).toBeVisible();
   await verificarAcessibilidade(page, "janela de fórmulas");
+  expect(bloqueados).toEqual([]);
 });
