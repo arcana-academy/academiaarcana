@@ -52,18 +52,19 @@ export default async function AcademiaPage() {
           </p>
         ) : recentes.length ? (
           <div className="grimorios-grid">
-            {recentes.map((pagina) => (
+            {recentes.map((pagina, indice) => (
               <article
                 key={pagina.id}
                 className="portal-panel grimorio-card arcana-item-card"
               >
-                <span className="arcana-card-kind">Página</span>
                 <h3>{pagina.titulo}</h3>
                 <p>{pagina.local}</p>
 
                 <Link
                   href={pagina.href}
-                  className="auth-button"
+                  className={
+                    indice ? "auth-button arcana-botao-discreto" : "auth-button"
+                  }
                   aria-label={`Continuar página: ${pagina.titulo}`}
                 >
                   Continuar

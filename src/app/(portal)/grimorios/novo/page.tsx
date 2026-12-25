@@ -26,9 +26,9 @@ export default async function NovoGrimorioPage({
   const { estado } = await searchParams;
 
   return (
-    <div className="portal-content">
+    <div className="portal-content arcana-library">
 
-      <section className="auth-card">
+      <section className="auth-card portal-panel">
 
         <h1>Novo grimório</h1>
 
@@ -82,7 +82,7 @@ export default async function NovoGrimorioPage({
 
         </form>
 
-        <Link href="/grimorios">
+        <Link href="/grimorios" className="arcana-link-secundario">
           Cancelar e voltar
         </Link>
 
