@@ -78,6 +78,53 @@ test("cadastro e recuperação funcionam com o link aberto em outro navegador", 
   await expect(page).toHaveURL(/estado=link-invalido$/);
 });
 
+test("recuperação funciona com o modelo de e-mail padrão do Supabase", async ({
+  page,
+  browser,
+}) => {
+  const email = `nova-${randomUUID()}@exemplo.invalid`;
+  await cadastrar(page, email);
+  const { baseURL } = test.info().project.use;
+  // O endereço local do Supabase usa certificado próprio.
+  const outro = await (
+    await browser.newContext({ baseURL, ignoreHTTPSErrors: true })
+  ).newPage();
+  await outro.goto(await linkRecebido(page, email, "Confirme sua conta"));
+  await expect(outro).toHaveURL(/\/academia$/);
+  await outro.context().clearCookies();
+
+  await pedirRecuperacao(page, email);
+  const nosso = new URL(
+    await linkRecebido(page, email, "Recuperação de senha")
+  );
+  // É o endereço que {{ .ConfirmationURL }} gera no modelo padrão.
+  const padrao = new URL(
+    `${process.env.E2E_SUPABASE_URL}/auth/v1/verify`
+  );
+  padrao.searchParams.set("token", nosso.searchParams.get("token_hash")!);
+  padrao.searchParams.set("type", "recovery");
+  padrao.searchParams.set("redirect_to", `${baseURL}/auth/recovery`);
+
+  await outro.goto(padrao.toString());
+  await expect(outro).toHaveURL(/\/redefinir-senha$/);
+  await expect(outro.getByText(`Conta: ${email}`)).toBeVisible();
+  const novaSenha = `${senha}-nova`;
+  await outro.getByLabel("Nova senha", { exact: true }).fill(novaSenha);
+  await outro.getByLabel("Confirmar nova senha").fill(novaSenha);
+  await outro.getByRole("button", { name: "Salvar nova senha" }).click();
+  await expect(outro).toHaveURL(/estado=senha-alterada$/);
+  await outro.getByLabel("E-mail").fill(email);
+  await outro.getByLabel("Senha", { exact: true }).fill(novaSenha);
+  await outro.getByRole("button", { name: "Entrar" }).click();
+  await expect(outro).toHaveURL(/\/academia$/);
+
+  // Aberto de novo, o link já foi usado.
+  await outro.context().clearCookies();
+  await outro.goto(padrao.toString());
+  await expect(outro).toHaveURL(/estado=link-invalido/);
+  await outro.context().close();
+});
+
 test("as mensagens não revelam se o e-mail já tem conta", async ({ page }) => {
   const desconhecido = `ninguem-${randomUUID()}@exemplo.invalid`;
 
@@ -100,5 +147,16 @@ test("token de recuperação adulterado ou de outro tipo é recusado", async ({
   ]) {
     await page.goto(`/auth/recovery?${consulta}`);
     await expect(page).toHaveURL(/estado=link-invalido$/);
+  }
+  for (const final of [
+    "",
+    "#access_token=a.b.c&refresh_token=adulterado&type=recovery",
+    "#access_token=a.b.c&refresh_token=adulterado&type=signup",
+    "#error=access_denied&error_code=otp_expired",
+  ]) {
+    await page.goto("about:blank");
+    await page.goto(`/auth/recovery${final}`);
+    await expect(page).toHaveURL(/estado=link-invalido$/);
+    await expect(page.getByRole("alert").first()).toBeVisible();
   }
 });

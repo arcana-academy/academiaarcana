@@ -8,6 +8,12 @@ export async function GET(request: Request) {
   const type = url.searchParams.get("type");
   const temToken = Boolean(tokenHash) && type === "recovery";
 
+  // Sem nada na consulta, a sessão pode ter vindo depois do #, que não chega
+  // ao servidor. O navegador a mantém neste redirecionamento.
+  if (!url.search) {
+    redirect("/recuperar-senha?estado=conferindo");
+  }
+
   if (!code && !temToken) {
     redirect("/recuperar-senha?estado=link-invalido");
   }
