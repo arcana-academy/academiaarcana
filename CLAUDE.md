@@ -19,7 +19,7 @@ A Fundadora decide escopo, prioridades, identidade e autorizações. Skill, docu
 
 ## Convenções
 
-- Fazer a menor mudança que resolve tudo, reaproveitando o que existe. Nunca cortar segurança, validação, tratamento de erros, acessibilidade, testes, integridade dos dados nem função aprovada. O plugin Ponytail, quando instalado, segue esta mesma regra.
+- Fazer a menor mudança que resolve tudo, reaproveitando o que existe. Nunca cortar segurança, validação, tratamento de erros, acessibilidade, testes, integridade dos dados nem função aprovada. A Skill `ponytail` segue esta mesma regra e não amplia o escopo.
 - Textos da tela em português. Nomes no código seguem o arquivo vizinho.
 - Com `graphify-out/graph.json` presente e atual, usar `graphify callers`, `importers` e `outline`; sem ele, busca no código. O grafo aponta onde olhar, o arquivo confirma.
 - Regra pura nova ganha `scripts/test-<assunto>.mjs`.
@@ -55,15 +55,15 @@ Ficam em `.claude/skills/`. Usar as da área e `arcana-testing`, não todas.
 
 Comandos da Fundadora: `/team`, `/arcana` e `/arcana-<ação>`, no padrão econômico ARCANA-ECO. Regras em `.claude/skills/arcana/comum.md`.
 
-Skills e ferramentas externas: `docs/continuity/SKILLS_REGISTRY.md`. Outros agentes, fontes de verdade e lacunas conhecidas: `docs/agentes.md`.
+Agentes: `.claude/agents/`, só o necessário e no máximo dois por vez. Skills e ferramentas externas: `docs/continuity/SKILLS_REGISTRY.md`. Outros agentes, fontes de verdade e lacunas conhecidas: `docs/agentes.md`.
 
 ## Sessão
 
-**Início:** conferir o estado real com `arcana-continuity`, sem repetir etapa concluída; confirmar a autorização; escolher a atividade com `arcana-orchestrator`. Mudança pequena de texto dispensa o grafo e o navegador.
+**Início:** ler `docs/continuity/MEMORIA.md` e conferir o estado real com `arcana-continuity`, sem repetir etapa concluída; confirmar a autorização; escolher a atividade com `arcana-orchestrator`. Mudança pequena de texto dispensa o grafo e o navegador.
 
 **Continuidade:** vale o que o repositório mostra agora. Preservar trabalho sem commit. Continuar a numeração das etapas.
 
-**Encerramento:** validar com `arcana-testing`, relatar no modelo de `.claude/skills/arcana-governance/relatorio.md` e indicar a próxima atividade. PASS exige execução real com o resultado visto. Build concluído não aprova funcionalidade.
+**Encerramento:** validar com `arcana-testing`, atualizar a memória, relatar no modelo de `.claude/skills/arcana-governance/relatorio.md` e indicar a próxima atividade. PASS exige execução real com o resultado visto. Build concluído não aprova funcionalidade.
 
 ## Interromper e avisar
 

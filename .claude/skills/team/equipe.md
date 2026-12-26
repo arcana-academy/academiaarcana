@@ -15,4 +15,6 @@ São papéis, não processos. Por padrão, um só agente assume os papéis neces
 | ARCANA-CONTINUITY | Compatibilidade entre agentes e registros | `arcana-continuity` |
 | ARCANA-INFRASTRUCTURE | Build, GitHub e Campos Cloud | `arcana-deploy`, `arcana-git` |
 
+Perfis prontos em `.claude/agents/`: arquiteto, programador, seguranca, github, supabase, next-react, typescript, tiptap, ui-ux, acessibilidade, usuario-iniciante, testes, desempenho, campos-cloud, revisor, creditos e guardiao. Chamar só o necessário, no máximo dois por vez. O guardião confere a proposta antes de uma mudança relevante.
+
 Agente auxiliar vale a pena para revisão independente ou partes grandes sem arquivos em comum. As equipes nativas experimentais ficam desligadas até autorização expressa.
