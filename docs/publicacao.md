@@ -53,5 +53,4 @@ A cópia feita em uma sessão na nuvem some com ela. Para guardar por mais tempo
 
 ## Pendente antes de divulgar o endereço
 
-- Ensaio de [exclusão de conta](exclusao-de-conta.md) com conta fictícia.
 - Revisão jurídica do texto de `/privacidade`.
