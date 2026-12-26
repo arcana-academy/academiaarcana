@@ -1,6 +1,6 @@
 # Agentes, fontes de verdade e lacunas
 
-Conferido em 24/12/2026 (AA-CLAUDE-SKILLS-001).
+Conferido em 26/12/2026 (AA-CLAUDE-SETUP-001).
 
 ## Onde cada regra mora
 
@@ -20,21 +20,22 @@ Conferido em 24/12/2026 (AA-CLAUDE-SKILLS-001).
 | Codex | `AGENTS.md` | `.agents/skills/`, que não existe aqui |
 | Outros | Conferir a documentação de cada um | Não presumir |
 
-Hoje o Codex não recebe as regras da Academia, só o aviso do Next.js.
+O `AGENTS.md` traz, fora do bloco do Next.js, um aviso curto que manda ler o `CLAUDE.md` e a Skill da área. Assim há uma só cópia das regras. Copiar as Skills para `.agents/skills/` criaria duas versões, e atalhos de pasta do Git costumam falhar no Windows.
 
-### Proposta, ainda não aplicada
+Os comandos com `/` são do Claude Code. No Codex, pedir para ler `.claude/skills/<comando>/SKILL.md`.
 
-Acrescentar ao `AGENTS.md`, fora do bloco do Next.js:
+## Registros de continuidade
 
-```
-## Academia Arcana
+Cada registro tem um só lugar. Não criar cópia com outro nome.
 
-Antes de agir, leia `CLAUDE.md`: ele traz as autorizações, os comandos e o catálogo.
-Para cada área, leia `.claude/skills/arcana-<área>/SKILL.md`.
-Uma Skill não autoriza nenhuma operação.
-```
-
-Assim há uma só cópia das regras. Copiar as Skills para `.agents/skills/` criaria duas versões, e atalhos de pasta do Git costumam falhar no Windows. Decisão da Fundadora.
+| Registro | Onde está |
+|---|---|
+| Estado do projeto e atividade atual | Git e PRs, lidos por `/arcana-status` |
+| Decisões | Mensagem do commit e descrição do PR da etapa |
+| Bloqueios e lacunas | Tabela no fim deste documento |
+| Identidade visual | `.claude/skills/arcana-design-system/identidade.md` |
+| Passagem entre agentes | `/arcana-handoff` |
+| Skills e ferramentas | `docs/continuity/SKILLS_REGISTRY.md` |
 
 ## Skills anteriores
 

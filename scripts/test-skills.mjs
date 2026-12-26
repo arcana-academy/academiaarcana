@@ -15,6 +15,15 @@ const CATALOGO = [
   "git", "deploy", "documentation",
 ].map((nome) => `arcana-${nome}`);
 
+// Atalhos que a Fundadora digita. `/arcana-security` é a própria Skill da área.
+const COMANDOS = [
+  "arcana", "team",
+  ...[
+    "status", "sync", "review", "skills", "design", "qa", "focus", "economy",
+    "debug", "simplify", "resume", "handoff", "deploy-check", "stop",
+  ].map((nome) => `arcana-${nome}`),
+];
+
 const SECOES = [
   "Objetivo", "Condições de ativação", "Escopo", "Pré-requisitos",
   "Fontes de verdade", "Procedimento operacional", "Restrições",
@@ -35,8 +44,10 @@ const skills = CATALOGO.filter((nome) => existsSync(join(pasta, nome, "SKILL.md"
 
 const documentos = [
   { onde: ".", nome: "CLAUDE.md" },
+  { onde: ".", nome: "AGENTS.md" },
   { onde: "docs", nome: "agentes.md" },
-  ...CATALOGO.flatMap((skill) =>
+  { onde: join("docs", "continuity"), nome: "SKILLS_REGISTRY.md" },
+  ...[...CATALOGO, ...COMANDOS].flatMap((skill) =>
     existsSync(join(pasta, skill))
       ? readdirSync(join(pasta, skill))
           .filter((arquivo) => arquivo.endsWith(".md"))
@@ -46,8 +57,8 @@ const documentos = [
 ].map((doc) => ({ ...doc, texto: ler(doc.onde, doc.nome) }));
 
 test("o catálogo tem as 25 Skills, sem sobra", () => {
-  const encontradas = readdirSync(pasta).filter((nome) => nome.startsWith("arcana-"));
-  assert.deepEqual(encontradas.sort(), [...CATALOGO].sort());
+  const encontradas = readdirSync(pasta).filter((nome) => /^(arcana|team$)/.test(nome));
+  assert.deepEqual(encontradas.sort(), [...CATALOGO, ...COMANDOS].sort());
   assert.equal(skills.length, 25);
 });
 
@@ -58,6 +69,19 @@ test("cabeçalho válido, com nome da pasta e descrição curta", () => {
     assert.match(cabecalho[2], /^Use quando /, nome);
     assert.ok(cabecalho[2].length <= 220, `${nome}: descrição longa`);
     assert.doesNotMatch(cabecalho[2], /[<>]|: | #/, nome);
+  }
+});
+
+test("comandos enxutos, só da Fundadora e ligados às regras comuns", () => {
+  for (const nome of COMANDOS) {
+    const texto = ler(".claude", "skills", nome, "SKILL.md");
+    const cabecalho =
+      /^---\nname: (.+)\ndescription: (.+)\n(?:argument-hint: ".+"\n)?disable-model-invocation: true\n---\n/.exec(texto);
+    assert.ok(cabecalho, `${nome}: cabeçalho inválido`);
+    assert.equal(cabecalho[1], nome);
+    assert.ok(cabecalho[2].length <= 120, `${nome}: descrição longa`);
+    assert.ok(texto.includes("comum.md)"), `${nome}: sem as regras comuns`);
+    assert.ok(texto.split("\n").length <= 25, `${nome}: longo demais`);
   }
 });
 
@@ -78,11 +102,11 @@ test("cada Skill tem as 14 seções preenchidas, na ordem", () => {
 
 test("Skills, links e caminhos citados existem", () => {
   // docs/agentes.md cita de propósito os nomes antigos e caminhos ausentes.
-  for (const { onde, nome, texto } of documentos.filter((doc) => doc.onde !== "docs")) {
+  for (const { onde, nome, texto } of documentos.filter((doc) => !doc.onde.startsWith("docs"))) {
     const lugar = join(onde, nome);
     for (const [, skill] of texto.matchAll(/`(arcana-[a-z-]+)`/g)) {
       if (["arcana-backup-completo"].includes(skill)) continue;
-      assert.ok(CATALOGO.includes(skill), `${lugar}: ${skill}`);
+      assert.ok([...CATALOGO, ...COMANDOS].includes(skill), `${lugar}: ${skill}`);
     }
     for (const [, link] of texto.matchAll(/\]\(([^)#]+)\)/g)) {
       assert.ok(existsSync(join(raiz, onde, link)), `${lugar}: ${link}`);
