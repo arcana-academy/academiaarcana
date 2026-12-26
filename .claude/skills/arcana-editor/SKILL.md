@@ -34,6 +34,7 @@ Regras que não podem quebrar:
 | Conteúdo | Texto simples (legado) ou `ARCANA_DOCUMENT:2:` mais JSON. Os dois continuam abrindo. Ler e gravar por `document-format.ts` e `serialization.ts` |
 | V2 | Documento V2 nunca volta ao formato legado |
 | Salvamento | `PUT /grimorios/salvar-pagina`, não Server Action: a identificação da action muda a cada build e quebra abas abertas |
+| Salvamento automático | `salvamento-automatico.ts` decide a espera. Usa a mesma função e as mesmas travas do botão, e para em conflito, recusa do servidor, imagem em inserção, cópia recuperada ainda não salva e título vazio |
 | Conflito | `expected_updated_at` é comparado com `pages.updated_at`. Só a edição de título ou texto muda `updated_at` |
 | Falha ao salvar | O texto digitado permanece na tela e pode ser recuperado |
 | Validação | `validarConteudoSalvamento` e as verificações de imagem rodam no servidor, mesmo que a tela já tenha validado |

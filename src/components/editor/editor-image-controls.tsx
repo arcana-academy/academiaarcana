@@ -147,9 +147,15 @@ export default function EditorImageControls({
       return;
     }
 
+    // A pagina pode ter comecado a ser salva com a escolha ja aberta.
+    if (bloqueado) {
+      setErro(true);
+      setMensagem("A página estava sendo salva. Selecione a imagem novamente.");
+      return;
+    }
+
     if (
       ocupado.current ||
-      bloqueado ||
       editor.isDestroyed ||
       !editor.isEditable ||
       !registro.ativo

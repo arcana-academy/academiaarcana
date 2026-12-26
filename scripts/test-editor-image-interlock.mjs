@@ -501,7 +501,7 @@ teste(
   () => {
     assert.match(
       form,
-      /onSubmit=\{async[\s\S]*?if\s*\(\s*inserindoImagemRef\.current\s*\|\|/
+      /async function salvar\([^)]*\)\s*\{\s*if\s*\(\s*inserindoImagemRef\.current\s*\|\|/
     );
   }
 );
