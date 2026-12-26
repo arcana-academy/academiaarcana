@@ -298,6 +298,9 @@ test("a cópia com imagens volta ao editor e pode ser salva", async ({ page }) =
   const nova = await gerarImagem(page, "image/webp", "#c9a227");
   await inserir(page, guardada);
   await salvar(page);
+
+  // A cópia só volta enquanto a página não é salva outra vez.
+  await page.route("**/grimorios/salvar-pagina", (rota) => rota.abort());
   await inserir(page, nova);
 
   const baixado = page.waitForEvent("download");
@@ -318,6 +321,7 @@ test("a cópia com imagens volta ao editor e pode ser salva", async ({ page }) =
   // Sair sem salvar perde a segunda imagem, que só existia no navegador.
   page.once("dialog", (aviso) => aviso.accept());
   await page.goto(endereco);
+  await page.unroute("**/grimorios/salvar-pagina");
   await expect(imagens(page)).toHaveCount(1);
 
   // Alterada: recusada, e a página fica como estava.

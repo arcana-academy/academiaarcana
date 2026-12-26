@@ -28,7 +28,9 @@ import {
 
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { enviarPagina } from "./enviar-pagina";
+import { esperaSalvamentoAutomatico } from "../../../lib/editor/salvamento-automatico";
 import { verificarPersistenciaImagens } from "../../../lib/editor/image-persistence-guard";
 import ArcanaEditor from "../../../components/editor/arcana-editor";
 import {
@@ -303,6 +305,29 @@ function EditorPaginaFormInterno({
   }
   const [salvando, setSalvando] = useState(false);
 
+  // AA-ET17.12D.7A.4.40 - Salvamento automatico
+  const [salvandoSozinho, setSalvandoSozinho] = useState(false);
+  const [salvoAs, setSalvoAs] = useState("");
+  const [falhasSeguidas, setFalhasSeguidas] = useState(0);
+
+  // Texto que o servidor recusou: so tenta de novo se ele mudar.
+  const [recusado, setRecusado] =
+    useState<{ titulo: string; conteudo: string } | null>(null);
+
+  // Uma copia recuperada so e gravada quando a pessoa mandar.
+  const [aguardandoRevisao, setAguardandoRevisao] = useState(false);
+
+  // Link clicado com texto ainda nao salvo: abre depois de salvar.
+  const [destino, setDestino] = useState("");
+
+  const alteradoDesdeRef = useRef(0);
+
+  // Continuam valendo depois que a tela fecha, quando o estado ja nao muda.
+  const router = useRouter();
+  const versaoRef = useRef(initialUpdatedAt);
+  const salvouRef = useRef(false);
+  const envioAtualRef = useRef<Promise<void>>(Promise.resolve());
+
   const [progressoImagens, setProgressoImagens] = useState("");
 
   const exportandoRef = useRef(false);
@@ -386,9 +411,19 @@ function EditorPaginaFormInterno({
   const textoRef = useRef<HTMLTextAreaElement>(null);
 
   const alterado =
-    titulo !== tituloSalvo ||
+    titulo.trim() !== tituloSalvo.trim() ||
     conteudo !== conteudoSalvo ||
     Boolean(erroVisual);
+
+  const salvamentoImpedido =
+    inserindoImagem ||
+    recuperando ||
+    aguardandoRevisao ||
+    documentoProtegido ||
+    conflitoSalvamento ||
+    persistenciaBloqueada ||
+    Boolean(erroVisual) ||
+    (recusado?.titulo === titulo && recusado.conteudo === conteudo);
 
   async function recuperarCopiaSeguranca(arquivo: File) {
     if (
@@ -468,6 +503,7 @@ function EditorPaginaFormInterno({
 
       desfazerImagens = () => {};
 
+      setAguardandoRevisao(true);
       setTitulo(resultado.titulo);
 
       setHistorico({
@@ -491,7 +527,8 @@ function EditorPaginaFormInterno({
 
       setMensagemSalvamento(
         "Cópia recuperada no editor. " +
-        "Revise as anotacoes antes de salvar."
+        "Revise as anotações e clique em Salvar página. " +
+        "Até lá, nada é salvo automaticamente."
       );
     } catch (erro) {
       setErroSalvamento(true);
@@ -658,7 +695,11 @@ function EditorPaginaFormInterno({
 
     salvarEmSeguidaRef.current = false;
 
-    if (alterado && !erroSalvamento && !persistenciaBloqueada) {
+    if (erroSalvamento) return;
+
+    if (!alterado) {
+      setMensagemSalvamento("Página salva com sucesso.");
+    } else if (!persistenciaBloqueada) {
       formRef.current?.requestSubmit();
     }
   }, [salvando, alterado, erroSalvamento, persistenciaBloqueada]);
@@ -672,6 +713,327 @@ function EditorPaginaFormInterno({
     window.addEventListener("beforeunload", avisarSaida);
     return () => window.removeEventListener("beforeunload", avisarSaida);
   }, [alterado, salvando, inserindoImagem]);
+
+  async function salvar({ sozinho = false } = {}) {
+    if (
+      inserindoImagemRef.current ||
+      recuperandoRef.current ||
+      erroVisualRef.current ||
+      salvandoRef.current ||
+      documentoProtegido ||
+      conflitoSalvamento
+    ) {
+      return;
+    }
+
+    const verificacao =
+      verificarPersistenciaImagens(conteudo, imagensDisponiveis);
+
+    if (verificacao.permitido === false) {
+      setErroSalvamento(true);
+      setMensagemSalvamento(
+        verificacao.motivo === "imagens-pendentes"
+          ? "Existem imagens sem arquivo nesta página. " +
+            "Suas alterações continuam abertas."
+          : "Documento inválido para salvamento."
+      );
+      return;
+    }
+
+    const dados = new FormData();
+
+    dados.set("grimoire_id", grimoireId);
+    dados.set("notebook_id", notebookId);
+    dados.set("chapter_id", chapterId);
+    dados.set("page_id", pageId);
+    dados.set("title", titulo);
+    dados.set("content", conteudo);
+    dados.set("expected_updated_at", versaoRef.current);
+
+    salvandoRef.current = true;
+    setSalvando(true);
+    setSalvandoSozinho(sozinho);
+
+    // Sozinho, um aviso de erro so sai quando a pagina for salva: apagar e
+    // repetir o aviso moveria o texto e incomodaria o leitor de tela.
+    if (!sozinho) {
+      setMensagemSalvamento("");
+      setErroSalvamento(false);
+    }
+
+    try {
+      for (const [indice, id] of imagensNovas.entries()) {
+        setProgressoImagens(
+          `Guardando imagem ${indice + 1} de ${imagensNovas.length}...`
+        );
+
+        const imagem = registroImagens?.obter(id);
+
+        try {
+          if (!imagem) {
+            throw new Error("O arquivo de uma imagem não está disponível.");
+          }
+
+          await enviarImagem(pageId, imagem);
+        } catch (falha) {
+          setErroSalvamento(true);
+          setFalhasSeguidas((atual) => atual + 1);
+          setMensagemSalvamento(
+            (falha instanceof Error
+              ? falha.message
+              : "Não foi possível guardar uma imagem.") +
+            " A página não foi salva e suas alterações continuam abertas."
+          );
+          return;
+        }
+
+        confirmarArmazenada(id);
+      }
+
+      setProgressoImagens("");
+
+      // Se o envio anterior ficou sem resposta, confirma-lo antes
+      // evita tratar o proprio salvamento como conflito.
+      const anterior = envioNaoConfirmadoRef.current;
+
+      if (anterior) {
+        const confirmacao = await enviarPagina(anterior);
+
+        if (confirmacao.ok === true) {
+          dados.set("expected_updated_at", confirmacao.versao);
+          versaoRef.current = confirmacao.versao;
+          setVersaoAtual(confirmacao.versao);
+        }
+
+        envioNaoConfirmadoRef.current = null;
+      }
+
+      envioNaoConfirmadoRef.current = dados;
+      const resultado = await enviarPagina(dados);
+      envioNaoConfirmadoRef.current = null;
+
+      if (resultado.ok === true) {
+        // O titulo pode ter mudado enquanto o envio ocorria. Sozinho, o
+        // campo fica como esta: a pessoa pode ter parado apos um espaco.
+        if (!sozinho) {
+          setTitulo((atual) =>
+            atual === titulo ? resultado.titulo : atual
+          );
+        }
+        setTituloSalvo(resultado.titulo);
+        setConteudoSalvo(conteudo);
+        versaoRef.current = resultado.versao;
+        salvouRef.current = true;
+        setVersaoAtual(resultado.versao);
+
+        setSalvoAs(
+          new Date().toLocaleTimeString("pt-BR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        );
+        setFalhasSeguidas(0);
+        setRecusado(null);
+        setAguardandoRevisao(false);
+        setErroSalvamento(false);
+
+        if (!sozinho) {
+          setMensagemSalvamento("Página salva com sucesso.");
+        } else if (erroSalvamento) {
+          setMensagemSalvamento("");
+        }
+
+        return;
+      }
+
+      setErroSalvamento(true);
+
+      if (resultado.estado === "erro") {
+        setFalhasSeguidas((atual) => atual + 1);
+      } else {
+        setRecusado({ titulo, conteudo });
+      }
+
+      switch (resultado.estado) {
+        case "imagens-pendentes":
+          setMensagemSalvamento(
+            "O armazenamento das imagens ainda não foi confirmado. " +
+            "Nenhuma alteração foi salva. " +
+            "Seu documento continua aberto."
+          );
+          break;
+
+        case "conflito":
+          setConflitoSalvamento(true);
+          setMensagemSalvamento(
+            "Esta página foi modificada em outra sessão. " +
+            "Suas alterações continuam abertas. " +
+            "Copie suas anotações antes de recarregar."
+          );
+          break;
+
+        case "sessao":
+          setMensagemSalvamento(
+            "Sua sessão expirou. Entre novamente em outra aba " +
+            "e tente salvar sem fechar este editor."
+          );
+          break;
+
+        case "invalido":
+          setMensagemSalvamento(
+            "Revise o título e o conteúdo. " +
+            "Suas alterações foram preservadas no editor."
+          );
+          break;
+
+        case "protegido":
+          setMensagemSalvamento(
+            "O documento armazenado está protegido. " +
+            "Nenhum conteúdo foi substituído."
+          );
+          break;
+
+        default:
+          setMensagemSalvamento(
+            "Não foi possível confirmar o salvamento. " +
+            "Suas alterações continuam abertas."
+          );
+      }
+    } catch {
+      setErroSalvamento(true);
+      setFalhasSeguidas((atual) => atual + 1);
+      setMensagemSalvamento(
+        "O servidor não confirmou o salvamento. " +
+        "Suas anotações continuam abertas. " +
+        "Uma nova tentativa será feita automaticamente."
+      );
+    } finally {
+      salvandoRef.current = false;
+      setSalvando(false);
+      setSalvandoSozinho(false);
+      setProgressoImagens("");
+    }
+  }
+
+  // Sempre a versao deste desenho da tela, com o texto mais recente.
+  const salvarSozinhoRef = useRef(() => {});
+
+  useEffect(() => {
+    salvarSozinhoRef.current = () => {
+      if (alterado && !salvamentoImpedido && titulo.trim()) {
+        // Um pedido recusado por ja haver envio nao toma o lugar dele.
+        if (salvandoRef.current) return;
+        envioAtualRef.current = salvar({ sozinho: true });
+      }
+    };
+  });
+
+  useEffect(() => {
+    if (!alterado) {
+      alteradoDesdeRef.current = 0;
+      return;
+    }
+
+    alteradoDesdeRef.current ||= Date.now();
+    if (salvando) return;
+
+    const espera = esperaSalvamentoAutomatico({
+      alterado,
+      impedido: salvamentoImpedido,
+      titulo,
+      falhas: falhasSeguidas,
+      semSalvarMs: Date.now() - alteradoDesdeRef.current,
+    });
+    if (espera === null) return;
+
+    const relogio = setTimeout(() => {
+      // O texto que chegar durante o envio conta a partir de agora.
+      alteradoDesdeRef.current = Date.now();
+      salvarSozinhoRef.current();
+    }, espera);
+
+    return () => clearTimeout(relogio);
+  }, [
+    alterado,
+    salvando,
+    salvamentoImpedido,
+    titulo,
+    conteudo,
+    falhasSeguidas,
+  ]);
+
+  // No celular, trocar de aplicativo pode fechar a aba sem aviso.
+  useEffect(() => {
+    function aoEsconder() {
+      if (document.visibilityState === "hidden") salvarSozinhoRef.current();
+    }
+    function aoVoltarInternet() {
+      salvarSozinhoRef.current();
+    }
+    document.addEventListener("visibilitychange", aoEsconder);
+    window.addEventListener("online", aoVoltarInternet);
+    return () => {
+      document.removeEventListener("visibilitychange", aoEsconder);
+      window.removeEventListener("online", aoVoltarInternet);
+    };
+  }, []);
+
+  // O botao Voltar do navegador fecha a tela sem perguntar: salva o que
+  // faltou e descarta a copia antiga que o Next guarda desta pagina.
+  useEffect(() => {
+    return () => {
+      void envioAtualRef.current
+        .then(() => {
+          salvarSozinhoRef.current();
+          return envioAtualRef.current;
+        })
+        .then(() => {
+          if (salvouRef.current) router.refresh();
+        });
+    };
+  }, [router]);
+
+  // Os links do portal trocam de tela sem o aviso de saida do navegador.
+  useEffect(() => {
+    if (!alterado && !salvando) return;
+    function aoClicar(evento: MouseEvent) {
+      const link =
+        evento.target instanceof Element && evento.target.closest("a");
+
+      if (
+        !link ||
+        evento.button !== 0 ||
+        evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey ||
+        link.target === "_blank" ||
+        link.hasAttribute("download") ||
+        link.origin !== window.location.origin ||
+        (link.hash && link.pathname === window.location.pathname)
+      ) {
+        return;
+      }
+
+      evento.preventDefault();
+      evento.stopPropagation();
+      setDestino(link.href);
+    }
+    window.addEventListener("click", aoClicar, true);
+    return () => window.removeEventListener("click", aoClicar, true);
+  }, [alterado, salvando]);
+
+  // Fica depois do aviso de saida: sem conseguir salvar, e ele que pergunta.
+  useEffect(() => {
+    if (!destino || salvando) return;
+
+    if (
+      alterado && !salvamentoImpedido && !erroSalvamento && titulo.trim()
+    ) {
+      salvarSozinhoRef.current();
+      return;
+    }
+
+    setDestino("");
+    window.location.assign(destino);
+  }, [destino, salvando, alterado, salvamentoImpedido, erroSalvamento, titulo]);
 
   function atalhosHistorico(evento: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (recuperandoRef.current || evento.nativeEvent.isComposing) return;
@@ -792,169 +1154,16 @@ function EditorPaginaFormInterno({
 
       className="auth-form arcana-editor-form"
       data-alterado={alterado}
-      onSubmit={async (evento) => {
+      onSubmit={(evento) => {
         evento.preventDefault();
 
-        if (
-          inserindoImagemRef.current ||
-          recuperandoRef.current ||
-          erroVisualRef.current ||
-          salvandoRef.current ||
-          documentoProtegido ||
-          conflitoSalvamento
-        ) {
+        // Durante um salvamento automatico, o pedido fica para logo depois.
+        if (salvandoRef.current) {
+          salvarEmSeguidaRef.current = true;
           return;
         }
 
-        const verificacao =
-          verificarPersistenciaImagens(conteudo, imagensDisponiveis);
-
-        if (verificacao.permitido === false) {
-          setErroSalvamento(true);
-          setMensagemSalvamento(
-            verificacao.motivo === "imagens-pendentes"
-              ? "Existem imagens sem arquivo nesta página. " +
-                "Suas alterações continuam abertas."
-              : "Documento inválido para salvamento."
-          );
-          return;
-        }
-
-        const dados = new FormData(evento.currentTarget);
-
-        dados.set("title", titulo);
-        dados.set("content", conteudo);
-        dados.set("expected_updated_at", versaoAtual);
-
-        salvandoRef.current = true;
-        setSalvando(true);
-        setMensagemSalvamento("");
-        setErroSalvamento(false);
-
-        try {
-          for (const [indice, id] of imagensNovas.entries()) {
-            setProgressoImagens(
-              `Guardando imagem ${indice + 1} de ${imagensNovas.length}...`
-            );
-
-            const imagem = registroImagens?.obter(id);
-
-            try {
-              if (!imagem) {
-                throw new Error("O arquivo de uma imagem não está disponível.");
-              }
-
-              await enviarImagem(pageId, imagem);
-            } catch (falha) {
-              setErroSalvamento(true);
-              setMensagemSalvamento(
-                (falha instanceof Error
-                  ? falha.message
-                  : "Não foi possível guardar uma imagem.") +
-                " A página não foi salva e suas alterações continuam abertas."
-              );
-              return;
-            }
-
-            confirmarArmazenada(id);
-          }
-
-          setProgressoImagens("");
-
-          // Se o envio anterior ficou sem resposta, confirma-lo antes
-          // evita tratar o proprio salvamento como conflito.
-          const anterior = envioNaoConfirmadoRef.current;
-
-          if (anterior) {
-            const confirmacao = await enviarPagina(anterior);
-
-            if (confirmacao.ok === true) {
-              dados.set("expected_updated_at", confirmacao.versao);
-              setVersaoAtual(confirmacao.versao);
-            }
-
-            envioNaoConfirmadoRef.current = null;
-          }
-
-          envioNaoConfirmadoRef.current = dados;
-          const resultado = await enviarPagina(dados);
-          envioNaoConfirmadoRef.current = null;
-
-          if (resultado.ok === true) {
-            // O titulo pode ter mudado enquanto o envio ocorria.
-            setTitulo((atual) =>
-              atual === titulo ? resultado.titulo : atual
-            );
-            setTituloSalvo(resultado.titulo);
-            setConteudoSalvo(conteudo);
-            setVersaoAtual(resultado.versao);
-
-            setMensagemSalvamento(
-              "Página salva com sucesso."
-            );
-
-            return;
-          }
-
-          setErroSalvamento(true);
-
-          switch (resultado.estado) {
-            case "imagens-pendentes":
-              setMensagemSalvamento(
-                "O armazenamento das imagens ainda não foi confirmado. " +
-                "Nenhuma alteração foi salva. " +
-                "Seu documento continua aberto."
-              );
-              break;
-
-            case "conflito":
-              setConflitoSalvamento(true);
-              setMensagemSalvamento(
-                "Esta página foi modificada em outra sessão. " +
-                "Suas alterações continuam abertas. " +
-                "Copie suas anotações antes de recarregar."
-              );
-              break;
-
-            case "sessao":
-              setMensagemSalvamento(
-                "Sua sessão expirou. Entre novamente em outra aba " +
-                "e tente salvar sem fechar este editor."
-              );
-              break;
-
-            case "invalido":
-              setMensagemSalvamento(
-                "Revise o título e o conteúdo. " +
-                "Suas alterações foram preservadas no editor."
-              );
-              break;
-
-            case "protegido":
-              setMensagemSalvamento(
-                "O documento armazenado está protegido. " +
-                "Nenhum conteúdo foi substituído."
-              );
-              break;
-
-            default:
-              setMensagemSalvamento(
-                "Não foi possível confirmar o salvamento. " +
-                "Suas alterações continuam abertas."
-              );
-          }
-        } catch {
-          setErroSalvamento(true);
-          setMensagemSalvamento(
-            "O servidor não confirmou o salvamento. " +
-            "Suas anotações continuam abertas. " +
-            "Clique em Salvar página para tentar novamente."
-          );
-        } finally {
-          salvandoRef.current = false;
-          setSalvando(false);
-          setProgressoImagens("");
-        }
+        envioAtualRef.current = salvar();
       }}
     >
       <input type="hidden" name="grimoire_id" value={grimoireId} />
@@ -984,7 +1193,8 @@ function EditorPaginaFormInterno({
 
       <div className="arcana-editor-topline">
         <label htmlFor="arcana-conteudo">Conteúdo</label>
-        <span className="arcana-editor-status" role="status" aria-live="polite">
+        {/* Muda a cada pausa: o leitor de tela so ouve os avisos abaixo. */}
+        <span className="arcana-editor-status" role="status" aria-live="off">
           {salvando
             ? progressoImagens || "Salvando..."
             : imagensPendentes
@@ -993,7 +1203,9 @@ function EditorPaginaFormInterno({
                 ? "Salvamento bloqueado"
                 : alterado
                   ? "Alterações não salvas"
-                  : "Todas as alterações estão salvas"}
+                  : salvoAs
+                    ? `Salvo às ${salvoAs}`
+                    : "Todas as alterações estão salvas"}
         </span>
       </div>
 
@@ -1323,7 +1535,9 @@ function EditorPaginaFormInterno({
             Baixar cópia com imagens
           </button>
         )}
-        <span>Use Ctrl + S (ou ⌘ + S) para salvar.</span>
+        <span>
+          A página é salva sozinha. Use Ctrl + S (ou ⌘ + S) para salvar já.
+        </span>
         <button
           type="submit"
           aria-describedby={
@@ -1333,7 +1547,7 @@ function EditorPaginaFormInterno({
           }
           disabled={
             inserindoImagem ||
-            salvando ||
+            (salvando && !salvandoSozinho) ||
             recuperando ||
             Boolean(erroVisual) ||
             documentoProtegido ||
@@ -1341,7 +1555,7 @@ function EditorPaginaFormInterno({
             persistenciaBloqueada
           }
         >
-          {salvando
+          {salvando && !salvandoSozinho
             ? "Salvando..."
             : imagensPendentes
               ? "Imagens sem arquivo"
