@@ -6,6 +6,7 @@ import { createClient } from "../../../../lib/supabase/server";
 import { editarGrimorio } from "../actions";
 import { arquivarCaderno, restaurarGrimorio } from "../arquivar-actions";
 import PaginaAcaoForm from "../pagina-acao-form";
+import RecuperarCaderno from "../recuperar-caderno";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -281,6 +282,18 @@ export default async function GrimorioPage({
 
           <button type="submit">Salvar alterações</button>
         </form>
+      </section>
+
+      <section
+        id="recuperar-caderno"
+        className="portal-panel arcana-form-panel"
+      >
+        <h2>Recuperar caderno</h2>
+        <p>
+          Use o arquivo ZIP baixado em &quot;Baixar caderno completo&quot;. Um
+          caderno novo é criado neste grimório, e os que já existem não mudam.
+        </p>
+        <RecuperarCaderno grimorioId={id} />
       </section>
     </div>
   );
