@@ -86,7 +86,7 @@ export default async function PrivacidadePage() {
         <p>
           Enquanto a sua conta existir. Arquivar tira da lista, mas não apaga.
           Ainda não há um botão para excluir a conta: a exclusão é feita a
-          pedido, e leva junto os textos e as imagens.
+          pedido, e apagamos também os textos e as imagens.
         </p>
 
         <h2>O que você pode fazer</h2>
@@ -99,6 +99,9 @@ export default async function PrivacidadePage() {
         </p>
 
         <h2>Como pedir</h2>
+        <p>
+          A responsável pelos seus dados é a administração da Academia Arcana.
+        </p>
         {contato ? (
           <p>
             Escreva para <a href={`mailto:${contato}`}>{contato}</a>, usando o
