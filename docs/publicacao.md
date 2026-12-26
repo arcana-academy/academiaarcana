@@ -9,6 +9,7 @@ Este roteiro não autoriza publicar. Cada versão exige o GO da Fundadora para a
 | Data (UTC) | Commit | Resultado |
 |---|---|---|
 | 26/12/2026 02:29 | `6226ddb` | PASS. Páginas públicas conferidas em computador e celular. Entrada, salvamento e troca de senha conferidos pela Fundadora com a conta dela |
+| 26/12/2026 03:21 | `e71c36f` | PARTIAL. Salvamento automático. Código no ar igual ao commit, páginas públicas em computador e celular simulado e pedido de login: PASS. Teste com a conta da Fundadora: NOT_RUN |
 
 Nova publicação ganha uma linha, também quando falhar ou voltar atrás.
 
@@ -30,7 +31,7 @@ API em `https://api.camposcloud.com/v1`, com a credencial fora do repositório e
 2. Baixar o que está no ar: `GET /apps/{id}/download`. Guardar o `.zip` e testar se abre.
 3. Gerar a versão nova: `git archive --format=zip -o nova.zip <commit>`.
 4. Comparar as duas. O envio sobrescreve e cria arquivos, mas **não apaga**. Se um arquivo removido do projeto sobrar no ar, parar: apagar exige autorização própria.
-5. Enviar: `POST /apps/{id}/upload`, com o campo `file`.
+5. Enviar: `POST /apps/{id}/upload`, com o campo `file` e o tipo `application/zip`. Sem o tipo, o envio é recusado com erro 400 e nada muda no ar.
 6. Reiniciar: `POST /apps/{id}/restart`. O site é construído de novo nesse momento. Em 26/12/2026 voltou em cerca de 20 segundos.
 7. Conferir: páginas públicas, áreas com login pedindo entrada, `src` no ar igual ao do commit e aplicação sem paradas em `GET /apps/{id}/stops`.
 8. A Fundadora entra, salva, recarrega e testa a troca de senha.
