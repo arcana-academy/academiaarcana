@@ -11,6 +11,7 @@ Conferido em 26/12/2026 (AA-CLAUDE-SETUP-001).
 | Estados e modelo de relatório | `.claude/skills/arcana-governance/` |
 | Procedimento de cada área | `.claude/skills/arcana-<área>/SKILL.md` |
 | Banco | `database/sql/` |
+| Exclusão de conta a pedido | `docs/exclusao-de-conta.md` |
 
 ## Compatibilidade
 
@@ -60,4 +61,5 @@ Cada registro tem um só lugar. Não criar cópia com outro nome.
 | Intervalos de revisão, rubricas e conteúdo das trilhas | HOLD | Fundadora |
 | Backup completo sem botão na tela e sem leitor na main | PARTIAL | Etapa própria |
 | Hospedagem ainda aponta para comandos que não existem neste repositório | BLOCKED | Antes de publicar |
+| Roteiro de exclusão de conta sem ensaio com conta fictícia | NOT_RUN | Fundadora, antes do primeiro pedido real |
 | Comportamento de agentes ao seguir cada Skill | NOT_RUN | Uso nas próximas etapas |
