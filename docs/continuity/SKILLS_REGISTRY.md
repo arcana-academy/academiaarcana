@@ -41,6 +41,18 @@ Commit da fonte na data da conferência. Leitura dos arquivos, sem executar nada
 | rtk-ai/rtk | bfdbcec | Apache-2.0 | OPTIONAL | Só filtro local. O proxy é programa separado, com licença BUSL-1.1: BLOCKED |
 | NVIDIA/skills | 6082b69 | Apache-2.0 e CC-BY-4.0 | INCOMPATIBLE | 739 Skills de outra área |
 
+## Ferramentas indicadas pela Fundadora
+
+Avaliadas em 26/12/2026 só pela documentação e por páginas públicas. Nada foi instalado, e o código não foi analisado.
+
+| Fonte | Licença | Classe | Motivo |
+|---|---|---|---|
+| Twigpine/openclaude | MIT só nas modificações | BLOCKED | O projeto declara ter partido do código do Claude Code, que é da Anthropic. Risco jurídico, sem uso no site |
+| iv-org/invidious | AGPL-3.0 | INCOMPATIBLE | O YouTube notificou o projeto em 2023 e bloqueia servidores dele. Os vídeos falhariam para os alunos |
+| THU-MAIC/OpenMAIC | MIT, com um pacote LGPL-3.0 | INCOMPATIBLE | Sistema separado que depende de modelo de IA, em geral pago por uso. Serve de inspiração para `arcana-learning` |
+| Imbad0202/academic-research-skills | CC BY-NC 4.0 | OPTIONAL | Só para uso pessoal não comercial, fora do site. Traz hooks. As citações ainda exigem conferência humana |
+| jingyaogong/minimind | Apache-2.0 | INCOMPATIBLE | Material para aprender a treinar IA. Exige placa de vídeo, e o modelo sabe pouco para ensinar |
+
 ## SkillSpector
 
 Comando da documentação oficial: `uv tool install --python 3.13 skillspector`, depois `skillspector scan CAMINHO --no-llm`.
