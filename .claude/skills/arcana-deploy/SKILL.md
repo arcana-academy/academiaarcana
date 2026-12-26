@@ -45,9 +45,10 @@ Configuração atual do serviço, conferida na hora, `package.json` e `.env.exam
 5. Pedir a decisão GO, com commit, efeito e volta.
 6. Depois de autorizado e publicado: abrir o site, entrar, salvar, recarregar e recuperar senha.
 
-Campos Cloud, provedor prioritário em avaliação:
+Campos Cloud, hospedagem em uso:
 
-- Site: `https://camposcloud.com/`. Plano, limites e recursos: UNVERIFIED até conferir no painel, com a data.
+- Configuração, passo a passo, volta atrás e versões publicadas: `docs/publicacao.md`.
+- Plano, limites e cobrança: conferir no painel, com a data.
 - Conferir: Node 24, memória, CPU, disco, GitHub, Docker, variáveis no build e na execução, porta, domínio, HTTPS, registros, reinício, volta de versão e o que gera cobrança.
 - Render e Dado Cloud ficam como estão. Não alterar, desligar nem apagar.
 - Dockerfile só se o provedor exigir.
@@ -72,7 +73,7 @@ Medidas de 25/12/2026, na nuvem, com Next.js 16.5.3. Repetir antes de decidir.
 - Merge não é autorização de publicação.
 - Não contratar nem aumentar plano, nem criar serviço pago.
 - Não mostrar valor de variável em relatório.
-- Estado atual: publicação NOT_RUN e NO-GO.
+- A versão no ar está em `docs/publicacao.md`. Toda versão nova é NO-GO até a Fundadora autorizar aquele commit.
 
 ## 8. Critérios de aceitação
 
