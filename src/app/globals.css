@@ -2548,7 +2548,7 @@ body {
 @media (min-width: 601px) {
   .arcana-formula-modelos { grid-template-columns: repeat(12, 1fr); }
 }
-.arcana-formula-janela button {
+.arcana-formula-janela :is(button, a) {
   min-height: 44px;
   padding: 6px 14px;
   border: 1px solid #8c7398;
@@ -2559,13 +2559,18 @@ body {
   cursor: pointer;
 }
 .arcana-formula-modelos button { padding: 0; font-size: 1.1rem; }
-.arcana-formula-janela button:hover { background: #4c395f; }
+.arcana-formula-janela a {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+}
+.arcana-formula-janela :is(button, a):hover { background: #4c395f; }
 .arcana-formula-janela button.is-principal {
   border-color: #e2c483;
   background: #e2c483;
   color: #291b36;
 }
-.arcana-formula-janela :is(button, textarea, input):focus-visible {
+.arcana-formula-janela :is(button, a, textarea, input):focus-visible {
   outline: 2px solid #e2c483;
   outline-offset: 2px;
 }
@@ -2603,6 +2608,32 @@ body {
 .arcana-formula-previa .katex-display { margin: 0; }
 .arcana-formula-aviso { min-height: 1.5em; margin: 8px 0; color: #ffc9c9; }
 .arcana-formula-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+/* AA-ET17.12D.7A.4.42 - Links */
+.arcana-editor-documento a[href] {
+  color: #5a2c72;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.arcana-editor-documento a[href]:focus-visible {
+  outline: 2px solid #5a2c72;
+  outline-offset: 2px;
+}
+.arcana-formula-janela input[type="text"] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 6px 0 12px;
+  padding: 8px 10px;
+  border: 1px solid #8c7398;
+  border-radius: 6px;
+  background: #1e1528;
+  color: #f3e9d7;
+  font: inherit;
+}
+.arcana-formula-janela input[type="text"]::placeholder { color: #cfc0d6; opacity: 1; }
 
 /* AA-ET17.12D.7A.4.30 - Cadernos e editor no celular */
 .arcana-workspace > :is(p, header, .arcana-breadcrumbs, .arcana-quick-nav) { margin-block: 0; }

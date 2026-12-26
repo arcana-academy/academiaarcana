@@ -10,6 +10,8 @@ import {
   corDestaquePermitida,
 } from "./editor-palette";
 
+import { enderecoPermitido } from "./link";
+
 import type { JSONContent } from "@tiptap/core";
 
 export function verificarCaracteres(texto: string): void {
@@ -98,6 +100,10 @@ export function verificarAtributosDocumento(
         ) {
           throw new Error("Estilo de texto vazio.");
         }
+      }
+
+      if (marca.type === "link" && !enderecoPermitido(marca.attrs?.href)) {
+        throw new Error("Endereco de link invalido.");
       }
 
       if (
