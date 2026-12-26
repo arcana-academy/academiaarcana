@@ -2732,3 +2732,14 @@ body {
 
 /* AA-ET17.12D.7A.4.34 - Copia do caderno */
 .arcana-workspace > .arcana-painel-largo { grid-column: 1 / -1; }
+
+/* AA-ET17.12D.7A.4.36 - Privacidade */
+.texto-longo { max-width: 42rem; line-height: 1.7; }
+.texto-longo h1 { margin-bottom: 12px; line-height: 1.2; }
+.texto-longo h2 { margin: 32px 0 8px; color: #e7c987; font-size: 1.25rem; }
+.texto-longo p { margin: 0 0 12px; }
+.texto-longo ul { margin: 0 0 12px; padding-left: 20px; }
+.texto-longo li + li { margin-top: 8px; }
+.texto-longo .texto-longo-resumo { font-size: 1.125rem; }
+.home-privacidade { color: var(--accent); }
+@media (max-width: 480px) { .texto-longo { padding: 24px 20px; } }

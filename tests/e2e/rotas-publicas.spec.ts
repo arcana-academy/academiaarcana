@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-const publicas = ["/", "/login", "/cadastro", "/recuperar-senha"];
+const publicas = [
+  "/",
+  "/login",
+  "/cadastro",
+  "/recuperar-senha",
+  "/privacidade",
+];
 
 const protegidas = [
   ["/academia", "/login"],
@@ -107,3 +113,26 @@ test("a senha visível volta a ficar oculta ao enviar", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?estado=erro$/);
   await expect(campo).toHaveAttribute("type", "password");
 });
+
+for (const rota of ["/cadastro", "/privacidade"]) {
+  test(`${rota} avisa que o cadastro é para maiores de 18`, async ({
+    page,
+  }) => {
+    await page.goto(rota);
+    await expect(page.getByText("maiores de 18 anos")).toBeVisible();
+  });
+}
+
+for (const rota of ["/", "/login", "/cadastro"]) {
+  test(`${rota} leva ao aviso de privacidade`, async ({ page }) => {
+    await page.goto(rota);
+    await page.locator('a[href="/privacidade"]').click();
+    await expect(
+      page.getByRole("heading", { name: "Privacidade", level: 1 })
+    ).toBeVisible();
+    // O contato vem da configuração do servidor, lida a cada visita.
+    await expect(
+      page.getByRole("link", { name: "privacidade@exemplo.invalid" })
+    ).toHaveAttribute("href", "mailto:privacidade@exemplo.invalid");
+  });
+}

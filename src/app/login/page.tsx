@@ -78,6 +78,10 @@ export default async function LoginPage({
           <Link href="/cadastro">Criar conta</Link>
         </p>
 
+        <p>
+          <Link href="/privacidade">Privacidade</Link>
+        </p>
+
         <Link href="/">Voltar ao início</Link>
       </section>
     </main>

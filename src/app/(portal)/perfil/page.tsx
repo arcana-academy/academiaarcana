@@ -93,6 +93,11 @@ export default async function PerfilPage({
         <Link href="/academia" className="arcana-link-secundario">
           Voltar ao Início
         </Link>
+        <p>
+          <Link href="/privacidade" className="arcana-link-secundario">
+            Privacidade
+          </Link>
+        </p>
       </section>
     </div>
   );
