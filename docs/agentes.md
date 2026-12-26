@@ -62,5 +62,4 @@ Cada registro tem um só lugar. Não criar cópia com outro nome.
 | Intervalos de revisão, rubricas e conteúdo das trilhas | HOLD | Fundadora |
 | Backup completo sem botão na tela e sem leitor na main | PARTIAL | Etapa própria |
 | Hospedagem ainda aponta para comandos que não existem neste repositório | BLOCKED | Antes de publicar |
-| Roteiro de exclusão de conta sem ensaio com conta fictícia | NOT_RUN | Fundadora, antes do primeiro pedido real |
 | Comportamento de agentes ao seguir cada Skill | NOT_RUN | Uso nas próximas etapas |

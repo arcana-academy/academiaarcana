@@ -1,6 +1,6 @@
 # Exclusão de conta a pedido
 
-Roteiro para quem administra a Academia atender ao que a página `/privacidade` promete. Escrito em 26/12/2026 a partir de `database/sql/` e da documentação do Supabase. **Ainda não ensaiado: NOT_RUN.** Os nomes dos menus podem mudar.
+Roteiro para quem administra a Academia atender ao que a página `/privacidade` promete. Escrito em 26/12/2026 a partir de `database/sql/` e da documentação do Supabase. Ensaiado em 26/12/2026 com uma conta fictícia: **PASS**. Os nomes dos menus podem mudar.
 
 A exclusão é definitiva. Cada uma exige a decisão da Fundadora para aquela conta, e nenhum agente a executa sem autorização própria.
 
@@ -68,9 +68,15 @@ Guardar, **fora deste repositório, que é público**, só a data do pedido, a d
 | Registros técnicos de acesso do Supabase | Podem guardar e-mail e IP por um tempo. Prazo UNVERIFIED: conferir no plano em uso |
 | Mensagens trocadas com a pessoa | A Fundadora decide por quanto tempo guardar como prova do atendimento |
 
-## Antes do primeiro pedido real
+## Ensaios
 
-Ensaiar com uma conta fictícia, criada só para isso, com um caderno e uma imagem. Registrar aqui a data e o resultado.
+| Data (UTC) | Resultado |
+|---|---|
+| 26/12/2026 | PASS. A Fundadora seguiu o roteiro no painel, e as telas bateram do começo ao fim. A conta fictícia deixou de entrar, e só restou a pasta de imagens da conta dela. Contagem das tabelas, por leitura: uma conta, e as mesmas quantidades de grimórios, cadernos, capítulos, páginas e versões de antes do ensaio |
+
+O ensaio não cobriu a troca de mensagens com a pessoa nem a restauração de uma cópia do banco: NOT_RUN.
+
+Repetir com uma conta fictícia, criada só para isso, com um caderno e uma imagem, quando o painel ou o banco mudar.
 
 ## Fontes
 
