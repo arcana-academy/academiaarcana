@@ -53,7 +53,9 @@ Ficam em `.claude/skills/`. Usar as da área e `arcana-testing`, não todas.
 | Qualidade | `arcana-security`, `arcana-testing`, `arcana-debugging`, `arcana-performance`, `arcana-audit` |
 | Operações | `arcana-git`, `arcana-deploy`, `arcana-documentation` |
 
-Outros agentes, fontes de verdade e lacunas conhecidas: `docs/agentes.md`.
+Comandos da Fundadora: `/team`, `/arcana` e `/arcana-<ação>`, no padrão econômico ARCANA-ECO. Regras em `.claude/skills/arcana/comum.md`.
+
+Skills e ferramentas externas: `docs/continuity/SKILLS_REGISTRY.md`. Outros agentes, fontes de verdade e lacunas conhecidas: `docs/agentes.md`.
 
 ## Sessão
 

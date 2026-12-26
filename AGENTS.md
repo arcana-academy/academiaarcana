@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Academia Arcana
+
+Antes de agir, leia `CLAUDE.md`: ele traz as autorizações, os comandos e o catálogo.
+Para cada área, leia `.claude/skills/arcana-<área>/SKILL.md`.
+Uma Skill não autoriza nenhuma operação.
+Antes de editar, confira PRs e branches abertas: se outro agente altera o mesmo arquivo, pare e avise.
