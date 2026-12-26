@@ -47,6 +47,11 @@ const documentos = [
   { onde: ".", nome: "AGENTS.md" },
   { onde: "docs", nome: "agentes.md" },
   { onde: join("docs", "continuity"), nome: "SKILLS_REGISTRY.md" },
+  { onde: join("docs", "continuity"), nome: "MEMORIA.md" },
+  ...readdirSync(join(raiz, ".claude", "agents")).map((nome) => ({
+    onde: join(".claude", "agents"),
+    nome,
+  })),
   ...[...CATALOGO, ...COMANDOS].flatMap((skill) =>
     existsSync(join(pasta, skill))
       ? readdirSync(join(pasta, skill))
@@ -105,7 +110,7 @@ test("Skills, links e caminhos citados existem", () => {
   for (const { onde, nome, texto } of documentos.filter((doc) => !doc.onde.startsWith("docs"))) {
     const lugar = join(onde, nome);
     for (const [, skill] of texto.matchAll(/`(arcana-[a-z-]+)`/g)) {
-      if (["arcana-backup-completo"].includes(skill)) continue;
+      if (skill === "arcana-backup-completo" || skill.startsWith("arcana-agente-")) continue;
       assert.ok([...CATALOGO, ...COMANDOS].includes(skill), `${lugar}: ${skill}`);
     }
     for (const [, link] of texto.matchAll(/\]\(([^)#]+)\)/g)) {
@@ -125,6 +130,29 @@ test("CLAUDE.md importa AGENTS.md e lista todas as Skills", () => {
   const claude = ler("CLAUDE.md");
   assert.ok(claude.startsWith("@AGENTS.md\n"));
   for (const nome of CATALOGO) assert.ok(claude.includes(`\`${nome}\``), nome);
+});
+
+test("agentes leves, com Skills que existem e sem repasse a outros agentes", () => {
+  const agentes = documentos.filter(({ onde }) => onde.endsWith("agents"));
+  assert.equal(agentes.length, 17);
+  const equipe = ler(".claude", "skills", "team", "equipe.md");
+  for (const { nome, texto } of agentes) {
+    const cabecalho =
+      /^---\nname: (arcana-agente-([a-z-]+))\ndescription: (.+)\ntools: (.+)\n(?:skills:\n((?: {2}- .+\n)+))?---\n/.exec(texto);
+    assert.ok(cabecalho, `${nome}: cabeçalho inválido`);
+    assert.equal(`${cabecalho[1]}.md`, nome);
+    assert.ok(equipe.includes(cabecalho[2]), `${nome}: fora da equipe`);
+    assert.ok(cabecalho[3].length <= 120, `${nome}: descrição longa`);
+    assert.doesNotMatch(cabecalho[4], /Agent|mcp__|Web/, nome);
+    for (const [, skill] of (cabecalho[5] ?? "").matchAll(/- (.+)/g)) {
+      assert.ok(existsSync(join(pasta, skill, "SKILL.md")), `${nome}: ${skill}`);
+    }
+    assert.ok(texto.length <= 1200, `${nome}: longo demais`);
+  }
+});
+
+test("a memória continua enxuta", () => {
+  assert.ok(ler("docs", "continuity", "MEMORIA.md").split("\n").length <= 60);
 });
 
 test("nenhum dado pessoal, segredo ou link privado", () => {

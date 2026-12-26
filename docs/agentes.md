@@ -28,11 +28,11 @@ Os comandos com `/` são do Claude Code. No Codex, pedir para ler `.claude/skill
 
 ## Registros de continuidade
 
-Cada registro tem um só lugar. Não criar cópia com outro nome.
+Cada registro tem um só lugar. Não criar cópia com outro nome. A memória resume e aponta, sem repetir.
 
 | Registro | Onde está |
 |---|---|
-| Estado do projeto e atividade atual | Git e PRs, lidos por `/arcana-status` |
+| Estado do projeto e atividade atual | Git e PRs, lidos por `/arcana-status`. Resumo em `docs/continuity/MEMORIA.md` |
 | Decisões | Mensagem do commit e descrição do PR da etapa |
 | Bloqueios e lacunas | Tabela no fim deste documento |
 | Identidade visual | `.claude/skills/arcana-design-system/identidade.md` |
@@ -61,5 +61,4 @@ Cada registro tem um só lugar. Não criar cópia com outro nome.
 | Valores de XP, níveis, conquistas e missões | HOLD | Fundadora |
 | Intervalos de revisão, rubricas e conteúdo das trilhas | HOLD | Fundadora |
 | Backup completo sem botão na tela e sem leitor na main | PARTIAL | Etapa própria |
-| Hospedagem ainda aponta para comandos que não existem neste repositório | BLOCKED | Antes de publicar |
 | Comportamento de agentes ao seguir cada Skill | NOT_RUN | Uso nas próximas etapas |
