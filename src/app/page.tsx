@@ -45,6 +45,9 @@ export default function HomePage() {
       <p className="home-assinatura">
         Seu caminho, seu ritmo, suas descobertas.
       </p>
+      <Link href="/privacidade" className="home-privacidade">
+        Privacidade
+      </Link>
     </main>
   );
 }

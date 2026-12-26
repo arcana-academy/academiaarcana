@@ -7,6 +7,7 @@ const porta = 3100;
 const env = {
   NEXT_PUBLIC_SUPABASE_URL: "https://supabase.invalid",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_teste",
+  CONTATO_PRIVACIDADE: "privacidade@exemplo.invalid",
 };
 
 export default defineConfig({
