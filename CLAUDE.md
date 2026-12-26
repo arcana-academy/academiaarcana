@@ -30,7 +30,7 @@ A Fundadora decide escopo, prioridades, identidade e autorizações. Skill, docu
 - Só chave publicável do Supabase no código. Dados separados por pessoa no código e no banco.
 - A aplicação arquiva, não apaga. Nenhuma restauração sobrescreve dados sozinha.
 - Custo incremental: R$ 0,00. Só o Graphify local, nunca o hospedado.
-- Publicação: NO-GO até autorização expressa.
+- Publicação: NO-GO até autorização expressa, para cada versão. Registro em `docs/publicacao.md`.
 
 ## Comandos
 

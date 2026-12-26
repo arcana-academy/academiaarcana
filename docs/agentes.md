@@ -12,6 +12,7 @@ Conferido em 26/12/2026 (AA-CLAUDE-SETUP-001).
 | Procedimento de cada área | `.claude/skills/arcana-<área>/SKILL.md` |
 | Banco | `database/sql/` |
 | Exclusão de conta a pedido | `docs/exclusao-de-conta.md` |
+| Publicação e versão no ar | `docs/publicacao.md` |
 
 ## Compatibilidade
 
