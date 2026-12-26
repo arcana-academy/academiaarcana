@@ -67,7 +67,8 @@ export default async function CadastroPage({ searchParams }: Props) {
         </form>
 
         <p>
-          Antes de criar, veja{" "}
+          Nesta fase, o cadastro é para maiores de 18 anos. Antes de criar,
+          veja{" "}
           <Link href="/privacidade">como seus dados são guardados</Link>.
         </p>
 

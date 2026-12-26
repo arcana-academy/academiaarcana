@@ -114,6 +114,15 @@ test("a senha visível volta a ficar oculta ao enviar", async ({ page }) => {
   await expect(campo).toHaveAttribute("type", "password");
 });
 
+for (const rota of ["/cadastro", "/privacidade"]) {
+  test(`${rota} avisa que o cadastro é para maiores de 18`, async ({
+    page,
+  }) => {
+    await page.goto(rota);
+    await expect(page.getByText("maiores de 18 anos")).toBeVisible();
+  });
+}
+
 for (const rota of ["/", "/login", "/cadastro"]) {
   test(`${rota} leva ao aviso de privacidade`, async ({ page }) => {
     await page.goto(rota);

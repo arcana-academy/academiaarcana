@@ -22,6 +22,12 @@ export default async function PrivacidadePage() {
           enviados a serviços de publicidade nem de inteligência artificial.
         </p>
 
+        <h2>Quem pode criar conta</h2>
+        <p>
+          Nesta fase, o cadastro é para maiores de 18 anos. O uso por escolas,
+          com proteção para menores, está em preparação.
+        </p>
+
         <h2>O que fica guardado</h2>
         <ul>
           <li>
