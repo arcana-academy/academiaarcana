@@ -78,5 +78,14 @@ test("as janelas do editor passam na verificação de acessibilidade", async ({
   await janela.getByLabel("Fórmula em LaTeX").fill("x^2");
   await expect(janela.locator(".katex")).toBeVisible();
   await verificarAcessibilidade(page, "janela de fórmulas");
+  await janela.getByRole("button", { name: "Cancelar" }).click();
+
+  await escrever(page, "Fonte: ");
+  await page.getByRole("button", { name: "Inserir link" }).click();
+  await verificarAcessibilidade(page, "janela de link novo");
+  await janela.getByLabel("Endereço").fill("exemplo.com");
+  await janela.getByRole("button", { name: "Inserir" }).click();
+  await page.getByRole("button", { name: "Editar link" }).click();
+  await verificarAcessibilidade(page, "janela de link existente");
   expect(bloqueados).toEqual([]);
 });

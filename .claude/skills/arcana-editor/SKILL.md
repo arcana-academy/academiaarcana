@@ -51,7 +51,7 @@ Para incluir uma formatação:
 
 ## 7. Restrições
 
-- Não aceitar HTML bruto, estilo livre nem endereço externo no documento.
+- Não aceitar HTML bruto nem estilo livre. Endereço externo, só no link: `http` ou `https`, validado por `link.ts` na tela e no servidor, aberto por clique. Nada externo é carregado pela página.
 - Não aumentar limite de tamanho, nós, profundidade ou imagens sem medir.
 - Se a normalização mudaria o conteúdo guardado, recusar e avisar, nunca gravar por cima.
 

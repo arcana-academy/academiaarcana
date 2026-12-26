@@ -4,6 +4,7 @@ import {
   ArcanaFormulaControle,
   ArcanaFormulaLinha,
 } from "./formula-extension";
+import { ArcanaLink } from "./link-extension";
 import { ArcanaImageProtection } from "./image-protection-extension";
 import { ArcanaTableProtection } from "./table-protection-extension";
 import {
@@ -150,6 +151,8 @@ export function criarExtensoesArcana() {
     ArcanaFormulaLinha,
     ArcanaFormulaBloco,
     ArcanaFormulaControle,
+
+    ArcanaLink,
 
     TextStyle,
 
